@@ -297,20 +297,24 @@ internal fun PantallaProducto(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // ── Presentación + Unidad de venta ────────────────────────────
+            // ── Tamaño + Unidad de venta ──────────────────────────────────
             OutlinedTextField(
                 value = detalle,
                 onValueChange = { detalle = it },
-                label = { Text("Presentación") },
+                label = { Text("Tamaño") },
                 placeholder = { Text("Ej: 500ml, 1L, 250g") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth()
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = unidadVenta == "", onClick = { unidadVenta = "" }, label = { Text("Por unidad") })
-                FilterChip(selected = unidadVenta == "100g", onClick = { unidadVenta = "100g" }, label = { Text("Por 100g") })
-                FilterChip(selected = unidadVenta == "1kg", onClick = { unidadVenta = "1kg" }, label = { Text("Por kg") })
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("¿Cómo se vende?", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = unidadVenta == "", onClick = { unidadVenta = "" }, label = { Text("Por unidad") })
+                    FilterChip(selected = unidadVenta == "1kg", onClick = { unidadVenta = "1kg" }, label = { Text("Por kg") })
+                    FilterChip(selected = unidadVenta == "granel", onClick = { unidadVenta = "granel" }, label = { Text("A granel") })
+                }
             }
 
             // ── Más opciones ─────────────────────────────────────────────

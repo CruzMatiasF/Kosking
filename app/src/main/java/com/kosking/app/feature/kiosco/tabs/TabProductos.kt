@@ -237,9 +237,8 @@ fun TabProductos(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    IconButton(onClick = { mostrarCategorias = true }) {
-                        Icon(Icons.Default.Tune, "Categorías", Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { mostrarCategorias = true }) {
+                        Text("Categorías", style = MaterialTheme.typography.labelLarge)
                     }
                     OutlinedIconButton(
                         onClick = { mostrarEscanerProducto = true },

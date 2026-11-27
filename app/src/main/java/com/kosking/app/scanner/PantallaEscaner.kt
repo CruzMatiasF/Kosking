@@ -5,12 +5,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -37,72 +34,31 @@ import com.kosking.app.dueno.DuenoViewModel
 import com.kosking.app.scanner.components.*
 import com.kosking.app.util.WhatsAppUtil
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectorModo(
     modo: TipoMovimiento,
     onModo: (TipoMovimiento) -> Unit
 ) {
-    val opciones = listOf(
-        TipoMovimiento.ANOTAR to "Anotar",
-        TipoMovimiento.VENTA to "Vender"
-    )
-    val pagerState = rememberPagerState(
-        initialPage = opciones.indexOfFirst { it.first == modo }.coerceAtLeast(0)
-    ) { opciones.size }
-
-    // Cuando cambia el tab activo, sincronizar el pager al instante (sin animación)
-    LaunchedEffect(modo) {
-        val target = opciones.indexOfFirst { it.first == modo }.coerceAtLeast(0)
-        if (pagerState.currentPage != target) pagerState.scrollToPage(target)
-    }
-
-    // Activar el modo en cuanto el item cruza el centro, sin esperar el snap
-    LaunchedEffect(pagerState.currentPage) {
-        onModo(opciones[pagerState.currentPage].first)
-    }
-
-    BoxWithConstraints(
+    val opciones = listOf(TipoMovimiento.ANOTAR to "Anotar", TipoMovimiento.VENTA to "Vender")
+    SingleChoiceSegmentedButtonRow(
         modifier = Modifier
             .fillMaxWidth()
-            .height(40.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
-        val itemW = maxWidth / opciones.size
-
-        // Indicador central fijo
-        Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .width(itemW)
-                .fillMaxHeight()
-                .background(
-                    MaterialTheme.colorScheme.primaryContainer,
-                    androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
-                )
-        )
-
-        HorizontalPager(
-            state = pagerState,
-            contentPadding = PaddingValues(horizontal = itemW),
-            pageSize = androidx.compose.foundation.pager.PageSize.Fixed(itemW),
-            modifier = Modifier.fillMaxSize(),
-            pageSpacing = 0.dp
-        ) { page ->
-            Box(
-                modifier = Modifier
-                    .width(itemW)
-                    .fillMaxHeight(),
-                contentAlignment = Alignment.Center
-            ) {
-                val esActivo = page == pagerState.currentPage
-                Text(
-                    opciones[page].second,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (esActivo) FontWeight.Bold else FontWeight.Normal,
-                    color = if (esActivo) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                )
-            }
+        opciones.forEachIndexed { index, (tipo, label) ->
+            SegmentedButton(
+                selected = modo == tipo,
+                onClick = { onModo(tipo) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = opciones.size),
+                label = {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (modo == tipo) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
+            )
         }
     }
 }

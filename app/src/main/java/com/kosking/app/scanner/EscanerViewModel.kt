@@ -74,9 +74,6 @@ internal class EscanerViewModel(private val duenoVm: DuenoViewModel) : ViewModel
         set(value) { actualizarCarritoActivo { copy(tipoMovimiento = value) } }
 
     // ── Estado global ─────────────────────────────────────────────────────────
-    var mostrarRegistroCliente by mutableStateOf(false)
-    var nombreNuevoCliente by mutableStateOf("")
-    var telefonoNuevoCliente by mutableStateOf("")
     var buscandoProducto by mutableStateOf(false)
     var cargandoAnotacion by mutableStateOf(false)
     var queryBusqueda by mutableStateOf("")
@@ -159,10 +156,6 @@ internal class EscanerViewModel(private val duenoVm: DuenoViewModel) : ViewModel
             carritos = listOf(CarritoState(id = carritos[0].id))
             irAInicio = true
         }
-    }
-
-    fun agregarClienteYObtener(nombre: String, telefono: String, onExito: (Cliente) -> Unit) {
-        duenoVm.agregarClienteYObtener(nombre = nombre, telefono = telefono, onExito = onExito)
     }
 
     fun onCodigo(codigo: String) {

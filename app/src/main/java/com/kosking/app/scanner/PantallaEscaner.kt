@@ -411,27 +411,6 @@ fun PantallaEscaner(
         )
     }
 
-    // ── Sheet registro de nuevo cliente ──
-    if (escanerVm.mostrarRegistroCliente) {
-        RegistroClienteSheet(
-            nombreInicial = escanerVm.nombreNuevoCliente,
-            telefonoInicial = escanerVm.telefonoNuevoCliente,
-            onNombreChange = { escanerVm.nombreNuevoCliente = it },
-            onTelefonoChange = { escanerVm.telefonoNuevoCliente = it },
-            cargando = false,
-            onCrear = {
-                escanerVm.agregarClienteYObtener(
-                    nombre = escanerVm.nombreNuevoCliente.trim(),
-                    telefono = escanerVm.telefonoNuevoCliente.trim()
-                ) { nuevo ->
-                    escanerVm.clienteSeleccionado = nuevo
-                    escanerVm.mostrarRegistroCliente = false
-                }
-            },
-            onDismiss = { escanerVm.mostrarRegistroCliente = false }
-        )
-    }
-
     // ── Producto no encontrado en catálogo ──
     val codigoDesconocido = escanerVm.codigoDesconocido
     if (codigoDesconocido != null) {

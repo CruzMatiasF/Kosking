@@ -37,7 +37,9 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kosking.app.datos.CatalogoRepository
+import com.kosking.app.datos.OpenFoodFactsRepository
 import com.kosking.app.dueno.DuenoViewModel
+import kotlinx.coroutines.launch
 import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Producto
 import com.kosking.app.scanner.components.ScannerDialog
@@ -78,10 +80,14 @@ fun TabProductos(
 
     val context = LocalContext.current
 
+    val scope = rememberCoroutineScope()
     var mostrarDialog by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf<Producto?>(null) }
     var mostrarEscanerProducto by remember { mutableStateOf(false) }
     var codigoEscaneado by remember { mutableStateOf("") }
+    var nombreEscaneado by remember { mutableStateOf("") }
+    var detalleEscaneado by remember { mutableStateOf("") }
+    var buscandoExterno by remember { mutableStateOf(false) }
     LaunchedEffect(mostrarDialogExterno) {
         if (mostrarDialogExterno) { editando = null; mostrarDialog = true }
     }
@@ -115,16 +121,38 @@ fun TabProductos(
     if (mostrarEscanerProducto) {
         ScannerDialog(
             onCodigo = { code ->
+                mostrarEscanerProducto = false
                 val encontrado = productos.firstOrNull { it.codigoBarras == code }
                 if (encontrado != null) {
                     editando = encontrado
+                    mostrarDialog = true
                 } else {
                     codigoEscaneado = code
                     editando = null
+                    buscandoExterno = true
+                    scope.launch {
+                        val ext = try { OpenFoodFactsRepository.buscarPorCodigo(code) } catch (_: Exception) { null }
+                        nombreEscaneado = ext?.nombre ?: ""
+                        detalleEscaneado = ext?.detalle ?: ""
+                        buscandoExterno = false
+                        mostrarDialog = true
+                    }
                 }
-                mostrarDialog = true
             },
             onDismiss = { mostrarEscanerProducto = false }
+        )
+    }
+
+    if (buscandoExterno) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Buscando producto...") },
+            text = {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            },
+            confirmButton = {}
         )
     }
 
@@ -134,15 +162,25 @@ fun TabProductos(
             categorias = categorias,
             cargando = cargando,
             codigoInicial = if (editando == null) codigoEscaneado else "",
+            nombreInicial = if (editando == null) nombreEscaneado else "",
+            detalleInicial = if (editando == null) detalleEscaneado else "",
             onBuscarGlobal = onBuscarGlobal,
             onGuardar = { nombre, precio, categoria, imagenUri, codigoBarras, detalle, unidadVenta ->
                 onGuardar(nombre, precio, categoria, editando?.id, imagenUri, codigoBarras, detalle, unidadVenta) {
                     mostrarDialog = false
                     editando = null
                     codigoEscaneado = ""
+                    nombreEscaneado = ""
+                    detalleEscaneado = ""
                 }
             },
-            onDismiss = { mostrarDialog = false; editando = null; codigoEscaneado = "" }
+            onDismiss = {
+                mostrarDialog = false
+                editando = null
+                codigoEscaneado = ""
+                nombreEscaneado = ""
+                detalleEscaneado = ""
+            }
         )
     }
 

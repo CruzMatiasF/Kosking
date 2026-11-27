@@ -11,7 +11,8 @@ data class ProductoExterno(
     val nombre: String,
     val marca: String = "",
     val codigoBarras: String = "",
-    val imagenUrl: String = ""
+    val imagenUrl: String = "",
+    val detalle: String = ""
 )
 
 object OpenFoodFactsRepository {
@@ -37,11 +38,13 @@ object OpenFoodFactsRepository {
             val marca = product.optString("brands").split(",").firstOrNull()?.trim() ?: ""
             val imagen = product.optString("image_front_small_url")
                 .ifBlank { product.optString("image_url") }
+            val detalle = product.optString("quantity").trim()
             ProductoExterno(
                 nombre = nombre.replaceFirstChar { it.uppercaseChar() },
                 marca = marca,
                 codigoBarras = codigo,
-                imagenUrl = imagen
+                imagenUrl = imagen,
+                detalle = detalle
             )
         } catch (_: Exception) {
             null

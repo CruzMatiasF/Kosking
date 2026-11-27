@@ -432,18 +432,33 @@ fun PantallaEscaner(
         )
     }
 
-    // ── Sheet producto desconocido ──
-    val productoParaCargar = escanerVm.productoParaCargar
-    if (productoParaCargar != null) {
-        EscanerDesconocidoSheet(
-            producto = productoParaCargar,
-            esEmpleado = esEmpleado,
-            onAgregar = { nombre, precio, guardar ->
-                escanerVm.agregarProductoDesconocido(nombre, precio, guardar)
+    // ── Producto no encontrado en catálogo ──
+    val codigoDesconocido = escanerVm.codigoDesconocido
+    if (codigoDesconocido != null) {
+        AlertDialog(
+            onDismissRequest = { escanerVm.codigoDesconocido = null },
+            title = { Text("Producto no encontrado") },
+            text = {
+                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                    Text("Este código no está en tus productos.")
+                    Text(
+                        "Cargalo en la sección Productos para poder usarlo acá.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (codigoDesconocido.isNotBlank()) {
+                        Text(
+                            "Código: $codigoDesconocido",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             },
-            onDismiss = {
-                escanerVm.productoParaCargar = null
-                escanerVm.yaDetecto.set(false)
+            confirmButton = {
+                TextButton(onClick = { escanerVm.codigoDesconocido = null }) {
+                    Text("Entendido")
+                }
             }
         )
     }

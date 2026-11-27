@@ -49,6 +49,8 @@ internal fun DialogProducto(
     categorias: List<CategoriaLocal>,
     cargando: Boolean,
     codigoInicial: String = "",
+    nombreInicial: String = "",
+    detalleInicial: String = "",
     onBuscarGlobal: suspend (String) -> List<String> = { emptyList() },
     onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
     onDismiss: () -> Unit
@@ -62,6 +64,8 @@ internal fun DialogProducto(
             categorias = categorias,
             cargando = cargando,
             codigoInicial = codigoInicial,
+            nombreInicial = nombreInicial,
+            detalleInicial = detalleInicial,
             onBuscarGlobal = onBuscarGlobal,
             onGuardar = onGuardar,
             onDismiss = onDismiss
@@ -76,6 +80,8 @@ internal fun PantallaProducto(
     categorias: List<CategoriaLocal>,
     cargando: Boolean,
     codigoInicial: String = "",
+    nombreInicial: String = "",
+    detalleInicial: String = "",
     onBuscarGlobal: suspend (String) -> List<String>,
     onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
     onDismiss: () -> Unit
@@ -83,15 +89,15 @@ internal fun PantallaProducto(
     val context = LocalContext.current
     val esEdicion = producto != null
 
-    var nombre by remember(producto) { mutableStateOf(producto?.nombre ?: "") }
+    var nombre by remember(producto) { mutableStateOf(producto?.nombre ?: nombreInicial) }
     var precioTexto by remember(producto) { mutableStateOf(
         if (producto != null && producto.ultimoPrecio > 0) "%.0f".format(producto.ultimoPrecio) else ""
     ) }
     var categoria by remember(producto) { mutableStateOf(producto?.categoria ?: "") }
-    var detalle by remember(producto) { mutableStateOf(producto?.detalle ?: "") }
+    var detalle by remember(producto) { mutableStateOf(producto?.detalle ?: detalleInicial) }
     var codigoBarras by remember(producto) { mutableStateOf(producto?.codigoBarras ?: codigoInicial) }
     var unidadVenta by remember(producto) { mutableStateOf(producto?.unidadVenta ?: "") }
-    var busqueda by remember { mutableStateOf(producto?.nombre ?: "") }
+    var busqueda by remember { mutableStateOf(producto?.nombre ?: nombreInicial) }
     var mostrarSugerencias by remember { mutableStateOf(false) }
     var sugerencias by remember { mutableStateOf(emptyList<ItemCatalogo>()) }
     var imagenUri by remember { mutableStateOf<Uri?>(null) }
@@ -127,15 +133,16 @@ internal fun PantallaProducto(
     val puedeGuardar = nombre.isNotBlank() && !cargando
 
     val precioOriginal = if (producto != null && producto.ultimoPrecio > 0) "%.0f".format(producto.ultimoPrecio) else ""
-    val hayCambios = nombre != (producto?.nombre ?: "") ||
+    val hayCambios = nombre != (producto?.nombre ?: nombreInicial) ||
         precioTexto != precioOriginal ||
         categoria != (producto?.categoria ?: "") ||
         codigoBarras != (producto?.codigoBarras ?: codigoInicial) ||
-        detalle != (producto?.detalle ?: "") ||
+        detalle != (producto?.detalle ?: detalleInicial) ||
         unidadVenta != (producto?.unidadVenta ?: "") ||
         imagenUri != null
 
     var mostrarDialogDescartar by remember { mutableStateOf(false) }
+    var masOpciones by remember { mutableStateOf(esEdicion) }
 
     BackHandler(enabled = hayCambios) { mostrarDialogDescartar = true }
 
@@ -221,7 +228,7 @@ internal fun PantallaProducto(
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // ── Imagen ───────────────────────────────────────────────────
             val imagenActual = imagenUri
@@ -232,7 +239,7 @@ internal fun PantallaProducto(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(160.dp)
+                    .height(150.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
@@ -256,7 +263,7 @@ internal fun PantallaProducto(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(Icons.Default.AddAPhoto, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Default.AddAPhoto, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("Agregar foto", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -328,95 +335,106 @@ internal fun PantallaProducto(
                 }
             }
 
+            // ── Presentación ─────────────────────────────────────────────
+            OutlinedTextField(
+                value = detalle,
+                onValueChange = { detalle = it },
+                label = { Text("Presentación") },
+                placeholder = { Text("Ej: 500ml, 1L, 250g") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // ── Unidad de venta ───────────────────────────────────────────
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("¿Cómo se vende?", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = unidadVenta == "", onClick = { unidadVenta = "" }, label = { Text("Por unidad") })
+                    FilterChip(selected = unidadVenta == "100g", onClick = { unidadVenta = "100g" }, label = { Text("Por 100g") })
+                    FilterChip(selected = unidadVenta == "1kg", onClick = { unidadVenta = "1kg" }, label = { Text("Por kg") })
+                }
+            }
+
             // ── Precio ───────────────────────────────────────────────────
             OutlinedTextField(
                 value = precioTexto,
                 onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
                 label = { Text("Precio $") },
-                placeholder = { Text("Ej: 500") },
+                placeholder = { Text("Ej: 1500") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // ── Detalle ───────────────────────────────────────────────────
-            OutlinedTextField(
-                value = detalle,
-                onValueChange = { detalle = it },
-                label = { Text("Detalle") },
-                placeholder = { Text("Ej: 500ml, 1L, 1kg, 250g") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // ── Código de barras ─────────────────────────────────────────
-            OutlinedTextField(
-                value = codigoBarras,
-                onValueChange = { codigoBarras = it },
-                label = { Text("Código de barras") },
-                placeholder = { Text("Escaneá o escribí el código") },
-                singleLine = true,
-                trailingIcon = {
-                    IconButton(onClick = { mostrarEscanerCodigo = true }) {
-                        Icon(Icons.Default.QrCode, "Escanear código")
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            if (mostrarEscanerCodigo) {
-                ScannerDialog(
-                    onCodigo = { code -> codigoBarras = code },
-                    onDismiss = { mostrarEscanerCodigo = false }
+            // ── Más opciones ─────────────────────────────────────────────
+            HorizontalDivider()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { masOpciones = !masOpciones }
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Más opciones", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Icon(
+                    if (masOpciones) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
                 )
             }
 
-            // ── Unidad de venta ───────────────────────────────────────────
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Unidad de venta", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = unidadVenta == "",
-                        onClick = { unidadVenta = "" },
-                        label = { Text("Unidad") }
-                    )
-                    FilterChip(
-                        selected = unidadVenta == "100g",
-                        onClick = { unidadVenta = "100g" },
-                        label = { Text("Por 100g") }
-                    )
-                    FilterChip(
-                        selected = unidadVenta == "1kg",
-                        onClick = { unidadVenta = "1kg" },
-                        label = { Text("Por kg") }
-                    )
-                }
-            }
-
-            // ── Categoría ────────────────────────────────────────────────
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Categoría", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                if (categoria.isNotBlank()) {
-                    AssistChip(
-                        onClick = {},
-                        label = { Text(categoria) },
-                        leadingIcon = { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) },
+            AnimatedVisibility(visible = masOpciones) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    // ── Código de barras ──────────────────────────────────
+                    OutlinedTextField(
+                        value = codigoBarras,
+                        onValueChange = { codigoBarras = it },
+                        label = { Text("Código de barras") },
+                        placeholder = { Text("Escaneá o escribí el código") },
+                        singleLine = true,
                         trailingIcon = {
-                            Icon(
-                                Icons.Default.Close, "Quitar",
-                                Modifier.size(14.dp).clickable { categoria = "" }
+                            IconButton(onClick = { mostrarEscanerCodigo = true }) {
+                                Icon(Icons.Default.QrCode, "Escanear código")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (mostrarEscanerCodigo) {
+                        ScannerDialog(
+                            onCodigo = { code -> codigoBarras = code },
+                            onDismiss = { mostrarEscanerCodigo = false }
+                        )
+                    }
+
+                    // ── Categoría ─────────────────────────────────────────
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Categoría", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        if (categoria.isNotBlank()) {
+                            AssistChip(
+                                onClick = {},
+                                label = { Text(categoria) },
+                                leadingIcon = { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) },
+                                trailingIcon = {
+                                    Icon(
+                                        Icons.Default.Close, "Quitar",
+                                        Modifier.size(14.dp).clickable { categoria = "" }
+                                    )
+                                }
                             )
                         }
-                    )
-                }
-                val disponibles = categorias.filter { it.nombre != categoria }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(disponibles, key = { it.nombre }) { cat ->
-                        SuggestionChip(
-                            onClick = { categoria = cat.nombre },
-                            label = { Text(cat.nombre, style = MaterialTheme.typography.labelMedium) }
-                        )
+                        val disponibles = categorias.filter { it.nombre != categoria }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(disponibles, key = { it.nombre }) { cat ->
+                                SuggestionChip(
+                                    onClick = { categoria = cat.nombre },
+                                    label = { Text(cat.nombre, style = MaterialTheme.typography.labelMedium) }
+                                )
+                            }
+                        }
                     }
                 }
             }

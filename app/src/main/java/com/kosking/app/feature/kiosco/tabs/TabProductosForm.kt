@@ -53,7 +53,7 @@ internal fun DialogProducto(
     categorias: List<CategoriaLocal>,
     cargando: Boolean,
     onBuscarGlobal: suspend (String) -> List<String> = { emptyList() },
-    onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, unidadVenta: String) -> Unit,
+    onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -78,7 +78,7 @@ internal fun PantallaProducto(
     categorias: List<CategoriaLocal>,
     cargando: Boolean,
     onBuscarGlobal: suspend (String) -> List<String>,
-    onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, unidadVenta: String) -> Unit,
+    onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -89,6 +89,7 @@ internal fun PantallaProducto(
         if (producto != null && producto.ultimoPrecio > 0) "%.0f".format(producto.ultimoPrecio) else ""
     ) }
     var categoria by remember(producto) { mutableStateOf(producto?.categoria ?: "") }
+    var detalle by remember(producto) { mutableStateOf(producto?.detalle ?: "") }
     var codigoBarras by remember(producto) { mutableStateOf(producto?.codigoBarras ?: "") }
     var unidadVenta by remember(producto) { mutableStateOf(producto?.unidadVenta ?: "") }
     var busqueda by remember { mutableStateOf(producto?.nombre ?: "") }
@@ -143,6 +144,7 @@ internal fun PantallaProducto(
         precioTexto != precioOriginal ||
         categoria != (producto?.categoria ?: "") ||
         codigoBarras != (producto?.codigoBarras ?: "") ||
+        detalle != (producto?.detalle ?: "") ||
         unidadVenta != (producto?.unidadVenta ?: "") ||
         imagenUri != null
 
@@ -156,7 +158,7 @@ internal fun PantallaProducto(
             title = { Text("¿Descartar cambios?") },
             text = { Text("Tenés cambios sin guardar.") },
             confirmButton = {
-                Button(onClick = { onGuardar(nombre.trim(), precioDouble, categoria, imagenUri, codigoBarras.trim(), unidadVenta) }) {
+                Button(onClick = { onGuardar(nombre.trim(), precioDouble, categoria, imagenUri, codigoBarras.trim(), detalle.trim(), unidadVenta) }) {
                     Text("Guardar")
                 }
             },
@@ -213,7 +215,7 @@ internal fun PantallaProducto(
         bottomBar = {
             Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Button(
-                    onClick = { onGuardar(nombre.trim(), precioDouble, categoria, imagenUri, codigoBarras.trim(), unidadVenta) },
+                    onClick = { onGuardar(nombre.trim(), precioDouble, categoria, imagenUri, codigoBarras.trim(), detalle.trim(), unidadVenta) },
                     enabled = puedeGuardar,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -350,6 +352,17 @@ internal fun PantallaProducto(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            // ── Detalle ───────────────────────────────────────────────────
+            OutlinedTextField(
+                value = detalle,
+                onValueChange = { detalle = it },
+                label = { Text("Detalle") },
+                placeholder = { Text("Ej: 500ml, 1L, 1kg, 250g") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth()
+            )
+
             // ── Código de barras ─────────────────────────────────────────
             OutlinedTextField(
                 value = codigoBarras,
@@ -453,7 +466,6 @@ internal fun PantallaProducto(
                         SuggestionChip(
                             onClick = {
                                 categoria = cat.nombre
-                                unidadVenta = cat.unidadVenta
                                 nuevaCategoria = ""; mostrarNuevaCategoria = false
                             },
                             label = { Text(cat.nombre, style = MaterialTheme.typography.labelMedium) }

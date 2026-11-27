@@ -21,8 +21,7 @@ data class HorarioDia(
 
 @Immutable
 data class CategoriaLocal(
-    val nombre: String = "",
-    val unidadVenta: String = ""
+    val nombre: String = ""
 )
 
 @Immutable
@@ -91,6 +90,7 @@ data class Producto(
     val categoria: String = "",
     val imagenUrl: String = "",
     val codigoBarras: String = "",
+    val detalle: String = "",
     val unidadVenta: String = ""
 )
 

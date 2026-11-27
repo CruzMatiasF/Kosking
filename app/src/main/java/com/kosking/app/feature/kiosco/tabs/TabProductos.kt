@@ -413,7 +413,7 @@ fun TabProductos(
                                         prod = prod,
                                         esEmpleado = esEmpleado,
                                         onEditar = { editando = prod; mostrarDialog = true },
-                                        onEliminar = { mostrarConfirmarEliminar = prod },
+                                        onEliminar = { onEliminar(prod) },
                                         onGuardarPrecio = { nuevoPrecio ->
                                             onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta) {}
                                         }
@@ -440,6 +440,7 @@ private fun ProductoCard(
     val context = LocalContext.current
     var pressed by remember { mutableStateOf(false) }
     var editandoPrecio by remember { mutableStateOf(false) }
+    var mostrarEliminar by remember { mutableStateOf(false) }
     var precioTexto by remember(prod.ultimoPrecio) { mutableStateOf(if (prod.ultimoPrecio > 0) "%.0f".format(prod.ultimoPrecio) else "") }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(editandoPrecio) { if (editandoPrecio) focusRequester.requestFocus() }
@@ -453,131 +454,123 @@ private fun ProductoCard(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().pointerInput(esEmpleado) {
-                detectTapGestures(
-                    onPress = { pressed = true; tryAwaitRelease(); pressed = false },
-                    onTap = { if (!esEmpleado) onEditar() }
-                )
-            }
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(90.dp)
-                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                if (prod.imagenUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(context).data(prod.imagenUrl).crossfade(true).build(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.AddAPhoto,
-                        contentDescription = null,
-                        modifier = Modifier.size(28.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                    )
-                }
-            }
+        Box(modifier = Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier.fillMaxWidth().pointerInput(esEmpleado, editandoPrecio) {
+                    detectTapGestures(
+                        onPress = { pressed = true; tryAwaitRelease(); pressed = false },
+                        onTap = { if (!esEmpleado && !editandoPrecio) onEditar() },
+                        onLongPress = { if (!esEmpleado) mostrarEliminar = true }
+                    )
+                }
             ) {
-                Text(
-                    prod.nombre,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (prod.detalle.isNotBlank()) {
-                    Text(
-                        prod.detalle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (!esEmpleado && editandoPrecio) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text("$", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary)
-                        BasicTextField(
-                            value = precioTexto,
-                            onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = {
-                                val nuevo = precioTexto.toDoubleOrNull() ?: 0.0
-                                onGuardarPrecio(nuevo)
-                                editandoPrecio = false
-                            }),
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            ),
-                            modifier = Modifier.weight(1f).focusRequester(focusRequester),
-                            decorationBox = { inner ->
-                                Box {
-                                    if (precioTexto.isEmpty()) Text("0",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    inner()
-                                }
-                            }
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(90.dp)
+                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (prod.imagenUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context).data(prod.imagenUrl).crossfade(true).build(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
                         )
-                        IconButton(onClick = {
-                            val nuevo = precioTexto.toDoubleOrNull() ?: 0.0
-                            onGuardarPrecio(nuevo)
-                            editandoPrecio = false
-                        }, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Check, "Guardar", Modifier.size(14.dp),
-                                tint = MaterialTheme.colorScheme.primary)
-                        }
+                    } else {
+                        Icon(Icons.Default.AddAPhoto, null, Modifier.size(28.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                     }
-                } else if (prod.ultimoPrecio > 0) {
-                    Text(
-                        "$${"%.0f".format(prod.ultimoPrecio)}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = if (!esEmpleado) Modifier.clickable { editandoPrecio = true } else Modifier
-                    )
-                } else if (!esEmpleado) {
-                    Surface(
-                        onClick = onEditar,
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        shape = MaterialTheme.shapes.small,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.Warning, null, Modifier.size(12.dp),
-                                tint = MaterialTheme.colorScheme.onErrorContainer)
-                            Text("Falta precio",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onErrorContainer)
+                }
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(prod.nombre, style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (prod.detalle.isNotBlank()) {
+                        Text(prod.detalle, style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (!esEmpleado && editandoPrecio) {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("$", style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            BasicTextField(
+                                value = precioTexto,
+                                onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = {
+                                    onGuardarPrecio(precioTexto.toDoubleOrNull() ?: 0.0)
+                                    editandoPrecio = false
+                                }),
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
+                                modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                                decorationBox = { inner ->
+                                    Box { if (precioTexto.isEmpty()) Text("0",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant); inner() }
+                                }
+                            )
+                            IconButton(onClick = {
+                                onGuardarPrecio(precioTexto.toDoubleOrNull() ?: 0.0)
+                                editandoPrecio = false
+                            }, modifier = Modifier.size(24.dp)) {
+                                Icon(Icons.Default.Check, "Guardar", Modifier.size(14.dp),
+                                    tint = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    } else if (prod.ultimoPrecio > 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("$${"%.0f".format(prod.ultimoPrecio)}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+                                modifier = if (!esEmpleado) Modifier.clickable { editandoPrecio = true } else Modifier)
+                            if (!esEmpleado) {
+                                Icon(Icons.Default.Edit, "Editar precio", Modifier.size(12.dp).clickable { editandoPrecio = true },
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                            }
+                        }
+                    } else if (!esEmpleado) {
+                        Surface(onClick = onEditar, color = MaterialTheme.colorScheme.errorContainer,
+                            shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
+                            Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Warning, null, Modifier.size(12.dp),
+                                    tint = MaterialTheme.colorScheme.onErrorContainer)
+                                Text("Falta precio", style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onErrorContainer)
+                            }
                         }
                     }
                 }
-                if (!esEmpleado && !editandoPrecio) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                        IconButton(onClick = onEditar, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Default.Edit, "Editar", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            // ── Overlay de eliminar (long press) ──────────────────────────
+            if (mostrarEliminar) {
+                Box(
+                    modifier = Modifier.matchParentSize()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f))
+                        .clickable { mostrarEliminar = false },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        IconButton(onClick = { onEliminar(); mostrarEliminar = false },
+                            modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.Delete, "Eliminar",
+                                Modifier.size(28.dp),
+                                tint = MaterialTheme.colorScheme.error)
                         }
-                        IconButton(onClick = onEliminar, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Default.Delete, "Eliminar", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f))
-                        }
+                        Text("Eliminar", style = MaterialTheme.typography.labelSmall,
+                            color = androidx.compose.ui.graphics.Color.White)
                     }
                 }
             }
@@ -668,46 +661,41 @@ private fun ProductoListItem(
                         }
                     }
                 } else if (prod.ultimoPrecio > 0) {
-                    Text(
-                        "$${"%.0f".format(prod.ultimoPrecio)}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = if (!esEmpleado) Modifier.clickable { editandoPrecio = true } else Modifier
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("$${"%.0f".format(prod.ultimoPrecio)}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = if (!esEmpleado) Modifier.clickable { editandoPrecio = true } else Modifier)
+                        if (!esEmpleado) {
+                            Icon(Icons.Default.Edit, "Editar precio",
+                                Modifier.size(14.dp).clickable { editandoPrecio = true },
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                        }
+                    }
                 } else if (!esEmpleado) {
-                    Surface(
-                        onClick = onEditar,
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    Surface(onClick = onEditar, color = MaterialTheme.colorScheme.errorContainer,
+                        shape = MaterialTheme.shapes.small) {
+                        Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                            verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Warning, null, Modifier.size(12.dp),
                                 tint = MaterialTheme.colorScheme.onErrorContainer)
-                            Text("Poner precio",
-                                style = MaterialTheme.typography.labelSmall,
+                            Text("Poner precio", style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onErrorContainer)
                         }
                     }
                 }
-                if (!esEmpleado && !editandoPrecio) {
-                    if (prod.ultimoPrecio > 0) {
-                        IconButton(onClick = onEditar, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Default.Edit, "Editar", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    IconButton(onClick = onEliminar, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Default.Delete, "Eliminar", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f))
-                    }
-                }
             }
         },
-        modifier = if (esEmpleado) Modifier else Modifier.clickable(onClick = onEditar)
+        modifier = if (esEmpleado) Modifier
+        else Modifier
+            .clickable(onClick = onEditar)
+            .pointerInput(Unit) {
+                detectTapGestures(onLongPress = { onEliminar() })
+            }
     )
 }
 

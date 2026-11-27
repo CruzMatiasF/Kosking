@@ -27,6 +27,7 @@ fun PantallaConfirmar(
 ) {
     val total = items.sumOf { it.precio * it.cantidad }
     val esCargo = tipo == "cargo"
+    val itemsSinPrecio = items.filter { it.precio == 0.0 }
 
     Scaffold(
         topBar = {
@@ -52,6 +53,35 @@ fun PantallaConfirmar(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (itemsSinPrecio.isNotEmpty()) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Warning,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            Text(
+                                if (itemsSinPrecio.size == 1)
+                                    "\"${itemsSinPrecio.first().nombre}\" no tiene precio"
+                                else
+                                    "${itemsSinPrecio.size} productos sin precio",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
                 Button(
                     onClick = onConfirmar,
                     enabled = !cargando,
@@ -156,9 +186,11 @@ fun PantallaConfirmar(
                         }
                     }
                     Text(
-                        "\$${(item.precio * item.cantidad).toInt()}",
+                        if (item.precio == 0.0) "Sin precio" else "\$${(item.precio * item.cantidad).toInt()}",
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (item.precio == 0.0) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurface
                     )
                 }
                 if (item != items.last()) HorizontalDivider(thickness = 0.5.dp)

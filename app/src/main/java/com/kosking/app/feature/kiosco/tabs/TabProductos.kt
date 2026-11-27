@@ -16,6 +16,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
@@ -372,7 +378,10 @@ fun TabProductos(
                                 prod = prod,
                                 esEmpleado = esEmpleado,
                                 onEditar = { editando = prod; mostrarDialog = true },
-                                onEliminar = { mostrarConfirmarEliminar = prod }
+                                onEliminar = { mostrarConfirmarEliminar = prod },
+                                onGuardarPrecio = { nuevoPrecio ->
+                                    onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta) {}
+                                }
                             )
                         }
                         HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
@@ -404,7 +413,10 @@ fun TabProductos(
                                         prod = prod,
                                         esEmpleado = esEmpleado,
                                         onEditar = { editando = prod; mostrarDialog = true },
-                                        onEliminar = { mostrarConfirmarEliminar = prod }
+                                        onEliminar = { mostrarConfirmarEliminar = prod },
+                                        onGuardarPrecio = { nuevoPrecio ->
+                                            onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta) {}
+                                        }
                                     )
                                 }
                             }
@@ -422,10 +434,15 @@ private fun ProductoCard(
     prod: Producto,
     esEmpleado: Boolean = false,
     onEditar: () -> Unit,
-    onEliminar: () -> Unit
+    onEliminar: () -> Unit,
+    onGuardarPrecio: (Double) -> Unit = {}
 ) {
     val context = LocalContext.current
     var pressed by remember { mutableStateOf(false) }
+    var editandoPrecio by remember { mutableStateOf(false) }
+    var precioTexto by remember(prod.ultimoPrecio) { mutableStateOf(if (prod.ultimoPrecio > 0) "%.0f".format(prod.ultimoPrecio) else "") }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(editandoPrecio) { if (editandoPrecio) focusRequester.requestFocus() }
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.95f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -484,12 +501,53 @@ private fun ProductoCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                if (prod.ultimoPrecio > 0) {
+                if (!esEmpleado && editandoPrecio) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("$", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary)
+                        BasicTextField(
+                            value = precioTexto,
+                            onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                val nuevo = precioTexto.toDoubleOrNull() ?: 0.0
+                                onGuardarPrecio(nuevo)
+                                editandoPrecio = false
+                            }),
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            ),
+                            modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                            decorationBox = { inner ->
+                                Box {
+                                    if (precioTexto.isEmpty()) Text("0",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    inner()
+                                }
+                            }
+                        )
+                        IconButton(onClick = {
+                            val nuevo = precioTexto.toDoubleOrNull() ?: 0.0
+                            onGuardarPrecio(nuevo)
+                            editandoPrecio = false
+                        }, modifier = Modifier.size(24.dp)) {
+                            Icon(Icons.Default.Check, "Guardar", Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                } else if (prod.ultimoPrecio > 0) {
                     Text(
                         "$${"%.0f".format(prod.ultimoPrecio)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = if (!esEmpleado) Modifier.clickable { editandoPrecio = true } else Modifier
                     )
                 } else if (!esEmpleado) {
                     Surface(
@@ -512,7 +570,7 @@ private fun ProductoCard(
                         }
                     }
                 }
-                if (!esEmpleado && prod.ultimoPrecio > 0) {
+                if (!esEmpleado && !editandoPrecio) {
                     Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                         IconButton(onClick = onEditar, modifier = Modifier.size(28.dp)) {
                             Icon(Icons.Default.Edit, "Editar", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -520,10 +578,6 @@ private fun ProductoCard(
                         IconButton(onClick = onEliminar, modifier = Modifier.size(28.dp)) {
                             Icon(Icons.Default.Delete, "Eliminar", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f))
                         }
-                    }
-                } else if (!esEmpleado && prod.ultimoPrecio == 0.0) {
-                    IconButton(onClick = onEliminar, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Delete, "Eliminar", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f))
                     }
                 }
             }
@@ -536,9 +590,14 @@ private fun ProductoListItem(
     prod: Producto,
     esEmpleado: Boolean = false,
     onEditar: () -> Unit,
-    onEliminar: () -> Unit
+    onEliminar: () -> Unit,
+    onGuardarPrecio: (Double) -> Unit = {}
 ) {
     val context = LocalContext.current
+    var editandoPrecio by remember { mutableStateOf(false) }
+    var precioTexto by remember(prod.ultimoPrecio) { mutableStateOf(if (prod.ultimoPrecio > 0) "%.0f".format(prod.ultimoPrecio) else "") }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(editandoPrecio) { if (editandoPrecio) focusRequester.requestFocus() }
     ListItem(
         headlineContent = { Text(prod.nombre, fontWeight = FontWeight.Medium) },
         supportingContent = {
@@ -579,12 +638,42 @@ private fun ProductoListItem(
         }),
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (prod.ultimoPrecio > 0) {
+                if (!esEmpleado && editandoPrecio) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("$", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        BasicTextField(
+                            value = precioTexto,
+                            onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                onGuardarPrecio(precioTexto.toDoubleOrNull() ?: 0.0)
+                                editandoPrecio = false
+                            }),
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.width(80.dp).focusRequester(focusRequester),
+                            decorationBox = { inner ->
+                                Box { if (precioTexto.isEmpty()) Text("0", style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant); inner() }
+                            }
+                        )
+                        IconButton(onClick = {
+                            onGuardarPrecio(precioTexto.toDoubleOrNull() ?: 0.0)
+                            editandoPrecio = false
+                        }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Default.Check, "Guardar", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                } else if (prod.ultimoPrecio > 0) {
                     Text(
                         "$${"%.0f".format(prod.ultimoPrecio)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = if (!esEmpleado) Modifier.clickable { editandoPrecio = true } else Modifier
                     )
                 } else if (!esEmpleado) {
                     Surface(
@@ -606,7 +695,7 @@ private fun ProductoListItem(
                         }
                     }
                 }
-                if (!esEmpleado) {
+                if (!esEmpleado && !editandoPrecio) {
                     if (prod.ultimoPrecio > 0) {
                         IconButton(onClick = onEditar, modifier = Modifier.size(36.dp)) {
                             Icon(Icons.Default.Edit, "Editar", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

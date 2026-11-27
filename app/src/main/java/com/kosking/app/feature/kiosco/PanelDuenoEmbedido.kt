@@ -71,9 +71,6 @@ fun PanelDuenoEmbedido(
     val context = LocalContext.current
 
     var modoManual by remember { mutableStateOf<ModoManual?>(null) }
-    var mostrarAnotar by remember { mutableStateOf(false) }
-    var clientePreseleccionado by remember { mutableStateOf<Cliente?>(null) }
-    var tipoAnotar by remember { mutableStateOf("cargo") }
     var mostrarRecordarTodos by remember { mutableStateOf(false) }
 
     // Solo para dueños: el widget no debe exponer datos del teléfono del empleado
@@ -151,9 +148,7 @@ fun PanelDuenoEmbedido(
                 onAbrirDetalleMovimiento = onAbrirDetalleMovimiento,
                 onAnotar = { modoManual = ModoManual.ANOTAR },
                 onVender = { modoManual = ModoManual.VENDER },
-                onRegistrarPago = { cliente ->
-                    clientePreseleccionado = cliente; tipoAnotar = "pago"; mostrarAnotar = true
-                },
+                onRegistrarPago = { cliente -> onAbrirDetalleCliente(cliente.id) },
                 puedeVerDeuda = puedeVerDeuda,
                 onRecordarTodos = { if (!esEmpleado) mostrarRecordarTodos = true },
                 onWhatsAppCliente = { clienteWhatsApp = it },
@@ -197,65 +192,6 @@ fun PanelDuenoEmbedido(
         )
     }
 
-    // Sheet anotar rápido (registro de pago manual desde detalle de cliente)
-    if (mostrarAnotar) {
-        AnotarRapidoSheet(
-            clientes = clientes,
-            movimientos = movimientosLocal,
-            cargando = cargando,
-            clienteInicial = clientePreseleccionado,
-            productos = productos,
-            tipoInicial = tipoAnotar,
-            onBuscarGlobal = { query -> vm.buscarProductosGlobales(query) },
-            onGuardarProducto = { nombre, precio, onExito -> vm.guardarProducto(nombre, precio, null, onExito = onExito) },
-            onGuardar = { clienteId, items, tipo ->
-                vm.agregarMovimientos(
-                    clienteId = clienteId,
-                    items = items,
-                    tipo = tipo,
-                    onExito = {
-                        mostrarAnotar = false
-                        clientePreseleccionado = null
-                        val cliente = clientes.find { it.id == clienteId }
-                        if (cliente != null && cliente.telefono.isNotBlank()) {
-                            val montoTotal = items.sumOf { it.second }
-                            val descripcionItems = items.filter { it.first.isNotBlank() }.joinToString(", ") { it.first }
-                            ultimoAnotado = UltimoAnotado(cliente, montoTotal, descripcionItems, tipo, items)
-                            val accion = if (tipo == "cargo") "anotado" else "pago"
-                            val montoFmt = "%.0f".format(montoTotal)
-                            scope.launch {
-                                val resultado = snackbarHostState.showSnackbar(
-                                    message = "Anotado $accion \$$montoFmt a ${cliente.nombre}",
-                                    actionLabel = "Avisar por WA",
-                                    duration = SnackbarDuration.Long
-                                )
-                                if (resultado == SnackbarResult.ActionPerformed) {
-                                    ultimoAnotado?.let { ua ->
-                                        val hora = fmtHoraWA.format(Date())
-                                        WhatsAppUtil.abrirWhatsApp(
-                                            context = context,
-                                            telefono = ua.cliente.telefono,
-                                            mensaje = WhatsAppUtil.ticketVisita(
-                                                nombreCliente = ua.cliente.nombre,
-                                                nombreLocal = localData?.nombre ?: "el local",
-                                                items = ua.items,
-                                                tipo = ua.tipo,
-                                                hora = hora
-                                            )
-                                        )
-                                    }
-                                }
-                                ultimoAnotado = null
-                            }
-                        }
-                    }
-                )
-            },
-            onDismiss = { mostrarAnotar = false; clientePreseleccionado = null; tipoAnotar = "cargo" },
-            onAgregarCliente = if (!esEmpleado) {{ mostrarAnotar = false; clientePreseleccionado = null; tipoAnotar = "cargo"; onAbrirAgregarCliente() }} else null,
-            onAbrirProductos = if (!esEmpleado) {{ mostrarAnotar = false; onAbrirProductos() }} else null
-        )
-    }
 
     // WhatsApp desde lista de clientes
     LaunchedEffect(clienteWhatsApp) {

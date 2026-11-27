@@ -95,8 +95,6 @@ internal fun PantallaProducto(
     var busqueda by remember { mutableStateOf(producto?.nombre ?: "") }
     var mostrarSugerencias by remember { mutableStateOf(false) }
     var sugerencias by remember { mutableStateOf(emptyList<ItemCatalogo>()) }
-    var mostrarNuevaCategoria by remember { mutableStateOf(false) }
-    var nuevaCategoria by remember { mutableStateOf("") }
     var imagenUri by remember { mutableStateOf<Uri?>(null) }
     var mostrarOpcionesImagen by remember { mutableStateOf(false) }
     var mostrarEscanerCodigo by remember { mutableStateOf(false) }
@@ -453,9 +451,7 @@ internal fun PantallaProducto(
                         trailingIcon = {
                             Icon(
                                 Icons.Default.Close, "Quitar",
-                                Modifier.size(14.dp).clickable {
-                                    categoria = ""; nuevaCategoria = ""; mostrarNuevaCategoria = false
-                                }
+                                Modifier.size(14.dp).clickable { categoria = "" }
                             )
                         }
                     )
@@ -464,40 +460,10 @@ internal fun PantallaProducto(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(disponibles, key = { it.nombre }) { cat ->
                         SuggestionChip(
-                            onClick = {
-                                categoria = cat.nombre
-                                nuevaCategoria = ""; mostrarNuevaCategoria = false
-                            },
+                            onClick = { categoria = cat.nombre },
                             label = { Text(cat.nombre, style = MaterialTheme.typography.labelMedium) }
                         )
                     }
-                }
-                AnimatedVisibility(visible = !mostrarNuevaCategoria) {
-                    SuggestionChip(onClick = { mostrarNuevaCategoria = true }, label = { Text("+ Nueva categoría") })
-                }
-                AnimatedVisibility(visible = mostrarNuevaCategoria) {
-                    OutlinedTextField(
-                        value = nuevaCategoria,
-                        onValueChange = { nuevaCategoria = it },
-                        label = { Text("Nueva categoría") },
-                        placeholder = { Text("Ej: Bebidas alcohólicas...") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        trailingIcon = {
-                            Row {
-                                if (nuevaCategoria.isNotBlank()) {
-                                    IconButton(onClick = {
-                                        categoria = nuevaCategoria.trim().replaceFirstChar { it.uppercaseChar() }
-                                        mostrarNuevaCategoria = false; nuevaCategoria = ""
-                                    }) { Icon(Icons.Default.Check, "Confirmar", tint = MaterialTheme.colorScheme.primary) }
-                                }
-                                IconButton(onClick = { mostrarNuevaCategoria = false; nuevaCategoria = "" }) {
-                                    Icon(Icons.Default.Close, "Cancelar")
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
         }

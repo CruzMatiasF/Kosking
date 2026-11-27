@@ -84,6 +84,8 @@ fun TabProductos(
         return
     }
 
+    val context = LocalContext.current
+
     var mostrarDialog by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf<Producto?>(null) }
     var mostrarEscanerProducto by remember { mutableStateOf(false) }
@@ -123,8 +125,6 @@ fun TabProductos(
         if (sinCategoria.isEmpty()) conCategoria
         else conCategoria + ("Otros" to sinCategoria)
     }
-
-    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         try { CatalogoRepository.migrarSiVacio(context) } catch (_: Exception) {}

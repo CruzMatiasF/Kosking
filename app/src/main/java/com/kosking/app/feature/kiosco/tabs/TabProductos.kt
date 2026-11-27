@@ -237,34 +237,23 @@ fun TabProductos(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    TextButton(onClick = { mostrarCategorias = true }) {
-                        Text("Categorías")
+                    IconButton(onClick = { mostrarCategorias = true }) {
+                        Icon(Icons.Default.Tune, "Categorías", Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    var menuNuevo by remember { mutableStateOf(false) }
-                    Box {
-                        Button(
-                            onClick = { menuNuevo = true },
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-                        ) {
-                            Icon(Icons.Default.Add, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Nuevo")
-                        }
-                        DropdownMenu(
-                            expanded = menuNuevo,
-                            onDismissRequest = { menuNuevo = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Escanear") },
-                                leadingIcon = { Icon(Icons.Default.QrCodeScanner, null, Modifier.size(18.dp)) },
-                                onClick = { menuNuevo = false; mostrarEscanerProducto = true }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Cargar manual") },
-                                leadingIcon = { Icon(Icons.Default.Edit, null, Modifier.size(18.dp)) },
-                                onClick = { menuNuevo = false; editando = null; codigoEscaneado = ""; mostrarDialog = true }
-                            )
-                        }
+                    OutlinedIconButton(
+                        onClick = { mostrarEscanerProducto = true },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(Icons.Default.QrCodeScanner, "Escanear", Modifier.size(20.dp))
+                    }
+                    Button(
+                        onClick = { editando = null; codigoEscaneado = ""; mostrarDialog = true },
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Icon(Icons.Default.Add, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Nuevo")
                     }
                 }
             }

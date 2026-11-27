@@ -38,6 +38,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kosking.app.datos.CatalogoRepository
 import com.kosking.app.datos.OpenFoodFactsRepository
+import kotlinx.coroutines.Job
 import com.kosking.app.dueno.DuenoViewModel
 import kotlinx.coroutines.launch
 import com.kosking.app.modelo.CategoriaLocal
@@ -88,6 +89,7 @@ fun TabProductos(
     var nombreEscaneado by remember { mutableStateOf("") }
     var detalleEscaneado by remember { mutableStateOf("") }
     var buscandoExterno by remember { mutableStateOf(false) }
+    var busquedaExternaJob by remember { mutableStateOf<Job?>(null) }
     LaunchedEffect(mostrarDialogExterno) {
         if (mostrarDialogExterno) { editando = null; mostrarDialog = true }
     }
@@ -130,7 +132,7 @@ fun TabProductos(
                     codigoEscaneado = code
                     editando = null
                     buscandoExterno = true
-                    scope.launch {
+                    busquedaExternaJob = scope.launch {
                         val ext = try { OpenFoodFactsRepository.buscarPorCodigo(code) } catch (_: Exception) { null }
                         nombreEscaneado = ext?.nombre ?: ""
                         detalleEscaneado = ext?.detalle ?: ""
@@ -152,7 +154,14 @@ fun TabProductos(
                     CircularProgressIndicator()
                 }
             },
-            confirmButton = {}
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = {
+                    busquedaExternaJob?.cancel()
+                    buscandoExterno = false
+                    codigoEscaneado = ""
+                }) { Text("Cancelar") }
+            }
         )
     }
 

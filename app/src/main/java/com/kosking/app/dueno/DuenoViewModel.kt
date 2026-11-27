@@ -598,14 +598,19 @@ class DuenoViewModel : ViewModel() {
             try {
                 val localId = resolverLocalId() ?: return@launch
                 val targetId = productoId ?: FiadoRepository.nuevoProductoId()
-                val imagenUrl = if (imagenUri != null) {
-                    try { FiadoRepository.subirImagenProducto(localId, targetId, imagenUri) }
-                    catch (e: Exception) { CrashLogger.log(e, "subirImagenProducto"); "" }
-                } else ""
+                // null = no cambió imagen (no tocar Firestore)
+                // ""   = quitar imagen (Uri.EMPTY)
+                // url  = nueva imagen subida
+                val imagenUrl: String? = when {
+                    imagenUri == Uri.EMPTY -> ""
+                    imagenUri != null -> try { FiadoRepository.subirImagenProducto(localId, targetId, imagenUri) }
+                        catch (e: Exception) { CrashLogger.log(e, "subirImagenProducto"); null }
+                    else -> null
+                }
                 if (productoId != null) {
                     FiadoRepository.editarProducto(productoId, nombre, precio, categoria, imagenUrl, codigoBarras, detalle, unidadVenta)
                 } else {
-                    FiadoRepository.upsertProducto(localId, nombre, precio, categoria, imagenUrl, targetId, codigoBarras, detalle, unidadVenta)
+                    FiadoRepository.upsertProducto(localId, nombre, precio, categoria, imagenUrl ?: "", targetId, codigoBarras, detalle, unidadVenta)
                     try { FiadoRepository.upsertProductoGlobal(nombre) }
                     catch (e: Exception) { CrashLogger.log(e, "upsertProductoGlobal") }
                 }

@@ -388,9 +388,9 @@ object FiadoRepository {
         }
     }
 
-    suspend fun editarProducto(productoId: String, nombre: String, precio: Double, categoria: String = "", imagenUrl: String = "", codigoBarras: String = "", detalle: String = "", unidadVenta: String = "") {
+    suspend fun editarProducto(productoId: String, nombre: String, precio: Double, categoria: String = "", imagenUrl: String? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "") {
         val updates = mutableMapOf<String, Any>("nombre" to nombre, "ultimoPrecio" to precio, "categoria" to categoria, "detalle" to detalle, "unidadVenta" to unidadVenta)
-        if (imagenUrl.isNotBlank()) updates["imagenUrl"] = imagenUrl
+        if (imagenUrl != null) updates["imagenUrl"] = imagenUrl  // "" limpia, "url" actualiza, null no toca
         if (codigoBarras.isNotBlank()) updates["codigoBarras"] = codigoBarras
         db.collection("productos").document(productoId).update(updates).await()
     }

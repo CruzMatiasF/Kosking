@@ -37,7 +37,6 @@ fun TabClientes(
     onVerCliente: (String) -> Unit,
     onAgregarCliente: () -> Unit,
     vm: DuenoViewModel? = null,
-    onAnotarRapido: ((Cliente, String) -> Unit)? = null,
     onWhatsAppCliente: ((Cliente) -> Unit)? = null,
     nombreLocal: String = "",
     esEmpleado: Boolean = false,
@@ -299,19 +298,6 @@ fun TabClientes(
                             }
                         },
                         modifier = Modifier.clickable { onVerCliente(cliente.id) },
-                        leadingContent = if (onAnotarRapido != null) ({
-                            IconButton(
-                                onClick = { onAnotarRapido(cliente, "cargo") },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Add,
-                                    contentDescription = "Anotar",
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }) else null
                     )
                     HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                 }
@@ -331,7 +317,7 @@ fun TabClientes(
                         ultimaVisitaDate = ultimaVisita[cliente.id],
                         ahoraMs = ahora,
                         onVerCliente = onVerCliente,
-                        onAnotarRapido = if (onAnotarRapido != null) ({ onAnotarRapido(cliente, "cargo") }) else null
+                        onAnotarRapido = null
                     )
                 }
                 item { Spacer(Modifier.height(80.dp)) }

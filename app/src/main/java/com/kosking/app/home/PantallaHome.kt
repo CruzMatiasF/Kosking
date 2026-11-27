@@ -17,7 +17,6 @@ import com.kosking.app.feature.kiosco.NavDueno
 import com.kosking.app.feature.kiosco.PanelDuenoEmbedido
 import com.kosking.app.feature.kiosco.PantallaHistorialVentas
 import com.kosking.app.feature.kiosco.PantallaAgregarCliente
-import com.kosking.app.feature.kiosco.PantallaAgregarFiado
 import com.kosking.app.feature.kiosco.detalle.PantallaDetalleCliente
 import com.kosking.app.feature.kiosco.detalle.PantallaDetalleMovimiento
 import com.kosking.app.feature.kiosco.tabs.TabClientes
@@ -103,11 +102,7 @@ fun PantallaHome(
     }
 
     BackHandler(enabled = vistaDueno !is NavDueno.Panel) {
-        vistaDueno = when (val v = vistaDueno) {
-            is NavDueno.AgregarFiado -> if (v.volverAPanel) NavDueno.Panel
-                                        else NavDueno.DetalleCliente(v.clienteId)
-            else -> NavDueno.Panel
-        }
+        vistaDueno = NavDueno.Panel
     }
 
     BackHandler(enabled = vistaExtra !is VistaExtra.Ninguna) {
@@ -233,23 +228,7 @@ fun PantallaHome(
                         onVerMovimiento = { movId ->
                             vistaDueno = NavDueno.DetalleMovimiento(movId, clienteId = vista.id)
                         },
-                        onCobrar = {
-                            vistaDueno = NavDueno.AgregarFiado(vista.id, tipoInicial = "pago", volverAPanel = false)
-                        },
                         vm = duenoVm
-                    )
-                    is NavDueno.AgregarFiado -> PantallaAgregarFiado(
-                        clienteId = vista.clienteId,
-                        onGuardado = {
-                            vistaDueno = if (vista.volverAPanel) NavDueno.Panel
-                                         else NavDueno.DetalleCliente(vista.clienteId)
-                        },
-                        onVolver = {
-                            vistaDueno = if (vista.volverAPanel) NavDueno.Panel
-                                         else NavDueno.DetalleCliente(vista.clienteId)
-                        },
-                        vm = duenoVm,
-                        tipoInicial = vista.tipoInicial
                     )
                     is NavDueno.DetalleMovimiento -> PantallaDetalleMovimiento(
                         movimientoId = vista.id,
@@ -268,9 +247,6 @@ fun PantallaHome(
                             vm = duenoVm,
                             onWhatsAppCliente = onWhatsAppClienteDeuda,
                             nombreLocal = localData?.nombre ?: "",
-                            onAnotarRapido = { cliente, tipo ->
-                                vistaDueno = NavDueno.AgregarFiado(cliente.id, tipo, volverAPanel = false)
-                            },
                             onVolver = { vistaDueno = NavDueno.Panel }
                         )
                     }
@@ -388,9 +364,6 @@ fun PantallaHome(
                         vm = duenoVm,
                         onWhatsAppCliente = onWhatsAppClienteDeuda,
                         nombreLocal = localData?.nombre ?: "",
-                        onAnotarRapido = { cliente, tipo ->
-                            vistaDueno = NavDueno.AgregarFiado(cliente.id, tipo, volverAPanel = false)
-                        }
                     )
                 }
 

@@ -286,7 +286,7 @@ internal fun PantallaProducto(
                 }
             }
 
-            // ── Precio + Unidad de venta ──────────────────────────────────
+            // ── Precio ───────────────────────────────────────────────────
             OutlinedTextField(
                 value = precioTexto,
                 onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
@@ -296,13 +296,8 @@ internal fun PantallaProducto(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth()
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = unidadVenta == "", onClick = { unidadVenta = "" }, label = { Text("Por unidad") })
-                FilterChip(selected = unidadVenta == "100g", onClick = { unidadVenta = "100g" }, label = { Text("Por 100g") })
-                FilterChip(selected = unidadVenta == "1kg", onClick = { unidadVenta = "1kg" }, label = { Text("Por kg") })
-            }
 
-            // ── Presentación ─────────────────────────────────────────────
+            // ── Presentación + Unidad de venta ────────────────────────────
             OutlinedTextField(
                 value = detalle,
                 onValueChange = { detalle = it },
@@ -312,6 +307,11 @@ internal fun PantallaProducto(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth()
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = unidadVenta == "", onClick = { unidadVenta = "" }, label = { Text("Por unidad") })
+                FilterChip(selected = unidadVenta == "100g", onClick = { unidadVenta = "100g" }, label = { Text("Por 100g") })
+                FilterChip(selected = unidadVenta == "1kg", onClick = { unidadVenta = "1kg" }, label = { Text("Por kg") })
+            }
 
             // ── Más opciones ─────────────────────────────────────────────
             HorizontalDivider()

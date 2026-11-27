@@ -294,7 +294,6 @@ fun PantallaHome(
                             cargando = cargando,
                             vm = duenoVm,
                             onBuscarGlobal = { query -> duenoVm.buscarProductosGlobales(query) },
-                            onAbrirEscanerCargar = { escanerModoInicial = TipoMovimiento.CARGAR_NUEVO; vistaDueno = NavDueno.Panel; escanerDesdeWidget = false; tabNav = TabNav.ESCANER },
                             onGuardar = { nombre, precio, _, productoId, uri, codigoBarras, detalle, unidadVenta, onExito ->
                                 duenoVm.guardarProducto(nombre, precio, productoId, "", uri, codigoBarras = codigoBarras, detalle = detalle, unidadVenta = unidadVenta, onExito = onExito)
                             },

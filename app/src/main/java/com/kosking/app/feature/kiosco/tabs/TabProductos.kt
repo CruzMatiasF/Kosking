@@ -1,6 +1,9 @@
 package com.kosking.app.feature.kiosco.tabs
 
+import android.Manifest
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -27,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -34,12 +38,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kosking.app.datos.CatalogoRepository
 import com.kosking.app.dueno.DuenoViewModel
 import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Producto
+import com.kosking.app.scanner.components.CamaraEscaner
+import java.util.concurrent.atomic.AtomicBoolean
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,7 +62,6 @@ fun TabProductos(
     onBuscarGlobal: suspend (String) -> List<String> = { emptyList() },
     esEmpleado: Boolean = false,
     vm: DuenoViewModel? = null,
-    onAbrirEscanerCargar: (() -> Unit)? = null,
     onGuardar: (nombre: String, precio: Double, categoria: String, productoId: String?, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String, onExito: () -> Unit) -> Unit,
     onEliminar: (Producto) -> Unit,
     onVolver: (() -> Unit)? = null
@@ -78,6 +86,18 @@ fun TabProductos(
 
     var mostrarDialog by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf<Producto?>(null) }
+    var mostrarEscanerProducto by remember { mutableStateOf(false) }
+    val yaDetectoEscaner = remember { AtomicBoolean(false) }
+    var codigoEscaneado by remember { mutableStateOf("") }
+    var permisoCamera by remember { mutableStateOf(false) }
+    val launcherPermisoCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permisoCamera = granted
+        if (granted) mostrarEscanerProducto = true
+    }
+    LaunchedEffect(Unit) {
+        permisoCamera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
     LaunchedEffect(mostrarDialogExterno) {
         if (mostrarDialogExterno) { editando = null; mostrarDialog = true }
     }
@@ -110,19 +130,67 @@ fun TabProductos(
         try { CatalogoRepository.migrarSiVacio(context) } catch (_: Exception) {}
     }
 
+    if (mostrarEscanerProducto) {
+        Dialog(
+            onDismissRequest = { mostrarEscanerProducto = false; yaDetectoEscaner.set(false) },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp)
+                    .background(Color.Black, RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(12.dp))
+            ) {
+                CamaraEscaner(
+                    onCodigo = { code ->
+                        if (!yaDetectoEscaner.getAndSet(true)) {
+                            mostrarEscanerProducto = false
+                            val encontrado = productos.firstOrNull { it.codigoBarras == code }
+                            if (encontrado != null) {
+                                editando = encontrado
+                            } else {
+                                codigoEscaneado = code
+                                editando = null
+                            }
+                            mostrarDialog = true
+                        }
+                    },
+                    isYaDetecto = { yaDetectoEscaner.get() },
+                    buscandoProducto = false,
+                    modifier = Modifier.fillMaxSize()
+                )
+                IconButton(
+                    onClick = { mostrarEscanerProducto = false; yaDetectoEscaner.set(false) },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
+                ) {
+                    Icon(Icons.Default.Close, "Cerrar", tint = Color.White)
+                }
+                Text(
+                    "Escaneá el código del producto",
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+    }
+
     if (mostrarDialog) {
         DialogProducto(
             producto = editando,
             categorias = categorias,
             cargando = cargando,
+            codigoInicial = if (editando == null) codigoEscaneado else "",
             onBuscarGlobal = onBuscarGlobal,
             onGuardar = { nombre, precio, categoria, imagenUri, codigoBarras, detalle, unidadVenta ->
                 onGuardar(nombre, precio, categoria, editando?.id, imagenUri, codigoBarras, detalle, unidadVenta) {
                     mostrarDialog = false
                     editando = null
+                    codigoEscaneado = ""
                 }
             },
-            onDismiss = { mostrarDialog = false; editando = null }
+            onDismiss = { mostrarDialog = false; editando = null; codigoEscaneado = "" }
         )
     }
 
@@ -196,17 +264,20 @@ fun TabProductos(
                             expanded = menuNuevo,
                             onDismissRequest = { menuNuevo = false }
                         ) {
-                            if (onAbrirEscanerCargar != null) {
-                                DropdownMenuItem(
-                                    text = { Text("Escanear") },
-                                    leadingIcon = { Icon(Icons.Default.QrCodeScanner, null, Modifier.size(18.dp)) },
-                                    onClick = { menuNuevo = false; onAbrirEscanerCargar() }
-                                )
-                            }
+                            DropdownMenuItem(
+                                text = { Text("Escanear") },
+                                leadingIcon = { Icon(Icons.Default.QrCodeScanner, null, Modifier.size(18.dp)) },
+                                onClick = {
+                                    menuNuevo = false
+                                    yaDetectoEscaner.set(false)
+                                    if (permisoCamera) mostrarEscanerProducto = true
+                                    else launcherPermisoCamera.launch(Manifest.permission.CAMERA)
+                                }
+                            )
                             DropdownMenuItem(
                                 text = { Text("Cargar manual") },
                                 leadingIcon = { Icon(Icons.Default.Edit, null, Modifier.size(18.dp)) },
-                                onClick = { menuNuevo = false; editando = null; mostrarDialog = true }
+                                onClick = { menuNuevo = false; editando = null; codigoEscaneado = ""; mostrarDialog = true }
                             )
                         }
                     }

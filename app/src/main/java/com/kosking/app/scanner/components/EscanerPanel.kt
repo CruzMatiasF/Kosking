@@ -37,7 +37,6 @@ internal fun EscanerPanel(
     tipoMovimiento: com.kosking.app.scanner.TipoMovimiento,
     onCobrar: () -> Unit,
     onAnotar: () -> Unit,
-    onCargarNuevo: () -> Unit,
     onClienteSelected: (Cliente) -> Unit,
     onBusquedaChange: (String) -> Unit,
     onLimpiarCliente: () -> Unit,
@@ -299,13 +298,11 @@ internal fun EscanerPanel(
                                 if (alerta) mostrarAlertaCliente = true else onAnotar()
                             }
                             com.kosking.app.scanner.TipoMovimiento.VENTA -> onCobrar()
-                            com.kosking.app.scanner.TipoMovimiento.CARGAR_NUEVO -> onCargarNuevo()
                         }
                     },
                     enabled = !cargandoAnotacion && when (tipoMovimiento) {
                         com.kosking.app.scanner.TipoMovimiento.ANOTAR -> tieneCliente
                         com.kosking.app.scanner.TipoMovimiento.VENTA -> tieneItems
-                        com.kosking.app.scanner.TipoMovimiento.CARGAR_NUEVO -> true
                     },
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                     modifier = Modifier.fillMaxWidth().height(42.dp)

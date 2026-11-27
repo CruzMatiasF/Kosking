@@ -45,8 +45,7 @@ private fun SelectorModo(
 ) {
     val opciones = listOf(
         TipoMovimiento.ANOTAR to "Anotar escáner",
-        TipoMovimiento.VENTA to "Vender",
-        TipoMovimiento.CARGAR_NUEVO to "Cargar nuevo"
+        TipoMovimiento.VENTA to "Vender"
     )
     val pagerState = rememberPagerState(
         initialPage = opciones.indexOfFirst { it.first == modo }.coerceAtLeast(0)
@@ -68,7 +67,7 @@ private fun SelectorModo(
             .fillMaxWidth()
             .height(40.dp)
     ) {
-        val itemW = maxWidth / 3
+        val itemW = maxWidth / opciones.size
 
         // Indicador central fijo
         Box(
@@ -441,11 +440,6 @@ fun PantallaEscaner(
                     tipoMovimiento = escanerVm.tipoMovimiento,
                     onCobrar = { escanerVm.mostrarConfirmar = true },
                     onAnotar = { escanerVm.mostrarConfirmar = true },
-                    onCargarNuevo = {
-                        escanerVm.productoParaCargar = ProductoDetectado("", 0.0)
-                        escanerVm.nombreCarga = ""
-                        escanerVm.precioCarga = ""
-                    },
                     onClienteSelected = { escanerVm.clienteSeleccionado = it; escanerVm.busquedaCliente = "" },
                     onBusquedaChange = { escanerVm.busquedaCliente = it },
                     onLimpiarCliente = { escanerVm.clienteSeleccionado = null; escanerVm.busquedaCliente = "" },

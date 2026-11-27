@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal const val PREFIJO_CLIENTE_QR = "ksk_c_"
 
 /** Usado internamente solo para distinguir "cobrar" vs "anotar" al confirmar. */
-enum class TipoMovimiento { VENTA, ANOTAR, CARGAR_NUEVO }
+enum class TipoMovimiento { VENTA, ANOTAR }
 
 internal data class ProductoDetectado(
     val nombre: String,
@@ -173,23 +173,6 @@ internal class EscanerViewModel(private val duenoVm: DuenoViewModel) : ViewModel
 
     fun agregarClienteYObtener(nombre: String, telefono: String, onExito: (Cliente) -> Unit) {
         duenoVm.agregarClienteYObtener(nombre = nombre, telefono = telefono, onExito = onExito)
-    }
-
-    fun guardarProducto() {
-        val prod = productoParaCargar ?: return
-        duenoVm.guardarProducto(
-            nombre = nombreCarga.trim().ifBlank { prod.nombre.ifBlank { prod.codigoBarras } },
-            precio = precioCarga.toDoubleOrNull() ?: 0.0,
-            productoId = prod.productoId,
-            categoria = "",
-            imagenUri = null,
-            codigoBarras = prod.codigoBarras
-        ) {
-            productoParaCargar = null
-            precioCarga = ""
-            nombreCarga = ""
-            yaDetecto.set(false)
-        }
     }
 
     fun agregarProductoDesconocido(nombre: String, precio: Double, guardarEnCatalogo: Boolean) {

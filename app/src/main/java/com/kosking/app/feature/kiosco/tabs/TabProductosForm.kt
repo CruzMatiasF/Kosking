@@ -1,6 +1,5 @@
 package com.kosking.app.feature.kiosco.tabs
 
-import android.Manifest
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,7 +24,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -34,17 +32,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kosking.app.datos.CatalogoRepository
 import com.kosking.app.datos.ItemCatalogo
 import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Producto
-import com.kosking.app.scanner.components.CamaraEscaner
 import kotlinx.coroutines.delay
 import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +47,7 @@ internal fun DialogProducto(
     producto: Producto?,
     categorias: List<CategoriaLocal>,
     cargando: Boolean,
+    codigoInicial: String = "",
     onBuscarGlobal: suspend (String) -> List<String> = { emptyList() },
     onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
     onDismiss: () -> Unit
@@ -64,6 +60,7 @@ internal fun DialogProducto(
             producto = producto,
             categorias = categorias,
             cargando = cargando,
+            codigoInicial = codigoInicial,
             onBuscarGlobal = onBuscarGlobal,
             onGuardar = onGuardar,
             onDismiss = onDismiss
@@ -77,6 +74,7 @@ internal fun PantallaProducto(
     producto: Producto?,
     categorias: List<CategoriaLocal>,
     cargando: Boolean,
+    codigoInicial: String = "",
     onBuscarGlobal: suspend (String) -> List<String>,
     onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
     onDismiss: () -> Unit
@@ -90,24 +88,13 @@ internal fun PantallaProducto(
     ) }
     var categoria by remember(producto) { mutableStateOf(producto?.categoria ?: "") }
     var detalle by remember(producto) { mutableStateOf(producto?.detalle ?: "") }
-    var codigoBarras by remember(producto) { mutableStateOf(producto?.codigoBarras ?: "") }
+    var codigoBarras by remember(producto) { mutableStateOf(producto?.codigoBarras ?: codigoInicial) }
     var unidadVenta by remember(producto) { mutableStateOf(producto?.unidadVenta ?: "") }
     var busqueda by remember { mutableStateOf(producto?.nombre ?: "") }
     var mostrarSugerencias by remember { mutableStateOf(false) }
     var sugerencias by remember { mutableStateOf(emptyList<ItemCatalogo>()) }
     var imagenUri by remember { mutableStateOf<Uri?>(null) }
     var mostrarOpcionesImagen by remember { mutableStateOf(false) }
-    var mostrarEscanerCodigo by remember { mutableStateOf(false) }
-    val yaDetectoBarcode = remember { AtomicBoolean(false) }
-    var permisoCamera by remember { mutableStateOf(false) }
-    val launcherPermisoCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        permisoCamera = granted
-        if (granted) mostrarEscanerCodigo = true
-    }
-    LaunchedEffect(Unit) {
-        permisoCamera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-    }
 
     val pickerGaleria = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) imagenUri = uri
@@ -141,7 +128,7 @@ internal fun PantallaProducto(
     val hayCambios = nombre != (producto?.nombre ?: "") ||
         precioTexto != precioOriginal ||
         categoria != (producto?.categoria ?: "") ||
-        codigoBarras != (producto?.codigoBarras ?: "") ||
+        codigoBarras != (producto?.codigoBarras ?: codigoInicial) ||
         detalle != (producto?.detalle ?: "") ||
         unidadVenta != (producto?.unidadVenta ?: "") ||
         imagenUri != null
@@ -366,57 +353,10 @@ internal fun PantallaProducto(
                 value = codigoBarras,
                 onValueChange = { codigoBarras = it },
                 label = { Text("Código de barras") },
-                placeholder = { Text("Escaneá o escribí el código") },
+                placeholder = { Text("Escaneá desde productos o escribí el código") },
                 singleLine = true,
-                trailingIcon = {
-                    IconButton(onClick = {
-                        yaDetectoBarcode.set(false)
-                        if (permisoCamera) mostrarEscanerCodigo = true
-                        else launcherPermisoCamera.launch(Manifest.permission.CAMERA)
-                    }) {
-                        Icon(Icons.Default.QrCode, "Escanear código")
-                    }
-                },
                 modifier = Modifier.fillMaxWidth()
             )
-
-            if (mostrarEscanerCodigo) {
-                Dialog(
-                    onDismissRequest = { mostrarEscanerCodigo = false },
-                    properties = DialogProperties(usePlatformDefaultWidth = false)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(300.dp)
-                            .background(Color.Black, RoundedCornerShape(12.dp))
-                            .clip(RoundedCornerShape(12.dp))
-                    ) {
-                        CamaraEscaner(
-                            onCodigo = { code ->
-                                codigoBarras = code
-                                yaDetectoBarcode.set(true)
-                                mostrarEscanerCodigo = false
-                            },
-                            isYaDetecto = { yaDetectoBarcode.get() },
-                            buscandoProducto = false,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        IconButton(
-                            onClick = { mostrarEscanerCodigo = false },
-                            modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
-                        ) {
-                            Icon(Icons.Default.Close, "Cerrar", tint = Color.White)
-                        }
-                        Text(
-                            "Apuntá al código de barras o QR",
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                }
-            }
 
             // ── Unidad de venta ───────────────────────────────────────────
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

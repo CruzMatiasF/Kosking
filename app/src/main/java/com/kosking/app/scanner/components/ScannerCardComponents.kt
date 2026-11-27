@@ -144,17 +144,7 @@ internal fun ScannerProductoCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        prod.presentacion.ifBlank { "" },
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                        color = if (cantEnCarrito > 0)
-                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                        else
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Spacer(Modifier.weight(1f))
                 if (prod.ultimoPrecio > 0) {
                     Text(
                         "$${prod.ultimoPrecio.toInt()}",
@@ -172,11 +162,10 @@ internal fun ScannerProductoCard(
     }
 }
 
-/** Fila estilo remito: nombre+presentacion — controles de cantidad — precio */
+/** Fila estilo remito: nombre — controles de cantidad — precio */
 @Composable
 internal fun ItemRemitoRow(
     item: com.kosking.app.modelo.ItemAnotado,
-    presentacion: String,
     onCambiarCantidad: (com.kosking.app.modelo.ItemAnotado, Int) -> Unit
 ) {
     Row(
@@ -185,7 +174,6 @@ internal fun ItemRemitoRow(
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Nombre + presentación
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 item.nombre,
@@ -194,14 +182,6 @@ internal fun ItemRemitoRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (presentacion.isNotBlank()) {
-                Text(
-                    presentacion,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
-            }
         }
         // Controles cantidad
         Row(verticalAlignment = Alignment.CenterVertically) {

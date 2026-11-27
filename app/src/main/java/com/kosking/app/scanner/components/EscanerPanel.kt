@@ -220,8 +220,7 @@ internal fun EscanerPanel(
                         // ── Lista del carrito ──
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
                             items(itemsAnotados) { item ->
-                                val presentacion = productos.firstOrNull { it.id == item.productoId }?.presentacion ?: ""
-                                ItemRemitoRow(item = item, presentacion = presentacion, onCambiarCantidad = onCambiarCantidad)
+                                ItemRemitoRow(item = item, onCambiarCantidad = onCambiarCantidad)
                                 HorizontalDivider()
                             }
                         }

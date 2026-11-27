@@ -91,7 +91,6 @@ data class Producto(
     val categoria: String = "",
     val imagenUrl: String = "",
     val codigoBarras: String = "",
-    val presentacion: String = "",
     val unidadVenta: String = ""
 )
 

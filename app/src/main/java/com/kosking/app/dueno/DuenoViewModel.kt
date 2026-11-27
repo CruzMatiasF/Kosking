@@ -591,7 +591,7 @@ class DuenoViewModel : ViewModel() {
         return usuario.localId
     }
 
-    fun guardarProducto(nombre: String, precio: Double, productoId: String?, categoria: String = "", imagenUri: Uri? = null, codigoBarras: String = "", presentacion: String = "", unidadVenta: String = "", onExito: () -> Unit = {}) {
+    fun guardarProducto(nombre: String, precio: Double, productoId: String?, categoria: String = "", imagenUri: Uri? = null, codigoBarras: String = "", unidadVenta: String = "", onExito: () -> Unit = {}) {
         viewModelScope.launch {
             _cargando.value = true
             _error.value = null
@@ -603,9 +603,9 @@ class DuenoViewModel : ViewModel() {
                     catch (e: Exception) { CrashLogger.log(e, "subirImagenProducto"); "" }
                 } else ""
                 if (productoId != null) {
-                    FiadoRepository.editarProducto(productoId, nombre, precio, categoria, imagenUrl, codigoBarras, presentacion, unidadVenta)
+                    FiadoRepository.editarProducto(productoId, nombre, precio, categoria, imagenUrl, codigoBarras, unidadVenta)
                 } else {
-                    FiadoRepository.upsertProducto(localId, nombre, precio, categoria, imagenUrl, targetId, codigoBarras, presentacion, unidadVenta)
+                    FiadoRepository.upsertProducto(localId, nombre, precio, categoria, imagenUrl, targetId, codigoBarras, unidadVenta)
                     try { FiadoRepository.upsertProductoGlobal(nombre) }
                     catch (e: Exception) { CrashLogger.log(e, "upsertProductoGlobal") }
                 }
@@ -657,7 +657,7 @@ class DuenoViewModel : ViewModel() {
             try {
                 cambios.forEach { (productoId, nuevoPrecio) ->
                     val prod = productos.value.find { it.id == productoId } ?: return@forEach
-                    FiadoRepository.editarProducto(productoId, prod.nombre, nuevoPrecio, prod.categoria, prod.imagenUrl, prod.codigoBarras, prod.presentacion, prod.unidadVenta)
+                    FiadoRepository.editarProducto(productoId, prod.nombre, nuevoPrecio, prod.categoria, prod.imagenUrl, prod.codigoBarras, prod.unidadVenta)
                 }
                 onExito()
             } catch (e: Exception) {

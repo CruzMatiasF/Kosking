@@ -44,7 +44,7 @@ private fun SelectorModo(
     onModo: (TipoMovimiento) -> Unit
 ) {
     val opciones = listOf(
-        TipoMovimiento.ANOTAR to "Anotar escáner",
+        TipoMovimiento.ANOTAR to "Anotar",
         TipoMovimiento.VENTA to "Vender"
     )
     val pagerState = rememberPagerState(

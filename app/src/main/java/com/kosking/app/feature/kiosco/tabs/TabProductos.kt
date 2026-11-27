@@ -487,14 +487,35 @@ private fun ProductoCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text(
-                    if (prod.ultimoPrecio > 0) "$${"%.0f".format(prod.ultimoPrecio)}" else "Sin precio",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (prod.ultimoPrecio > 0) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (!esEmpleado) {
+                if (prod.ultimoPrecio > 0) {
+                    Text(
+                        "$${"%.0f".format(prod.ultimoPrecio)}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                } else if (!esEmpleado) {
+                    Surface(
+                        onClick = onEditar,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Warning, null, Modifier.size(12.dp),
+                                tint = MaterialTheme.colorScheme.onErrorContainer)
+                            Text("Falta precio",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onErrorContainer)
+                        }
+                    }
+                }
+                if (!esEmpleado && prod.ultimoPrecio > 0) {
                     Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                         IconButton(onClick = onEditar, modifier = Modifier.size(28.dp)) {
                             Icon(Icons.Default.Edit, "Editar", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -502,6 +523,10 @@ private fun ProductoCard(
                         IconButton(onClick = onEliminar, modifier = Modifier.size(28.dp)) {
                             Icon(Icons.Default.Delete, "Eliminar", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f))
                         }
+                    }
+                } else if (!esEmpleado && prod.ultimoPrecio == 0.0) {
+                    IconButton(onClick = onEliminar, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Default.Delete, "Eliminar", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f))
                     }
                 }
             }
@@ -557,16 +582,38 @@ private fun ProductoListItem(
         }),
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    if (prod.ultimoPrecio > 0) "$${"%.0f".format(prod.ultimoPrecio)}" else "Sin precio",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (prod.ultimoPrecio > 0) MaterialTheme.colorScheme.onSurface
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (prod.ultimoPrecio > 0) {
+                    Text(
+                        "$${"%.0f".format(prod.ultimoPrecio)}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                } else if (!esEmpleado) {
+                    Surface(
+                        onClick = onEditar,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Warning, null, Modifier.size(12.dp),
+                                tint = MaterialTheme.colorScheme.onErrorContainer)
+                            Text("Poner precio",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onErrorContainer)
+                        }
+                    }
+                }
                 if (!esEmpleado) {
-                    IconButton(onClick = onEditar, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Default.Edit, "Editar", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (prod.ultimoPrecio > 0) {
+                        IconButton(onClick = onEditar, modifier = Modifier.size(36.dp)) {
+                            Icon(Icons.Default.Edit, "Editar", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                     IconButton(onClick = onEliminar, modifier = Modifier.size(36.dp)) {
                         Icon(Icons.Default.Delete, "Eliminar", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f))

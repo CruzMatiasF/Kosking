@@ -210,7 +210,7 @@ fun TabProductos(
                         ) {
                             Icon(Icons.Default.Add, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("+ Nuevo")
+                            Text("Nuevo")
                         }
                         DropdownMenu(
                             expanded = menuNuevo,

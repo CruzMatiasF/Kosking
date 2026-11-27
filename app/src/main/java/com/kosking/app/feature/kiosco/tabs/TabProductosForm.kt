@@ -38,6 +38,7 @@ import com.kosking.app.datos.CatalogoRepository
 import com.kosking.app.datos.ItemCatalogo
 import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Producto
+import com.kosking.app.scanner.components.ScannerDialog
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -95,6 +96,7 @@ internal fun PantallaProducto(
     var sugerencias by remember { mutableStateOf(emptyList<ItemCatalogo>()) }
     var imagenUri by remember { mutableStateOf<Uri?>(null) }
     var mostrarOpcionesImagen by remember { mutableStateOf(false) }
+    var mostrarEscanerCodigo by remember { mutableStateOf(false) }
 
     val pickerGaleria = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) imagenUri = uri
@@ -353,10 +355,22 @@ internal fun PantallaProducto(
                 value = codigoBarras,
                 onValueChange = { codigoBarras = it },
                 label = { Text("Código de barras") },
-                placeholder = { Text("Escaneá desde productos o escribí el código") },
+                placeholder = { Text("Escaneá o escribí el código") },
                 singleLine = true,
+                trailingIcon = {
+                    IconButton(onClick = { mostrarEscanerCodigo = true }) {
+                        Icon(Icons.Default.QrCode, "Escanear código")
+                    }
+                },
                 modifier = Modifier.fillMaxWidth()
             )
+
+            if (mostrarEscanerCodigo) {
+                ScannerDialog(
+                    onCodigo = { code -> codigoBarras = code },
+                    onDismiss = { mostrarEscanerCodigo = false }
+                )
+            }
 
             // ── Unidad de venta ───────────────────────────────────────────
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

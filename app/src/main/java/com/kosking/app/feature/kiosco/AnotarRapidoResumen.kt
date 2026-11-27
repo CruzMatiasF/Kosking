@@ -1,13 +1,11 @@
 package com.kosking.app.feature.kiosco
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -21,7 +19,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.modelo.Producto
@@ -33,10 +30,8 @@ internal fun ZonaProductos(
     busquedaProducto: String,
     productosFiltrados: List<Producto>,
     carrito: List<ItemCarrito>,
-    mostrarOtro: Boolean,
     productosGlobales: List<String> = emptyList(),
     onBusquedaChange: (String) -> Unit,
-    onToggleMostrarOtro: () -> Unit,
     onToggleCarrito: (Producto) -> Unit,
     onQuitarUno: (Producto) -> Unit,
     onSetCantidad: (Producto, Int) -> Unit,
@@ -98,39 +93,20 @@ internal fun ZonaProductos(
                 }
             }
 
-            item {
-                OutlinedButton(
-                    onClick = onToggleMostrarOtro,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                ) {
-                    Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (mostrarOtro) "Ocultar" else "No está en la lista")
-                }
-            }
         }
     }
 }
 
 @Composable
 internal fun ZonaResumen(
-    mostrarOtro: Boolean,
-    descripcionOtro: String,
-    montoOtroTexto: String,
-    sugerenciasOtro: List<String>,
     superaLimite: Boolean,
     limiteCredito: Double,
     carrito: List<ItemCarrito>,
-    montoOtroDouble: Double,
-    totalConOtro: Double,
+    totalCarrito: Double,
     pedirConfirmSinPrecio: Boolean,
     cargando: Boolean,
     puedeGuardar: Boolean,
     clienteSeleccionado: Cliente?,
-    onDescripcionOtroChange: (String) -> Unit,
-    onMontoOtroTextoChange: (String) -> Unit,
-    onSugerenciaSelected: (String) -> Unit,
-    onOcultarOtro: () -> Unit,
     onPedirConfirmSinPrecioChange: (Boolean) -> Unit,
     buildItems: () -> List<Triple<String, Double, Int>>,
     onGuardar: (clienteId: String, items: List<Triple<String, Double, Int>>, tipo: String) -> Unit
@@ -138,53 +114,6 @@ internal fun ZonaResumen(
     val hayProductosSinPrecio = carrito.any { it.producto.ultimoPrecio <= 0 }
 
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-
-        // Campo manual "Otro"
-        if (mostrarOtro) {
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = descripcionOtro,
-                        onValueChange = onDescripcionOtroChange,
-                        placeholder = { Text("Descripción") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next)
-                    )
-                    OutlinedTextField(
-                        value = montoOtroTexto,
-                        onValueChange = onMontoOtroTextoChange,
-                        placeholder = { Text("Monto") },
-                        prefix = { Text("$") },
-                        singleLine = true,
-                        modifier = Modifier.width(100.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done)
-                    )
-                    IconButton(onClick = onOcultarOtro) {
-                        Icon(Icons.Default.Close, "Quitar")
-                    }
-                }
-                if (sugerenciasOtro.isNotEmpty()) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        tonalElevation = 2.dp
-                    ) {
-                        Column {
-                            sugerenciasOtro.forEach { sug ->
-                                Text(
-                                    sug,
-                                    modifier = Modifier.fillMaxWidth().clickable { onSugerenciaSelected(sug) }.padding(horizontal = 12.dp, vertical = 10.dp),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                            }
-                        }
-                    }
-                }
-            }
-        }
 
         // Warning: supera límite de crédito
         if (superaLimite) {
@@ -235,17 +164,10 @@ internal fun ZonaResumen(
                         }
                     }
                 }
-                if (mostrarOtro && montoOtroDouble > 0) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), thickness = 0.5.dp)
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text(descripcionOtro.ifBlank { "Otro" }, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        Text("$${"%.0f".format(montoOtroDouble)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
-                    }
-                }
                 HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Text("Total", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text("$${"%.0f".format(totalConOtro)}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text("$${"%.0f".format(totalCarrito)}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -299,7 +221,7 @@ internal fun ZonaResumen(
                 exito -> Icon(Icons.Default.Check, null, Modifier.size(22.dp))
                 cargando -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 else -> Text(
-                    if (totalConOtro > 0) "Anotar $${"%.0f".format(totalConOtro)}" else "Anotar",
+                    if (totalCarrito > 0) "Anotar $${"%.0f".format(totalCarrito)}" else "Anotar",
                     style = MaterialTheme.typography.labelLarge
                 )
             }

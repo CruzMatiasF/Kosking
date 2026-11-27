@@ -85,25 +85,14 @@ fun AnotarRapidoSheet(
     LaunchedEffect(Unit) {
         if (clienteInicial == null) try { clienteFocusRequester.requestFocus() } catch (_: Exception) {}
     }
-    var descripcionOtro by remember { mutableStateOf("") }
-    var montoOtroTexto by remember { mutableStateOf("") }
-    var mostrarOtro by remember { mutableStateOf(productos.isEmpty()) }
     var montoUnicoTexto by remember { mutableStateOf("") }
-    var sugerenciasOtro by remember { mutableStateOf(emptyList<String>()) }
     var pedirConfirmSinPrecio by remember { mutableStateOf(false) }
     var productoGlobalPendiente by remember { mutableStateOf<String?>(null) }
     var precioGlobalTexto by remember { mutableStateOf("") }
 
-    LaunchedEffect(descripcionOtro) {
-        if (descripcionOtro.length < 2) { sugerenciasOtro = emptyList(); return@LaunchedEffect }
-        delay(300)
-        sugerenciasOtro = try { onBuscarGlobal(descripcionOtro) } catch (_: Exception) { emptyList() }
-    }
-
     // ── Funciones locales ────────────────────────────────────────────────────
     fun limpiarCarrito() {
-        carrito.clear(); mostrarOtro = false; descripcionOtro = ""
-        montoOtroTexto = ""; sugerenciasOtro = emptyList()
+        carrito.clear()
     }
     fun toggleCarrito(prod: Producto) {
         val idx = carrito.indexOfFirst { it.producto.id == prod.id }
@@ -124,24 +113,21 @@ fun AnotarRapidoSheet(
     }
 
     // ── Derivados ────────────────────────────────────────────────────────────
-    val montoOtroDouble = montoOtroTexto.toDoubleOrNull() ?: 0.0
     val montoUnicoDouble = montoUnicoTexto.toDoubleOrNull() ?: 0.0
     fun armarItems(): List<Triple<String, Double, Int>> = buildList {
         carrito.forEach { item -> add(Triple(item.producto.nombre, item.producto.ultimoPrecio * item.cantidad, item.cantidad)) }
-        if (mostrarOtro && montoOtroDouble > 0) add(Triple(descripcionOtro.trim(), montoOtroDouble, 1))
         if (!esCargo) add(Triple("", montoUnicoDouble, 1))
     }
     val totalCarrito = carrito.sumOf { it.producto.ultimoPrecio * it.cantidad }
-    val totalConOtro = totalCarrito + (if (mostrarOtro && montoOtroDouble > 0) montoOtroDouble else 0.0)
     val deudaActual = clienteSeleccionado?.deudaTotal ?: 0.0
     val limiteCredito = clienteSeleccionado?.limiteCredito ?: 0.0
     val deudaFinal = when {
-        esCargo -> deudaActual + totalConOtro
+        esCargo -> deudaActual + totalCarrito
         else -> (deudaActual - montoUnicoDouble).coerceAtLeast(0.0)
     }
     val superaLimite = esCargo && limiteCredito > 0 && deudaFinal > limiteCredito
     val puedeGuardar = clienteSeleccionado != null && !cargando && !superaLimite && when {
-        esCargo -> totalConOtro > 0
+        esCargo -> totalCarrito > 0
         else -> montoUnicoDouble > 0
     }
 
@@ -336,8 +322,7 @@ fun AnotarRapidoSheet(
                                 SegmentedButton(
                                     selected = !esCargo,
                                     onClick = {
-                                        if (carrito.isNotEmpty() || (mostrarOtro && montoOtroTexto.isNotBlank()))
-                                            pedirConfirmCambio = true
+                                        if (carrito.isNotEmpty()) pedirConfirmCambio = true
                                         else { montoUnicoTexto = ""; esCargo = false }
                                     },
                                     shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
@@ -395,10 +380,8 @@ fun AnotarRapidoSheet(
                                 busquedaProducto = busquedaProducto,
                                 productosFiltrados = productosFiltrados,
                                 carrito = carrito,
-                                mostrarOtro = mostrarOtro,
                                 productosGlobales = productosGlobales,
                                 onBusquedaChange = { busquedaProducto = it; productosGlobales = emptyList() },
-                                onToggleMostrarOtro = { mostrarOtro = !mostrarOtro },
                                 onToggleCarrito = ::toggleCarrito,
                                 onQuitarUno = ::quitarUno,
                                 onSetCantidad = ::setCantidad,
@@ -406,23 +389,14 @@ fun AnotarRapidoSheet(
                             )
                             HorizontalDivider()
                             ZonaResumen(
-                                mostrarOtro = mostrarOtro,
-                                descripcionOtro = descripcionOtro,
-                                montoOtroTexto = montoOtroTexto,
-                                sugerenciasOtro = sugerenciasOtro,
                                 superaLimite = superaLimite,
                                 limiteCredito = limiteCredito,
                                 carrito = carrito,
-                                montoOtroDouble = montoOtroDouble,
-                                totalConOtro = totalConOtro,
+                                totalCarrito = totalCarrito,
                                 pedirConfirmSinPrecio = pedirConfirmSinPrecio,
                                 cargando = cargando,
                                 puedeGuardar = puedeGuardar,
                                 clienteSeleccionado = clienteSeleccionado,
-                                onDescripcionOtroChange = { descripcionOtro = it; sugerenciasOtro = emptyList() },
-                                onMontoOtroTextoChange = { montoOtroTexto = it.filter { c -> c.isDigit() || c == '.' } },
-                                onSugerenciaSelected = { descripcionOtro = it; sugerenciasOtro = emptyList() },
-                                onOcultarOtro = { mostrarOtro = false; descripcionOtro = ""; montoOtroTexto = ""; sugerenciasOtro = emptyList() },
                                 onPedirConfirmSinPrecioChange = { pedirConfirmSinPrecio = it },
                                 buildItems = ::armarItems,
                                 onGuardar = onGuardar

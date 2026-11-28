@@ -254,32 +254,3 @@ internal fun CampoEditable(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun DialogFechaCompromiso(
-    fechaActual: Timestamp?,
-    onGuardar: (Timestamp?) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val inicialMs = fechaActual?.toDate()?.time
-        ?: Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 7) }.timeInMillis
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = inicialMs)
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                val ms = datePickerState.selectedDateMillis
-                val ts = if (ms != null) Timestamp(Date(ms)) else null
-                onGuardar(ts)
-            }) { Text("Guardar") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
-        }
-    ) {
-        DatePicker(state = datePickerState, title = {
-            Text("¿Cuándo prometió pagar?", modifier = Modifier.padding(start = 24.dp, top = 16.dp))
-        })
-    }
-}

@@ -153,8 +153,6 @@ internal fun ConfigTilesColapsable(cliente: Cliente, vm: DuenoViewModel) {
 private fun ConfigTiles(cliente: Cliente, vm: DuenoViewModel) {
     var mostrarEditarLimite by remember { mutableStateOf(false) }
     var mostrarEditarNota by remember { mutableStateOf(false) }
-    var mostrarFechaCompromiso by remember { mutableStateOf(false) }
-
     if (mostrarEditarLimite) {
         DialogEditarLimite(
             limiteActual = cliente.limiteCredito,
@@ -176,14 +174,6 @@ private fun ConfigTiles(cliente: Cliente, vm: DuenoViewModel) {
             onDismiss = { mostrarEditarNota = false }
         )
     }
-    if (mostrarFechaCompromiso) {
-        DialogFechaCompromiso(
-            fechaActual = cliente.fechaCompromiso,
-            onGuardar = { ts -> vm.setFechaCompromiso(cliente.id, ts); mostrarFechaCompromiso = false },
-            onDismiss = { mostrarFechaCompromiso = false }
-        )
-    }
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -209,27 +199,13 @@ private fun ConfigTiles(cliente: Cliente, vm: DuenoViewModel) {
                 onClick = { mostrarEditarNota = true }
             )
         }
-        Row(
+        ConfigTile(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ConfigTile(
-                modifier = Modifier.weight(1f),
-                icon = if (cliente.habilitado) Icons.Default.CheckCircle else Icons.Default.Block,
-                label = if (cliente.habilitado) "Habilitado" else "Bloqueado",
-                valor = if (cliente.habilitado) "Puede anotar" else "No puede anotar",
-                onClick = { vm.actualizarCliente(cliente.copy(habilitado = !cliente.habilitado)) }
-            )
-            ConfigTile(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Default.CalendarMonth,
-                label = "Fecha de pago",
-                valor = if (cliente.fechaCompromiso != null)
-                    fmtCompromiso.format(cliente.fechaCompromiso.toDate())
-                else "Sin fecha",
-                onClick = { mostrarFechaCompromiso = true }
-            )
-        }
+            icon = if (cliente.habilitado) Icons.Default.CheckCircle else Icons.Default.Block,
+            label = if (cliente.habilitado) "Habilitado" else "Bloqueado",
+            valor = if (cliente.habilitado) "Puede anotar" else "No puede anotar",
+            onClick = { vm.actualizarCliente(cliente.copy(habilitado = !cliente.habilitado)) }
+        )
     }
 }
 

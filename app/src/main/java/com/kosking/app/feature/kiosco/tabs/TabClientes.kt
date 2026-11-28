@@ -35,7 +35,6 @@ fun TabClientes(
     modifier: Modifier = Modifier,
     onVerCliente: (String) -> Unit,
     onAgregarCliente: () -> Unit,
-    vm: DuenoViewModel? = null,
     onWhatsAppCliente: ((Cliente) -> Unit)? = null,
     nombreLocal: String = "",
     esEmpleado: Boolean = false,
@@ -47,15 +46,11 @@ fun TabClientes(
     var orden by rememberSaveable { mutableStateOf("deuda") }
     var vistaLista by rememberSaveable { mutableStateOf(false) }
 
-    val deudaTotal = remember(clientes) { clientes.sumOf { it.deudaTotal } }
-
     val ultimaVisita = remember(movimientos) {
         movimientos.filter { !it.anulado }
             .groupBy { it.clienteId }
             .mapValues { (_, movs) -> movs.maxByOrNull { it.fecha.toDate() }?.fecha?.toDate() }
     }
-
-    val ahora = remember { System.currentTimeMillis() }
 
     val clientesFiltrados = remember(clientes, busqueda, orden, ultimaVisita) {
         clientes
@@ -268,7 +263,6 @@ fun TabClientes(
                     CardCliente(
                         cliente = cliente,
                         ultimaVisitaDate = ultimaVisita[cliente.id],
-                        ahoraMs = ahora,
                         onVerCliente = onVerCliente,
                         onAnotarRapido = null
                     )

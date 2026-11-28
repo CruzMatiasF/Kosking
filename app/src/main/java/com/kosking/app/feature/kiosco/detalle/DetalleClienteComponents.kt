@@ -1,6 +1,5 @@
 package com.kosking.app.feature.kiosco.detalle
 
-import android.content.Context
 import com.kosking.app.dueno.DuenoViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,13 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kosking.app.modelo.Cliente
-import com.kosking.app.modelo.Local
 import com.kosking.app.ui.theme.Verde
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-
-private val fmtCompromiso = SimpleDateFormat("EEEE d 'de' MMMM", Locale.forLanguageTag("es-AR"))
 
 @Composable
 internal fun HeroCliente(cliente: Cliente, localNombre: String = "") {

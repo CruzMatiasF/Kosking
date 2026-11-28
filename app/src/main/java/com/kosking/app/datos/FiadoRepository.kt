@@ -126,14 +126,6 @@ object FiadoRepository {
         return !snap.isEmpty
     }
 
-    fun clienteFlow(clienteId: String): Flow<Cliente?> = callbackFlow {
-        val sub = db.collection("clientes").document(clienteId)
-            .addSnapshotListener { snap, _ ->
-                trySend(snap?.toObject(Cliente::class.java))
-            }
-        awaitClose { sub.remove() }
-    }
-
     // ── Movimientos ──────────────────────────────────────────────────────────
 
     fun movimientosLocalFlow(localId: String, diasAtras: Int = 90): Flow<List<Movimiento>> = callbackFlow {

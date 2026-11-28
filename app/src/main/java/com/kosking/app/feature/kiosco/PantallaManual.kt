@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -52,7 +51,7 @@ private data class CarritoManual(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaManual(
-    modo: ModoManual,  // valor inicial; el usuario puede cambiarlo dentro
+    modo: ModoManual,
     productos: List<Producto>,
     clientes: List<Cliente>,
     cargando: Boolean,
@@ -62,7 +61,6 @@ fun PantallaManual(
     onAnotacionExitosa: (clienteNombre: String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    var modoActual by remember { mutableStateOf(modo) }
     var carritos by remember { mutableStateOf(listOf(CarritoManual(id = 1))) }
     var carritoActivoIdx by remember { mutableStateOf(0) }
     var mostrarConfirmar by remember { mutableStateOf(false) }
@@ -172,12 +170,12 @@ fun PantallaManual(
         // ── Pantalla confirmar ──────────────────────────────────────────────
         if (mostrarConfirmar) {
             PantallaConfirmar(
-                cliente = if (modoActual == ModoManual.ANOTAR) carrito.clienteSeleccionado else null,
+                cliente = if (modo == ModoManual.ANOTAR) carrito.clienteSeleccionado else null,
                 items = carrito.items,
-                tipo = if (modoActual == ModoManual.VENDER) "venta" else "cargo",
+                tipo = if (modo == ModoManual.VENDER) "venta" else "cargo",
                 cargando = cargando,
                 onConfirmar = {
-                    if (modoActual == ModoManual.VENDER) {
+                    if (modo == ModoManual.VENDER) {
                         val itemsConfirmados = carrito.items
                         onConfirmarVenta(itemsConfirmados, {
                             mostrarConfirmar = false
@@ -232,7 +230,7 @@ fun PantallaManual(
                 TopAppBar(
                     title = {
                         Text(
-                            if (modoActual == ModoManual.VENDER) "Vender" else "Anotar",
+                            if (modo == ModoManual.VENDER) "Vender" else "Anotar",
                             fontWeight = FontWeight.Bold
                         )
                     },
@@ -242,48 +240,6 @@ fun PantallaManual(
                         }
                     },
                     actions = {
-                        // Toggle Vender / Anotar
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .padding(2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(0.dp)
-                        ) {
-                            listOf(ModoManual.VENDER to "Vender", ModoManual.ANOTAR to "Anotar")
-                                .forEach { (m, label) ->
-                                    val activo = modoActual == m
-                                    Surface(
-                                        onClick = {
-                                            if (modoActual != m) {
-                                                modoActual = m
-                                                if (m == ModoManual.VENDER) {
-                                                    updateCarrito {
-                                                        copy(clienteSeleccionado = null, busquedaCliente = "")
-                                                    }
-                                                }
-                                            }
-                                        },
-                                        shape = RoundedCornerShape(50),
-                                        color = if (activo) MaterialTheme.colorScheme.primary
-                                                else Color.Transparent,
-                                        modifier = Modifier.height(28.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier.padding(horizontal = 12.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                label,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = if (activo) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (activo) MaterialTheme.colorScheme.onPrimary
-                                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                }
-                        }
                         if (carrito.items.isNotEmpty()) {
                             TextButton(onClick = { updateCarrito { copy(items = emptyList()) } }) {
                                 Text("Limpiar", style = MaterialTheme.typography.labelSmall)
@@ -295,7 +251,7 @@ fun PantallaManual(
             bottomBar = {
                 val total = carrito.items.sumOf { it.precio * it.cantidad }
                 val puedeConfirmar = carrito.items.isNotEmpty() &&
-                    (modoActual == ModoManual.VENDER || carrito.clienteSeleccionado != null)
+                    (modo == ModoManual.VENDER || carrito.clienteSeleccionado != null)
                 Surface(shadowElevation = 8.dp) {
                     Column(
                         modifier = Modifier
@@ -330,7 +286,7 @@ fun PantallaManual(
                                 .height(48.dp)
                         ) {
                             Text(
-                                if (modoActual == ModoManual.VENDER) "Cobrar" else "Anotar",
+                                if (modo == ModoManual.VENDER) "Cobrar" else "Anotar",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -366,7 +322,7 @@ fun PantallaManual(
                     HorizontalDivider()
 
                     // ── Buscador de cliente (solo Anotar) ──
-                    if (modoActual == ModoManual.ANOTAR) {
+                    if (modo == ModoManual.ANOTAR) {
                         if (carrito.clienteSeleccionado == null) {
                             OutlinedTextField(
                                 value = carrito.busquedaCliente,
@@ -669,7 +625,7 @@ fun PantallaManual(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                             .padding(
-                                top = if (modoActual == ModoManual.ANOTAR) 68.dp else 0.dp
+                                top = if (modo == ModoManual.ANOTAR) 68.dp else 0.dp
                             )
                             .zIndex(10f)
                             .shadow(8.dp, RoundedCornerShape(12.dp)),

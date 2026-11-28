@@ -14,7 +14,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-private const val WHATSAPP_NUMERO = "5491100000000" // reemplazar con tu número real
 private const val EMAIL_SOPORTE = "matiasfc.info@gmail.com"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,17 +45,6 @@ fun PantallaSoporte(onVolver: () -> Unit) {
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp)
-            )
-
-            SoporteCard(
-                icono = Icons.Default.Chat,
-                titulo = "WhatsApp",
-                descripcion = "Escribinos directo, respondemos rápido",
-                onClick = {
-                    val url = "https://wa.me/$WHATSAPP_NUMERO?text=Hola, necesito ayuda con Kosking"
-                    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                    catch (_: ActivityNotFoundException) {}
-                }
             )
 
             SoporteCard(

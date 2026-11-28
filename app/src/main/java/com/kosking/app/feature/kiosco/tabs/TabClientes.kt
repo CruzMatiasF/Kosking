@@ -45,14 +45,10 @@ fun TabClientes(
     if (onVolver != null) BackHandler(onBack = onVolver)
     var mostrarImportarContactos by remember { mutableStateOf(false) }
     var clienteWAPreview by remember { mutableStateOf<Cliente?>(null) }
-    var filtro by rememberSaveable { mutableStateOf("deuda") }
     var busqueda by rememberSaveable { mutableStateOf("") }
     var orden by rememberSaveable { mutableStateOf("deuda") }
-    var mostrarOrden by remember { mutableStateOf(false) }
     var vistaLista by rememberSaveable { mutableStateOf(false) }
 
-    val conDeuda = remember(clientes) { clientes.count { it.deudaTotal > 0 && it.habilitado } }
-    val alDia = remember(clientes) { clientes.count { it.deudaTotal <= 0 && it.habilitado } }
     val deudaTotal = remember(clientes) { clientes.sumOf { it.deudaTotal } }
 
     val ultimaVisita = remember(movimientos) {
@@ -61,34 +57,10 @@ fun TabClientes(
             .mapValues { (_, movs) -> movs.maxByOrNull { it.fecha.toDate() }?.fecha?.toDate() }
     }
 
-    // Clientes que pagaron este mes calendario
-    val pagaronEsteMes = remember(movimientos) {
-        val cal = Calendar.getInstance()
-        val mesActual = cal.get(Calendar.MONTH)
-        val anioActual = cal.get(Calendar.YEAR)
-        movimientos
-            .filter { !it.anulado && it.tipo == "pago" }
-            .filter {
-                cal.time = it.fecha.toDate()
-                cal.get(Calendar.MONTH) == mesActual && cal.get(Calendar.YEAR) == anioActual
-            }
-            .map { it.clienteId }
-            .toSet()
-    }
-
     val ahora = remember { System.currentTimeMillis() }
 
-    val clientesFiltrados = remember(clientes, filtro, busqueda, orden, ultimaVisita, pagaronEsteMes) {
+    val clientesFiltrados = remember(clientes, busqueda, orden, ultimaVisita) {
         clientes
-            .filter { c ->
-                when (filtro) {
-                    "deuda" -> c.deudaTotal > 0 && c.habilitado
-                    "aldia" -> c.deudaTotal <= 0 && c.habilitado
-                    "bloqueado" -> !c.habilitado
-                    "pagaron" -> c.id in pagaronEsteMes
-                    else -> true
-                }
-            }
             .filter { c -> busqueda.isBlank() || c.nombre.contains(busqueda, ignoreCase = true) }
             .sortedWith(when (orden) {
                 "nombre" -> compareBy { it.nombre }
@@ -152,21 +124,13 @@ fun TabClientes(
             }
         }
 
-        val bloqueados = clientes.count { !it.habilitado }
         BarraFiltrosClientes(
             busqueda = busqueda,
             orden = orden,
             vistaLista = vistaLista,
-            filtro = filtro,
-            conDeuda = conDeuda,
-            alDia = alDia,
-            pagaronEsteMes = pagaronEsteMes.size,
-            totalClientes = clientes.size,
-            bloqueados = bloqueados,
             onBusquedaChange = { busqueda = it },
             onOrdenChange = { orden = it },
             onVistaChange = { vistaLista = it },
-            onFiltroChange = { filtro = it },
             onAgregarCliente = onAgregarCliente,
             onImportarContactos = if (!esEmpleado && vm != null) ({ mostrarImportarContactos = true }) else null,
             esEmpleado = esEmpleado

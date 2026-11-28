@@ -29,16 +29,9 @@ internal fun BarraFiltrosClientes(
     busqueda: String,
     orden: String,
     vistaLista: Boolean,
-    filtro: String,
-    conDeuda: Int,
-    alDia: Int,
-    pagaronEsteMes: Int,
-    totalClientes: Int,
-    bloqueados: Int,
     onBusquedaChange: (String) -> Unit,
     onOrdenChange: (String) -> Unit,
     onVistaChange: (Boolean) -> Unit,
-    onFiltroChange: (String) -> Unit,
     onAgregarCliente: () -> Unit,
     onImportarContactos: (() -> Unit)? = null,
     esEmpleado: Boolean = false
@@ -119,29 +112,6 @@ internal fun BarraFiltrosClientes(
         }
     }
 
-    // Chips de filtro scrollables
-    data class FiltroChip(val key: String, val num: Int, val label: String)
-    val chips = buildList {
-        add(FiltroChip("deuda", conDeuda, "Deben"))
-        add(FiltroChip("aldia", alDia, "Al día"))
-        if (pagaronEsteMes > 0) add(FiltroChip("pagaron", pagaronEsteMes, "Pagaron"))
-        add(FiltroChip("todos", totalClientes, "Todos"))
-        if (bloqueados > 0 && !esEmpleado) add(FiltroChip("bloqueado", bloqueados, "Bloqueados"))
-    }
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-    ) {
-        items(chips) { chip ->
-            val selected = filtro == chip.key
-            FilterChip(
-                selected = selected,
-                onClick = { onFiltroChange(chip.key); onBusquedaChange("") },
-                label = { Text("${chip.label} ${chip.num}") }
-            )
-        }
-    }
 }
 
 @Composable

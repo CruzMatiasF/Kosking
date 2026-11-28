@@ -158,7 +158,7 @@ object FiadoRepository {
             .orderBy("fecha", Query.Direction.DESCENDING)
             .limit(1000)
             .addSnapshotListener { snap, error ->
-                if (error != null) { trySend(emptyList()); return@addSnapshotListener }
+                if (error != null) return@addSnapshotListener  // mantiene el último valor conocido
                 trySend(snap?.toObjects(Movimiento::class.java) ?: emptyList())
             }
         awaitClose { sub.remove() }
@@ -193,7 +193,7 @@ object FiadoRepository {
             .orderBy("fecha", Query.Direction.DESCENDING)
             .limit(200)
             .addSnapshotListener { snap, err ->
-                if (err != null) { trySend(emptyList()); return@addSnapshotListener }
+                if (err != null) return@addSnapshotListener
                 trySend(snap?.toObjects(Venta::class.java) ?: emptyList())
             }
         awaitClose { sub.remove() }
@@ -323,7 +323,7 @@ object FiadoRepository {
         val sub = db.collection("productos")
             .whereEqualTo("localId", localId)
             .addSnapshotListener { snap, error ->
-                if (error != null) { trySend(emptyList()); return@addSnapshotListener }
+                if (error != null) return@addSnapshotListener
                 trySend(snap?.toObjects(Producto::class.java) ?: emptyList())
             }
         awaitClose { sub.remove() }

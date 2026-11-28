@@ -122,6 +122,16 @@ internal fun TabCuaderno(
     val pagerState = rememberPagerState(pageCount = { paginas.size })
     val scope = rememberCoroutineScope()
 
+    // Si Firestore actualiza paginas y el índice actual queda fuera de rango, volver al último válido
+    LaunchedEffect(paginas.size) {
+        if (paginas.isNotEmpty() && pagerState.currentPage >= paginas.size) {
+            pagerState.scrollToPage(paginas.lastIndex)
+        }
+    }
+
+    // Limpiar filtro de empleado al cambiar de día
+    LaunchedEffect(pagerState.currentPage) { empleadoFiltro = "" }
+
     Column(Modifier.fillMaxSize()) {
         // Resumen del mes
         Row(
@@ -142,7 +152,7 @@ internal fun TabCuaderno(
         HorizontalDivider()
 
         // Navegación de páginas
-        val paginaActual = paginas[pagerState.currentPage]
+        val paginaActual = paginas.getOrNull(pagerState.currentPage) ?: return@Column
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -214,7 +224,7 @@ internal fun TabCuaderno(
         }
 
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { pageIndex ->
-            val pagina = paginas[pageIndex]
+            val pagina = paginas.getOrNull(pageIndex) ?: return@HorizontalPager
             val visitasFiltradas = if (empleadoFiltro.isEmpty()) pagina.visitas
                                    else pagina.visitas.filter { it.anotadoPor == empleadoFiltro }
             val anotadoDia = visitasFiltradas.sumOf { it.total }
@@ -242,7 +252,7 @@ internal fun TabCuaderno(
                 }
 
                 // Visitas agrupadas
-                items(visitasFiltradas, key = { it.horaMs.toString() + it.clienteId }) { visita ->
+                items(visitasFiltradas, key = { it.movimientos.firstOrNull()?.id ?: "${it.clienteId}_${it.horaMs}" }) { visita ->
                     val nombreCliente = clientesMap[visita.clienteId]?.nombre ?: "Cliente"
                     val telefonoCliente = clientesMap[visita.clienteId]?.telefono ?: ""
 

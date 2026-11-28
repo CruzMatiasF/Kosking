@@ -45,15 +45,20 @@ fun PantallaDetalleCliente(
     val localData by vm.localData.collectAsState()
     val context = LocalContext.current
 
+    val detalleLoaded by vm.detalleLoaded.collectAsState()
+
     var extracto by remember(clienteId) { mutableStateOf(emptyList<VisitaExtracto>()) }
     var movimientosCargados by remember(clienteId) { mutableStateOf(false) }
+
+    // Solo actualizar extracto con datos reales del cliente correcto (nunca con lista vacía inicial)
     LaunchedEffect(clienteId, movimientos) {
-        // Solo procesar cuando los movimientos corresponden a este cliente
-        val esParaEsteCliente = movimientos.isEmpty() || movimientos.first().clienteId == clienteId
-        if (esParaEsteCliente) {
-            movimientosCargados = true
+        if (movimientos.isNotEmpty() && movimientos.first().clienteId == clienteId) {
             extracto = withContext(Dispatchers.Default) { construirExtracto(movimientos) }
         }
+    }
+    // Marcar como cargado cuando Firestore confirma (aunque el cliente no tenga movimientos)
+    LaunchedEffect(detalleLoaded) {
+        if (detalleLoaded) movimientosCargados = true
     }
     val scope = rememberCoroutineScope()
 
@@ -128,10 +133,10 @@ fun PantallaDetalleCliente(
                             Button(
                                 onClick = { mostrarCobrar = true },
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                                modifier = androidx.compose.ui.Modifier.height(36.dp)
+                                modifier = Modifier.height(36.dp)
                             ) {
-                                Icon(Icons.Default.Payments, null, modifier = androidx.compose.ui.Modifier.size(16.dp))
-                                Spacer(androidx.compose.ui.Modifier.width(6.dp))
+                                Icon(Icons.Default.Payments, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Text("Cobrar", style = MaterialTheme.typography.labelLarge)
                             }
                         }

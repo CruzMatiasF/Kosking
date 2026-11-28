@@ -18,7 +18,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kosking.app.modelo.Cliente
-import com.kosking.app.modelo.Movimiento
 import com.kosking.app.modelo.Venta
 import com.kosking.app.ui.theme.Verde
 import java.text.SimpleDateFormat
@@ -226,88 +225,3 @@ internal fun LazyListScope.seccionAcuerdosVencidos(
     }
 }
 
-internal fun LazyListScope.alertasCards(
-    disputados: List<Movimiento>,
-    clienteMap: Map<String, Cliente>,
-    sobreLimite: List<Cliente>,
-    onAbrirDetalleMovimiento: (String) -> Unit,
-    onAbrirDetalleCliente: (String) -> Unit
-) {
-    if (disputados.isNotEmpty()) {
-        item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
-            ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-                        Text(
-                            "${disputados.size} movimiento${if (disputados.size != 1) "s" else ""} en disputa",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                    disputados.take(3).forEach { mov ->
-                        val nombreCliente = clienteMap[mov.clienteId]?.nombre ?: "Cliente"
-                        val concepto = mov.producto.ifBlank { if (mov.tipo == "cargo") "Anotación" else "Cobro" }
-                        Text(
-                            "• $nombreCliente — $concepto $${"%.0f".format(mov.monto)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onAbrirDetalleMovimiento(mov.id) }
-                                .padding(vertical = 2.dp)
-                        )
-                    }
-                    if (disputados.size > 3) {
-                        Text("+ ${disputados.size - 3} más",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer)
-                    }
-                }
-            }
-        }
-    }
-
-    if (sobreLimite.isNotEmpty()) {
-        item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
-            ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.CreditCard, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-                        Text(
-                            "${sobreLimite.size} cliente${if (sobreLimite.size != 1) "s" else ""} excedieron su límite",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                    sobreLimite.take(3).forEach { c ->
-                        Text(
-                            "• ${c.nombre} — ${"$"}${"%.0f".format(c.deudaTotal)} / ${"$"}${"%.0f".format(c.limiteCredito)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onAbrirDetalleCliente(c.id) }
-                                .padding(vertical = 2.dp)
-                        )
-                    }
-                    if (sobreLimite.size > 3) {
-                        Text("+ ${sobreLimite.size - 3} más",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer)
-                    }
-                }
-            }
-        }
-    }
-}

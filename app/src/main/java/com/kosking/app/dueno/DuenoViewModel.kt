@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -94,11 +93,12 @@ class DuenoViewModel : ViewModel() {
             _localId.value = usuario.localId
             val local = FiadoRepository.obtenerLocal(usuario.localId)
             _nombreLocal.value = local?.nombre ?: ""
-            // Espera el primer emit real de Firestore (drop(1) saltea el emptyList() inicial del StateFlow).
+            // Espera la primera respuesta de Firestore para clientes y movimientos.
+            // .first() en el flow directo del Repository siempre dispara (no tiene el problema de deduplicación del StateFlow).
             // Timeout de 8s por si no hay internet — el panel se muestra igual aunque esté vacío.
             withTimeoutOrNull(8_000) {
-                val a = async { clientes.drop(1).first() }
-                val b = async { movimientosLocal.drop(1).first() }
+                val a = async { FiadoRepository.clientesFlow(usuario.localId).first() }
+                val b = async { FiadoRepository.movimientosLocalFlow(usuario.localId).first() }
                 a.await(); b.await()
             }
             _cargandoInicial.value = false
@@ -319,6 +319,8 @@ class DuenoViewModel : ViewModel() {
     // ── Movimientos del detalle de cliente ───────────────────────────────────
 
     private val _detalleClienteId = MutableStateFlow("")
+    private val _detalleLoaded = MutableStateFlow(false)
+    val detalleLoaded: StateFlow<Boolean> = _detalleLoaded.asStateFlow()
 
     val movimientosDetalle: StateFlow<List<Movimiento>> = _detalleClienteId
         .flatMapLatest { id ->
@@ -328,19 +330,19 @@ class DuenoViewModel : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun seleccionarCliente(clienteId: String) {
+        _detalleLoaded.value = false
+        if (_detalleClienteId.value == clienteId) _detalleClienteId.value = ""
         _detalleClienteId.value = clienteId
         viewModelScope.launch {
             try {
-                val movs = movimientosDetalle.drop(1).first()
-                val deudaReal = movs
-                    .filter { !it.anulado }
-                    .sumOf { if (it.tipo == "cargo") it.monto else -it.monto }
-                    .coerceAtLeast(0.0)
-                val cliente = clientes.value.find { it.id == clienteId } ?: return@launch
-                if (kotlin.math.abs(deudaReal - cliente.deudaTotal) > 1.0) {
-                    FiadoRepository.recalcularDeuda(clienteId)
+                withTimeoutOrNull(8_000) {
+                    FiadoRepository.movimientosClienteFlow(clienteId).first()
                 }
-            } catch (_: Exception) {}
+                if (_detalleClienteId.value != clienteId) return@launch
+                _detalleLoaded.value = true
+            } catch (_: Exception) {
+                if (_detalleClienteId.value == clienteId) _detalleLoaded.value = true
+            }
         }
     }
 

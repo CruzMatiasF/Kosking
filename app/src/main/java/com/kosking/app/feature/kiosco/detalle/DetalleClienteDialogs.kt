@@ -1,7 +1,6 @@
 package com.kosking.app.feature.kiosco.detalle
 
 import com.kosking.app.modelo.Cliente
-import java.util.Calendar
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,7 +19,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.firebase.Timestamp
 import java.util.Date
 
 @Composable

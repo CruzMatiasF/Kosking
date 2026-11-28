@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -15,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +60,7 @@ fun PantallaDetalleCliente(
     var mostrarConfirmarEliminar by remember { mutableStateOf(false) }
     var mostrarEditar by remember { mutableStateOf(false) }
     var mostrarMenu by remember { mutableStateOf(false) }
+    var mostrarCobrar by remember { mutableStateOf(false) }
     var mostrarMenuWA by remember { mutableStateOf(false) }
     if (mostrarConfirmarEliminar && cliente != null) {
         AlertDialog(
@@ -75,6 +78,22 @@ fun PantallaDetalleCliente(
             dismissButton = {
                 TextButton(onClick = { mostrarConfirmarEliminar = false }) { Text("Cancelar") }
             }
+        )
+    }
+
+    if (mostrarCobrar && cliente != null && cliente.deudaTotal > 0) {
+        DialogCobrar(
+            deudaTotal = cliente.deudaTotal,
+            onConfirmar = { monto ->
+                vm.agregarMovimientos(
+                    clienteId = clienteId,
+                    items = listOf(Triple("Pago", monto, 1)),
+                    tipo = "pago",
+                    onExito = { mostrarCobrar = false },
+                    onError = { mostrarCobrar = false }
+                )
+            },
+            onDismiss = { mostrarCobrar = false }
         )
     }
 
@@ -105,6 +124,17 @@ fun PantallaDetalleCliente(
                     }
                     Spacer(Modifier.weight(1f))
                     if (cliente != null && !esEmpleado) {
+                        if (cliente.deudaTotal > 0) {
+                            Button(
+                                onClick = { mostrarCobrar = true },
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                modifier = androidx.compose.ui.Modifier.height(36.dp)
+                            ) {
+                                Icon(Icons.Default.Payments, null, modifier = androidx.compose.ui.Modifier.size(16.dp))
+                                Spacer(androidx.compose.ui.Modifier.width(6.dp))
+                                Text("Cobrar", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
                         if (cliente.telefono.isNotBlank() && movimientos.isNotEmpty()) {
                             Box {
                                 IconButton(onClick = { mostrarMenuWA = true }) {
@@ -280,5 +310,60 @@ fun PantallaDetalleCliente(
             onDismiss = { mostrarEditar = false }
         )
     }
+}
+
+@Composable
+private fun DialogCobrar(
+    deudaTotal: Double,
+    onConfirmar: (Double) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var texto by remember { mutableStateOf("%.0f".format(deudaTotal)) }
+    val monto = texto.toDoubleOrNull() ?: 0.0
+    val saldaTotal = monto >= deudaTotal
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Registrar pago") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Deuda actual: ${"$"}${"%.0f".format(deudaTotal)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = texto,
+                    onValueChange = { texto = it.filter { c -> c.isDigit() || c == '.' } },
+                    label = { Text("Monto cobrado $") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (saldaTotal) {
+                    Text(
+                        "Salda la deuda completa",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                } else if (monto > 0) {
+                    Text(
+                        "Queda ${"$"}${"%.0f".format(deudaTotal - monto)} pendiente",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirmar(monto) },
+                enabled = monto > 0
+            ) { Text("Confirmar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
 }
 

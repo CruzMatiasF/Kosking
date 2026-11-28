@@ -244,7 +244,6 @@ fun PantallaHome(
                             cargandoInicial = cargandoInicial,
                             onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
                             onAgregarCliente = { vistaDueno = NavDueno.AgregarCliente },
-                            vm = duenoVm,
                             onWhatsAppCliente = onWhatsAppClienteDeuda,
                             nombreLocal = localData?.nombre ?: "",
                             onVolver = { vistaDueno = NavDueno.Panel }
@@ -361,7 +360,6 @@ fun PantallaHome(
                         cargandoInicial = cargandoInicial,
                         onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
                         onAgregarCliente = { vistaDueno = NavDueno.AgregarCliente },
-                        vm = duenoVm,
                         onWhatsAppCliente = onWhatsAppClienteDeuda,
                         nombreLocal = localData?.nombre ?: "",
                     )

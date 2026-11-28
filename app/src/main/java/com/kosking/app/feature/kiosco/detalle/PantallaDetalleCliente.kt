@@ -37,8 +37,6 @@ fun PantallaDetalleCliente(
     LaunchedEffect(clienteId) { vm.seleccionarCliente(clienteId) }
 
     val movimientos by vm.movimientosDetalle.collectAsState()
-    var movimientosCargados by remember { mutableStateOf(false) }
-    LaunchedEffect(movimientos) { movimientosCargados = true }
     val clientes by vm.clientes.collectAsState()
     val cliente = clientes.find { it.id == clienteId }
     val error by vm.error.collectAsState()
@@ -46,8 +44,14 @@ fun PantallaDetalleCliente(
     val context = LocalContext.current
 
     var extracto by remember(clienteId) { mutableStateOf(emptyList<VisitaExtracto>()) }
-    LaunchedEffect(movimientos) {
-        extracto = withContext(Dispatchers.Default) { construirExtracto(movimientos) }
+    var movimientosCargados by remember(clienteId) { mutableStateOf(false) }
+    LaunchedEffect(clienteId, movimientos) {
+        // Solo procesar cuando los movimientos corresponden a este cliente
+        val esParaEsteCliente = movimientos.isEmpty() || movimientos.first().clienteId == clienteId
+        if (esParaEsteCliente) {
+            movimientosCargados = true
+            extracto = withContext(Dispatchers.Default) { construirExtracto(movimientos) }
+        }
     }
     val scope = rememberCoroutineScope()
 

@@ -64,23 +64,6 @@ private fun generarAlertas(clientes: List<Cliente>): List<Alerta> {
         ))
     }
 
-    // Clientes con deuda sin compromiso ni límite (informativo)
-    val yaListados = alertas.map { it.titulo.substringBefore(" —") }.toSet()
-    clientes.filter { c ->
-        c.deudaTotal > 0 &&
-        c.nombre !in yaListados &&
-        c.fechaCompromiso == null &&
-        (c.limiteCredito == 0.0 || c.deudaTotal < c.limiteCredito) &&
-        !c.alertaEmpleado
-    }.sortedByDescending { it.deudaTotal }.take(10).forEach { c ->
-        alertas.add(Alerta(
-            icono = Icons.Default.AttachMoney,
-            titulo = c.nombre,
-            subtitulo = "Debe \$${c.deudaTotal.toInt()}",
-            colorTipo = AlertaTipo.INFO
-        ))
-    }
-
     return alertas
 }
 

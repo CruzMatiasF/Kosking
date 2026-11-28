@@ -56,26 +56,6 @@ fun PantallaDetalleCliente(
     var mostrarEditar by remember { mutableStateOf(false) }
     var mostrarMenu by remember { mutableStateOf(false) }
     var mostrarMenuWA by remember { mutableStateOf(false) }
-    var mostrarConfirmarRecalcular by remember { mutableStateOf(false) }
-    var mostrarVistaCliente by remember { mutableStateOf(false) }
-
-    if (mostrarConfirmarRecalcular && cliente != null) {
-        AlertDialog(
-            onDismissRequest = { mostrarConfirmarRecalcular = false },
-            title = { Text("Recalcular deuda") },
-            text = { Text("Esto suma todos los movimientos reales de ${cliente.nombre} y corrige la deuda si hay diferencias. ¿Continuar?") },
-            confirmButton = {
-                TextButton(onClick = {
-                    mostrarConfirmarRecalcular = false
-                    vm.recalcularDeuda(clienteId)
-                }) { Text("Recalcular") }
-            },
-            dismissButton = {
-                TextButton(onClick = { mostrarConfirmarRecalcular = false }) { Text("Cancelar") }
-            }
-        )
-    }
-
     if (mostrarConfirmarEliminar && cliente != null) {
         AlertDialog(
             onDismissRequest = { mostrarConfirmarEliminar = false },
@@ -161,41 +141,6 @@ fun PantallaDetalleCliente(
                                 Icon(Icons.Default.MoreVert, "Más opciones")
                             }
                             DropdownMenu(expanded = mostrarMenu, onDismissRequest = { mostrarMenu = false }) {
-                                if (cliente.deudaTotal > 0) {
-                                    DropdownMenuItem(
-                                        text = { Text("Mostrar al cliente") },
-                                        leadingIcon = { Icon(Icons.Default.Visibility, null) },
-                                        onClick = { mostrarMenu = false; mostrarVistaCliente = true }
-                                    )
-                                }
-                                if (movimientos.isNotEmpty()) {
-                                    DropdownMenuItem(
-                                        text = { Text("Exportar PDF") },
-                                        leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) },
-                                        onClick = {
-                                            mostrarMenu = false
-                                            scope.launch {
-                                                try {
-                                                    val intent = withContext(Dispatchers.IO) {
-                                                        PdfExportUtil.generarHistorialCliente(
-                                                            context = context,
-                                                            localNombre = localData?.nombre ?: "Mi local",
-                                                            cliente = cliente,
-                                                            movimientos = movimientos
-                                                        )
-                                                    }
-                                                    context.startActivity(Intent.createChooser(intent, "Compartir PDF"))
-                                                } catch (e: Exception) {
-                                                    CrashLogger.log(e, "exportarPDFCliente")
-                                                }
-                                            }
-                                        }
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    text = { Text("Recalcular deuda") },
-                                    onClick = { mostrarMenu = false; mostrarConfirmarRecalcular = true }
-                                )
                                 if (movimientosCargados && movimientos.isEmpty()) {
                                     DropdownMenuItem(
                                         text = { Text("Eliminar cliente", color = MaterialTheme.colorScheme.error) },
@@ -320,16 +265,6 @@ fun PantallaDetalleCliente(
                 }
             }
         }
-    }
-
-    if (!esEmpleado && mostrarVistaCliente && cliente != null) {
-        VistaCliente(
-            nombreCliente = cliente.nombre,
-            nombreLocal = localData?.nombre ?: "el local",
-            deudaTotal = cliente.deudaTotal,
-            movimientos = movimientos,
-            onCerrar = { mostrarVistaCliente = false }
-        )
     }
 
     if (!esEmpleado && mostrarEditar && cliente != null) {

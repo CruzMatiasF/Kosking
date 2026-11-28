@@ -20,7 +20,6 @@ import com.kosking.app.modelo.Local
 import com.kosking.app.modelo.Movimiento
 import com.kosking.app.modelo.Venta
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -33,7 +32,6 @@ internal fun TabPanelDueno(
     totalDeuda: Double,
     clientesConDeuda: List<Cliente>,
     localData: Local?,
-    disputados: List<Movimiento> = emptyList(),
     sobreLimite: List<Cliente> = emptyList(),
     onVerClientes: () -> Unit,
     onAbrirDetalleCliente: (String) -> Unit,
@@ -53,35 +51,6 @@ internal fun TabPanelDueno(
     onVerTodasVentas: () -> Unit = {}
 ) {
     val clienteMap = remember(clientes) { clientes.associateBy { it.id } }
-
-    val diasSinPagar = remember(movimientosLocal, clientesConDeuda) {
-        val hoyNorm = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }
-        val ultPago = mutableMapOf<String, Long>()
-        val primerCargo = mutableMapOf<String, Long>()
-        movimientosLocal.forEach { mov ->
-            if (mov.anulado) return@forEach
-            val t = mov.fecha.toDate().time
-            if (mov.tipo == "pago") {
-                ultPago[mov.clienteId] = maxOf(ultPago[mov.clienteId] ?: 0L, t)
-            } else {
-                primerCargo[mov.clienteId] = minOf(primerCargo[mov.clienteId] ?: Long.MAX_VALUE, t)
-            }
-        }
-        clientesConDeuda.associate { c ->
-            val ref = ultPago[c.id] ?: primerCargo[c.id]
-            c.id to if (ref != null) {
-                val diaCal = Calendar.getInstance().apply {
-                    timeInMillis = ref
-                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-                }
-                ((hoyNorm.timeInMillis - diaCal.timeInMillis) / 86_400_000L).toInt()
-            } else null
-        }
-    }
 
     val hoy = remember { Date() }
     val fmtCompromiso = remember { SimpleDateFormat("d MMM", Locale.forLanguageTag("es-AR")) }

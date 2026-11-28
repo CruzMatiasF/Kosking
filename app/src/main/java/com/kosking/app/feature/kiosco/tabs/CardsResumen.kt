@@ -86,8 +86,6 @@ private fun CardDeudaTotal(
     puedeVerDeuda: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val alDia = clientesAlDia
-
     if (esEmpleado) {
         Card(
             modifier = modifier.height(220.dp),
@@ -168,7 +166,7 @@ private fun CardDeudaTotal(
                 Text(
                     buildString {
                         if (clientesConDeuda.isNotEmpty()) append("${clientesConDeuda.size} deben")
-                        if (alDia > 0) append(" · $alDia al día")
+                        if (clientesAlDia > 0) append(" · $clientesAlDia al día")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

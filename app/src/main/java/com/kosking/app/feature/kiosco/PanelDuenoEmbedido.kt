@@ -48,7 +48,6 @@ fun PanelDuenoEmbedido(
     val productos by vm.productos.collectAsState()
     val empleados by vm.empleados.collectAsState()
     val totalDeuda by vm.totalDeuda.collectAsState()
-    val disputados by vm.disputados.collectAsState()
     val sobreLimite by vm.sobreLimite.collectAsState()
     val localData by vm.localData.collectAsState()
     val localId by vm.localId.collectAsState()
@@ -141,7 +140,6 @@ fun PanelDuenoEmbedido(
                 totalDeuda = totalDeuda,
                 clientesConDeuda = clientesConDeuda,
                 localData = localData,
-                disputados = disputados,
                 sobreLimite = sobreLimite,
                 onVerClientes = onVerClientes,
                 onAbrirDetalleCliente = onAbrirDetalleCliente,

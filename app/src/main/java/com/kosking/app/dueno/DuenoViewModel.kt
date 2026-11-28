@@ -394,7 +394,6 @@ class DuenoViewModel : ViewModel() {
         clienteId: String,
         items: List<Triple<String, Double, Int>>, // producto, monto, cantidad
         tipo: String,
-        visitante: String = "",
         onExito: () -> Unit,
         onError: () -> Unit = {}
     ) {
@@ -414,8 +413,7 @@ class DuenoViewModel : ViewModel() {
                         cantidad = cantidad,
                         anotadoPorUid = uid,
                         anotadoPorNombre = _nombreDueno.value,
-                        grupoId = grupoId,
-                        visitante = visitante
+                        grupoId = grupoId
                     )
                 }
                 try {
@@ -487,10 +485,6 @@ class DuenoViewModel : ViewModel() {
             Triple(hoy, fiado, cobrado)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Triple(emptyList(), 0.0, 0.0))
-
-    val disputados: StateFlow<List<Movimiento>> = movimientosLocal
-        .map { movs -> movs.filter { it.disputado && !it.anulado } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun recalcularDeuda(clienteId: String, onExito: () -> Unit = {}) {
         viewModelScope.launch {

@@ -24,7 +24,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -323,10 +322,8 @@ class DuenoViewModel : ViewModel() {
 
     val movimientosDetalle: StateFlow<List<Movimiento>> = _detalleClienteId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) flow {
-                emit(emptyList())
-                emitAll(FiadoRepository.movimientosClienteFlow(id))
-            } else flowOf(emptyList())
+            if (id.isNotBlank()) FiadoRepository.movimientosClienteFlow(id)
+            else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 

@@ -481,7 +481,6 @@ fun PantallaHome(
                         TabEquipo(
                             empleados = empleados,
                             movimientos = movimientos,
-                            clientes = clientes,
                             onEliminarEmpleado = { duenoVm.eliminarEmpleado(it) },
                             vm = duenoVm
                         )

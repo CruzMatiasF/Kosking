@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kosking.app.modelo.Cliente
 import com.kosking.app.modelo.Empleado
 import com.kosking.app.modelo.Movimiento
 import java.text.SimpleDateFormat
@@ -32,7 +31,6 @@ import java.util.Locale
 fun TabEquipo(
     empleados: List<Empleado>,
     movimientos: List<Movimiento>,
-    clientes: List<Cliente> = emptyList(),
     onEliminarEmpleado: (String) -> Unit,
     vm: DuenoViewModel
 ) {

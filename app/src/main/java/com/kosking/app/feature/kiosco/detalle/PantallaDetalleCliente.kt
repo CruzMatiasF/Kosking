@@ -219,7 +219,7 @@ fun PantallaDetalleCliente(
         ) {
             cliente?.let {
                 if (!esEmpleado || puedeVerDeuda) {
-                    item { HeroCliente(it, localNombre = localData?.nombre ?: "") }
+                    item { HeroCliente(it) }
                 }
                 if (!esEmpleado) {
                     item { ConfigTilesColapsable(it, vm) }

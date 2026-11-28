@@ -22,7 +22,7 @@ import com.kosking.app.modelo.Cliente
 import com.kosking.app.ui.theme.Verde
 
 @Composable
-internal fun HeroCliente(cliente: Cliente, localNombre: String = "") {
+internal fun HeroCliente(cliente: Cliente) {
     val sinDeuda = cliente.deudaTotal <= 0
 
     val bgColor = if (sinDeuda) MaterialTheme.colorScheme.tertiaryContainer

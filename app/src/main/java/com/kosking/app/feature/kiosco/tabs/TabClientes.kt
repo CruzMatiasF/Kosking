@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import com.kosking.app.dueno.DuenoViewModel
 import com.kosking.app.feature.kiosco.ConfirmarMensajeWADialog
 import com.kosking.app.feature.kiosco.ColorWhatsApp
-import com.kosking.app.feature.kiosco.ImportarContactosSheet
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.util.WhatsAppUtil
 import com.kosking.app.modelo.Movimiento
@@ -43,7 +42,6 @@ fun TabClientes(
     onVolver: (() -> Unit)? = null
 ) {
     if (onVolver != null) BackHandler(onBack = onVolver)
-    var mostrarImportarContactos by remember { mutableStateOf(false) }
     var clienteWAPreview by remember { mutableStateOf<Cliente?>(null) }
     var busqueda by rememberSaveable { mutableStateOf("") }
     var orden by rememberSaveable { mutableStateOf("deuda") }
@@ -132,17 +130,8 @@ fun TabClientes(
             onOrdenChange = { orden = it },
             onVistaChange = { vistaLista = it },
             onAgregarCliente = onAgregarCliente,
-            onImportarContactos = if (!esEmpleado && vm != null) ({ mostrarImportarContactos = true }) else null,
             esEmpleado = esEmpleado
         )
-
-        if (mostrarImportarContactos && vm != null) {
-            ImportarContactosSheet(
-                vm = vm,
-                clientesExistentes = clientes.map { it.nombre },
-                onDismiss = { mostrarImportarContactos = false }
-            )
-        }
 
         if (cargandoInicial && clientes.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

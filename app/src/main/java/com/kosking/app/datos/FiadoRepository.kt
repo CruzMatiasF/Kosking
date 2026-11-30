@@ -65,10 +65,6 @@ object FiadoRepository {
         db.collection("usuarios").document(uid).update("localId", localId).await()
     }
 
-    suspend fun actualizarNombreUsuario(uid: String, nombre: String) {
-        db.collection("usuarios").document(uid).update("nombre", nombre).await()
-    }
-
     suspend fun actualizarDatosPersonales(uid: String, nombre: String, telefono: String, dni: String) {
         db.collection("usuarios").document(uid)
             .update("nombre", nombre, "telefono", telefono, "dni", dni).await()
@@ -107,11 +103,6 @@ object FiadoRepository {
                 "fechaCompromiso" to cliente.fechaCompromiso
             )
         ).await()
-    }
-
-    suspend fun setFechaCompromiso(clienteId: String, fecha: com.google.firebase.Timestamp?) {
-        db.collection("clientes").document(clienteId)
-            .update("fechaCompromiso", fecha).await()
     }
 
     suspend fun eliminarCliente(clienteId: String) {

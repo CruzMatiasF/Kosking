@@ -2,9 +2,6 @@
 
 import android.content.Intent
 import com.kosking.app.dueno.DuenoViewModel
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -66,7 +63,6 @@ fun PantallaDetalleCliente(
     val scope = rememberCoroutineScope()
 
     var mostrarConfirmarEliminar by remember { mutableStateOf(false) }
-    var mostrarEditar by remember { mutableStateOf(false) }
     var mostrarCobrar by remember { mutableStateOf(false) }
     var mostrarMenuWA by remember { mutableStateOf(false) }
     if (mostrarConfirmarEliminar && cliente != null) {
@@ -174,9 +170,6 @@ fun PantallaDetalleCliente(
                                 }
                             }
                         }
-                        IconButton(onClick = { mostrarEditar = true }) {
-                            Icon(Icons.Default.Edit, "Editar cliente")
-                        }
                     }
                 }
                 Text(
@@ -211,15 +204,26 @@ fun PantallaDetalleCliente(
                 if (!esEmpleado || puedeVerDeuda) {
                     item { HeroCliente(it) }
                 }
-                if (!it.habilitado) {
-                    item { BannerBloqueado(esEmpleado = esEmpleado, onEditarClick = { mostrarEditar = true }) }
+                if (!it.habilitado && esEmpleado) {
+                    item { BannerBloqueado() }
+                }
+                if (!esEmpleado) {
+                    item {
+                        SeccionDatosCliente(
+                            cliente = it,
+                            onGuardarNombre = { n -> vm.actualizarCliente(it.copy(nombre = n)) },
+                            onGuardarTelefono = { t -> vm.actualizarCliente(it.copy(telefono = t)) },
+                            onGuardarDomicilio = { d -> vm.actualizarCliente(it.copy(domicilio = d)) }
+                        )
+                    }
                 }
                 item {
                     SeccionInfoCliente(
                         cliente = it,
                         esEmpleado = esEmpleado,
-                        onGuardarLimite = { nuevo -> vm.actualizarCliente(it.copy(limiteCredito = nuevo)) },
-                        onGuardarNota = { nota, alerta -> vm.actualizarCliente(it.copy(notaInterna = nota, alertaEmpleado = alerta)) }
+                        onGuardarLimite = if (!esEmpleado) ({ nuevo -> vm.actualizarCliente(it.copy(limiteCredito = nuevo)) }) else null,
+                        onGuardarNota = if (!esEmpleado) ({ nota, alerta -> vm.actualizarCliente(it.copy(notaInterna = nota, alertaEmpleado = alerta)) }) else null,
+                        onToggleHabilitado = if (!esEmpleado) ({ hab -> vm.actualizarCliente(it.copy(habilitado = hab)) }) else null
                     )
                 }
             }
@@ -250,6 +254,20 @@ fun PantallaDetalleCliente(
                                 )
                             }
                         }
+                    }
+                }
+            }
+
+            if (!esEmpleado && movimientosCargados && movimientos.isEmpty()) {
+                item {
+                    TextButton(
+                        onClick = { mostrarConfirmarEliminar = true },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Icon(Icons.Default.DeleteOutline, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Eliminar cliente")
                     }
                 }
             }
@@ -303,33 +321,6 @@ fun PantallaDetalleCliente(
         }
     } // end Scaffold
 
-    AnimatedVisibility(
-        visible = !esEmpleado && mostrarEditar && cliente != null,
-        enter = slideInHorizontally(initialOffsetX = { it }),
-        exit = slideOutHorizontally(targetOffsetX = { it })
-    ) {
-        cliente?.let {
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.background
-            ) {
-                PantallaEditarCliente(
-                    cliente = it,
-                    movimientosCargados = movimientosCargados,
-                    sinMovimientos = movimientos.isEmpty(),
-                    onGuardar = { actualizado ->
-                        vm.actualizarCliente(actualizado)
-                        mostrarEditar = false
-                    },
-                    onEliminar = {
-                        mostrarEditar = false
-                        mostrarConfirmarEliminar = true
-                    },
-                    onVolver = { mostrarEditar = false }
-                )
-            }
-        }
-    }
     } // end Box
 }
 

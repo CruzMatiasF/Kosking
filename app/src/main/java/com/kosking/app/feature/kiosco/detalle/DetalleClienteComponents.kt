@@ -15,6 +15,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -94,7 +96,7 @@ internal fun HeroCliente(cliente: Cliente) {
 }
 
 @Composable
-internal fun BannerBloqueado(esEmpleado: Boolean, onEditarClick: () -> Unit) {
+internal fun BannerBloqueado() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.secondaryContainer
@@ -106,31 +108,165 @@ internal fun BannerBloqueado(esEmpleado: Boolean, onEditarClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                Icons.Default.Lock,
-                null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSecondaryContainer
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "Cliente bloqueado",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                Text(
-                    "No se pueden anotar nuevos cargos",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
-                )
+            Icon(Icons.Default.Lock, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            Column {
+                Text("Cliente bloqueado", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text("No se pueden anotar nuevos cargos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f))
             }
-            if (!esEmpleado) {
-                TextButton(onClick = onEditarClick) {
-                    Text("Cambiar", style = MaterialTheme.typography.labelMedium)
+        }
+
+        // Habilitado (solo dueño)
+        if (!esEmpleado && onToggleHabilitado != null) {
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        if (cliente.habilitado) Icons.Default.LockOpen else Icons.Default.Lock,
+                        null, Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        if (cliente.habilitado) "Habilitado" else "Bloqueado",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(checked = cliente.habilitado, onCheckedChange = onToggleHabilitado)
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun SeccionDatosCliente(
+    cliente: Cliente,
+    onGuardarNombre: (String) -> Unit,
+    onGuardarTelefono: (String) -> Unit,
+    onGuardarDomicilio: (String) -> Unit
+) {
+    var editandoNombre by remember(cliente.id) { mutableStateOf(false) }
+    var editandoTelefono by remember(cliente.id) { mutableStateOf(false) }
+    var editandoDomicilio by remember(cliente.id) { mutableStateOf(false) }
+    var nombreTexto by remember(cliente.nombre) { mutableStateOf(cliente.nombre) }
+    var telefonoTexto by remember(cliente.telefono) { mutableStateOf(cliente.telefono) }
+    var domicilioTexto by remember(cliente.domicilio) { mutableStateOf(cliente.domicilio) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // Nombre
+        CardInline(
+            editando = editandoNombre,
+            icono = Icons.Default.Person,
+            textoLectura = cliente.nombre,
+            onClickEditar = { editandoNombre = true }
+        ) {
+            CampoInline(
+                value = nombreTexto,
+                onValueChange = { nombreTexto = it },
+                label = "Nombre",
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                onGuardar = { if (nombreTexto.isNotBlank()) { onGuardarNombre(nombreTexto.trim()); editandoNombre = false } },
+                onCancelar = { nombreTexto = cliente.nombre; editandoNombre = false }
+            )
+        }
+        // Teléfono
+        CardInline(
+            editando = editandoTelefono,
+            icono = Icons.Default.Phone,
+            textoLectura = cliente.telefono.ifBlank { "Sin teléfono" },
+            textoVacio = cliente.telefono.isBlank(),
+            onClickEditar = { editandoTelefono = true }
+        ) {
+            CampoInline(
+                value = telefonoTexto,
+                onValueChange = { telefonoTexto = it },
+                label = "Teléfono",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
+                onGuardar = { onGuardarTelefono(telefonoTexto.trim()); editandoTelefono = false },
+                onCancelar = { telefonoTexto = cliente.telefono; editandoTelefono = false }
+            )
+        }
+        // Domicilio
+        CardInline(
+            editando = editandoDomicilio,
+            icono = Icons.Default.Home,
+            textoLectura = cliente.domicilio.ifBlank { "Sin domicilio" },
+            textoVacio = cliente.domicilio.isBlank(),
+            onClickEditar = { editandoDomicilio = true }
+        ) {
+            CampoInline(
+                value = domicilioTexto,
+                onValueChange = { domicilioTexto = it },
+                label = "Domicilio",
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                onGuardar = { onGuardarDomicilio(domicilioTexto.trim()); editandoDomicilio = false },
+                onCancelar = { domicilioTexto = cliente.domicilio; editandoDomicilio = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun CardInline(
+    editando: Boolean,
+    icono: ImageVector,
+    textoLectura: String,
+    textoVacio: Boolean = false,
+    onClickEditar: () -> Unit,
+    contenidoEdicion: @Composable () -> Unit
+) {
+    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+        if (editando) {
+            contenidoEdicion()
+        } else {
+            Row(
+                modifier = Modifier.clickable(onClick = onClickEditar).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(icono, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    textoLectura,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (textoVacio) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(Icons.Default.Edit, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CampoInline(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    onGuardar: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            singleLine = true,
+            keyboardOptions = keyboardOptions,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = onGuardar) { Icon(Icons.Default.Check, "Guardar") }
+        IconButton(onClick = onCancelar) { Icon(Icons.Default.Close, "Cancelar") }
     }
 }
 
@@ -139,7 +275,8 @@ internal fun SeccionInfoCliente(
     cliente: Cliente,
     esEmpleado: Boolean,
     onGuardarLimite: ((Double) -> Unit)? = null,
-    onGuardarNota: ((String, Boolean) -> Unit)? = null
+    onGuardarNota: ((String, Boolean) -> Unit)? = null,
+    onToggleHabilitado: ((Boolean) -> Unit)? = null
 ) {
     val tieneNota = cliente.notaInterna.isNotBlank()
     val tieneLimite = cliente.limiteCredito > 0

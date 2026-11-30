@@ -24,7 +24,7 @@ object StartupUseCase {
         return when {
             empleadoTieneSession -> StartupDestino.PanelEmpleado
             else -> {
-                val localId = resolverLocalId(duenoLocalIdFlow) ?: return null
+                resolverLocalId(duenoLocalIdFlow) ?: return null
                 // Esperar que los datos iniciales lleguen antes de mostrar el panel
                 withTimeoutOrNull(8_000L) {
                     duenoCargandoInicialFlow.filter { !it }.first()

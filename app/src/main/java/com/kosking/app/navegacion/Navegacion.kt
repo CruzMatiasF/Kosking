@@ -96,7 +96,17 @@ fun KoskingNavHost(
 
     val context = LocalContext.current
 
-    val onboardingVisto = remember { PreferenciasRepository.isOnboardingVisto(context) }
+    // SharedPreferences se borra al reinstalar, pero Firebase Auth persiste.
+    // Si hay sesión activa, el usuario ya usó la app → saltar onboarding.
+    val onboardingVisto = remember {
+        val visto = PreferenciasRepository.isOnboardingVisto(context)
+        if (!visto && FirebaseAuth.getInstance().currentUser?.takeIf { !it.isAnonymous } != null) {
+            PreferenciasRepository.marcarOnboardingVisto(context)
+            true
+        } else {
+            visto
+        }
+    }
 
     // Usuario nuevo: no hay startup que esperar, el splash puede cerrarse de inmediato
     LaunchedEffect(Unit) {

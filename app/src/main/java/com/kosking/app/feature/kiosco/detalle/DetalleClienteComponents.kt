@@ -114,30 +114,6 @@ internal fun BannerBloqueado() {
                 Text("No se pueden anotar nuevos cargos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f))
             }
         }
-
-        // Habilitado (solo dueño)
-        if (!esEmpleado && onToggleHabilitado != null) {
-            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        if (cliente.habilitado) Icons.Default.LockOpen else Icons.Default.Lock,
-                        null, Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        if (cliente.habilitado) "Habilitado" else "Bloqueado",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(checked = cliente.habilitado, onCheckedChange = onToggleHabilitado)
-                }
-            }
-        }
     }
 }
 
@@ -412,6 +388,30 @@ internal fun SeccionInfoCliente(
                         }
                         if (!esEmpleado) Icon(Icons.Default.Edit, null, Modifier.size(14.dp).padding(top = 1.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                     }
+                }
+            }
+        }
+
+        // Habilitado (solo dueño)
+        if (!esEmpleado && onToggleHabilitado != null) {
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        if (cliente.habilitado) Icons.Default.LockOpen else Icons.Default.Lock,
+                        null, Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        if (cliente.habilitado) "Habilitado" else "Bloqueado",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(checked = cliente.habilitado, onCheckedChange = onToggleHabilitado)
                 }
             }
         }

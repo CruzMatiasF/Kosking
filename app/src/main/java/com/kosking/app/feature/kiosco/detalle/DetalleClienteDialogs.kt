@@ -30,11 +30,6 @@ internal fun PantallaEditarCliente(
     var nombre by remember { mutableStateOf(cliente.nombre) }
     var telefono by remember { mutableStateOf(cliente.telefono) }
     var domicilio by remember { mutableStateOf(cliente.domicilio) }
-    var limiteTexto by remember {
-        mutableStateOf(if (cliente.limiteCredito > 0) "%.0f".format(cliente.limiteCredito) else "")
-    }
-    var nota by remember { mutableStateOf(cliente.notaInterna) }
-    var alerta by remember { mutableStateOf(cliente.alertaEmpleado) }
     var habilitado by remember { mutableStateOf(cliente.habilitado) }
 
     BackHandler(onBack = onVolver)
@@ -56,9 +51,6 @@ internal fun PantallaEditarCliente(
                                     nombre = nombre.trim(),
                                     telefono = telefono.trim(),
                                     domicilio = domicilio.trim(),
-                                    limiteCredito = limiteTexto.toDoubleOrNull() ?: 0.0,
-                                    notaInterna = nota.trim(),
-                                    alertaEmpleado = alerta,
                                     habilitado = habilitado
                                 )
                             )
@@ -118,46 +110,6 @@ internal fun PantallaEditarCliente(
 
             item {
                 SeccionLabel("CONFIGURACIÓN", topPadding = 8.dp)
-            }
-            item {
-                OutlinedTextField(
-                    value = limiteTexto,
-                    onValueChange = { limiteTexto = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text("Límite de crédito \$") },
-                    placeholder = { Text("Sin límite") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                )
-            }
-            item {
-                OutlinedTextField(
-                    value = nota,
-                    onValueChange = { nota = it },
-                    label = { Text("Nota interna") },
-                    placeholder = { Text("Ej: No anotarle a los hijos") },
-                    minLines = 2,
-                    maxLines = 4,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                )
-            }
-            item {
-                ListItem(
-                    headlineContent = { Text("Mostrar como alerta") },
-                    supportingContent = {
-                        Text(
-                            "El empleado ve un aviso antes de anotar",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    trailingContent = {
-                        Switch(checked = alerta, onCheckedChange = { alerta = it })
-                    }
-                )
             }
             item {
                 ListItem(

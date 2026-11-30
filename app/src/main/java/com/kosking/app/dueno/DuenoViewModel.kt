@@ -216,42 +216,10 @@ class DuenoViewModel : ViewModel() {
         }
     }
 
-    fun agregarClienteYObtener(nombre: String, telefono: String = "", onExito: (Cliente) -> Unit) {
-        viewModelScope.launch {
-            _cargando.value = true
-            _error.value = null
-            try {
-                if (clientes.value.size >= LIMITE_CLIENTES_GRATIS) {
-                    _error.value = "Límite de $LIMITE_CLIENTES_GRATIS clientes alcanzado."
-                    return@launch
-                }
-                val cliente = Cliente(localId = _localId.value, nombre = nombre, telefono = telefono)
-                val id = FiadoRepository.agregarCliente(cliente)
-                onExito(cliente.copy(id = id))
-            } catch (e: Exception) {
-                CrashLogger.log(e, "agregarClienteYObtener")
-                _error.value = "No se pudo agregar el cliente"
-            } finally {
-                _cargando.value = false
-            }
-        }
-    }
-
     fun actualizarCliente(cliente: Cliente) {
         viewModelScope.launch {
             try { FiadoRepository.actualizarCliente(cliente) }
             catch (e: Exception) { CrashLogger.log(e, "actualizarCliente") }
-        }
-    }
-
-    fun setFechaCompromiso(clienteId: String, fecha: com.google.firebase.Timestamp?) {
-        viewModelScope.launch {
-            try {
-                FiadoRepository.setFechaCompromiso(clienteId, fecha)
-            } catch (e: Exception) {
-                CrashLogger.log(e, "setFechaCompromiso")
-                _error.value = "No se pudo guardar la fecha"
-            }
         }
     }
 
@@ -454,20 +422,6 @@ class DuenoViewModel : ViewModel() {
     val sobreLimite: StateFlow<List<Cliente>> = clientes
         .map { lista -> lista.filter { it.limiteCredito > 0 && it.deudaTotal > it.limiteCredito } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val resumenHoy: StateFlow<Triple<List<Movimiento>, Double, Double>> = movimientosLocal
-        .map { movs ->
-            val inicioDia = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
-            // movimientosLocal ya viene filtrado por los últimos 90 días desde Firestore
-            val hoy = movs.filter { !it.anulado && it.fecha.toDate().time >= inicioDia }
-            val fiado = hoy.filter { it.tipo == "cargo" }.sumOf { it.monto }
-            val cobrado = hoy.filter { it.tipo == "pago" }.sumOf { it.monto }
-            Triple(hoy, fiado, cobrado)
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Triple(emptyList(), 0.0, 0.0))
 
     fun recalcularDeuda(clienteId: String, onExito: () -> Unit = {}) {
         viewModelScope.launch {

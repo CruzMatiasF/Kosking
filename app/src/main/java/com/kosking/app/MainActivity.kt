@@ -44,8 +44,10 @@ class MainActivity : ComponentActivity() {
         _accionWidget.value = intent.getStringExtra("accion")
     }
 
+    private var startupCompleto by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        installSplashScreen().setKeepOnScreenCondition { !startupCompleto }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         habilitarPersistenciaOffline()
@@ -83,7 +85,8 @@ class MainActivity : ComponentActivity() {
                     KoskingNavHost(
                         onTemaChanged = { tema = it },
                         abrirEscaner = accion == "escaner",
-                        onEscanerConsumido = { _accionWidget.value = null }
+                        onEscanerConsumido = { _accionWidget.value = null },
+                        onStartupCompleto = { startupCompleto = true }
                     )
                 }
             }

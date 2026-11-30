@@ -51,7 +51,8 @@ private sealed class DestinoPostLogin {
 fun KoskingNavHost(
     onTemaChanged: (String) -> Unit = {},
     abrirEscaner: Boolean = false,
-    onEscanerConsumido: () -> Unit = {}
+    onEscanerConsumido: () -> Unit = {},
+    onStartupCompleto: () -> Unit = {}
 ) {
     val nav = rememberNavController()
     val authVm: AuthViewModel = viewModel()
@@ -97,6 +98,11 @@ fun KoskingNavHost(
 
     val onboardingVisto = remember { PreferenciasRepository.isOnboardingVisto(context) }
 
+    // Usuario nuevo: no hay startup que esperar, el splash puede cerrarse de inmediato
+    LaunchedEffect(Unit) {
+        if (!onboardingVisto) onStartupCompleto()
+    }
+
     NavHost(
         navController = nav,
         startDestination = if (onboardingVisto) Rutas.EXPLORAR else Rutas.ONBOARDING
@@ -118,7 +124,10 @@ fun KoskingNavHost(
             var startupResuelto by rememberSaveable { mutableStateOf(false) }
 
             LaunchedEffect(Unit) {
-                if (startupResuelto) return@LaunchedEffect
+                if (startupResuelto) {
+                    onStartupCompleto()
+                    return@LaunchedEffect
+                }
                 val destino = StartupUseCase.resolver(
                     context = ctx,
                     empleadoTieneSession = empleadoVm.tieneSession.value,
@@ -132,6 +141,7 @@ fun KoskingNavHost(
                     else -> {}
                 }
                 startupResuelto = true
+                onStartupCompleto()
             }
 
             if (!startupResuelto) {

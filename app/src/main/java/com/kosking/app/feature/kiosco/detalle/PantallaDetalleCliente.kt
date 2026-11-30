@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -64,6 +65,8 @@ fun PantallaDetalleCliente(
 
     var mostrarConfirmarEliminar by remember { mutableStateOf(false) }
     var mostrarCobrar by remember { mutableStateOf(false) }
+    var editandoNombre by remember(clienteId) { mutableStateOf(false) }
+    var nombreTexto by remember(cliente?.nombre) { mutableStateOf(cliente?.nombre ?: "") }
     var mostrarMenuWA by remember { mutableStateOf(false) }
     if (mostrarConfirmarEliminar && cliente != null) {
         AlertDialog(
@@ -172,17 +175,44 @@ fun PantallaDetalleCliente(
                         }
                     }
                 }
-                Text(
-                    text = cliente?.nombre ?: "",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
-                )
+                if (!esEmpleado && editandoNombre) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = nombreTexto,
+                            onValueChange = { nombreTexto = it },
+                            label = { Text("Nombre") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words),
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = {
+                            if (nombreTexto.isNotBlank()) {
+                                cliente?.let { vm.actualizarCliente(it.copy(nombre = nombreTexto.trim())) }
+                            }
+                            editandoNombre = false
+                        }) { Icon(Icons.Default.Check, "Guardar") }
+                        IconButton(onClick = { nombreTexto = cliente?.nombre ?: ""; editandoNombre = false }) {
+                            Icon(Icons.Default.Close, "Cancelar")
+                        }
+                    }
+                } else {
+                    Text(
+                        text = cliente?.nombre ?: "",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                            .then(if (!esEmpleado && cliente != null) Modifier.clickable { editandoNombre = true; nombreTexto = cliente.nombre } else Modifier)
+                    )
+                }
             }
         },
     ) { padding ->
@@ -202,20 +232,16 @@ fun PantallaDetalleCliente(
         ) {
             cliente?.let {
                 if (!esEmpleado || puedeVerDeuda) {
-                    item { HeroCliente(it) }
+                    item {
+                        HeroCliente(
+                            cliente = it,
+                            onGuardarTelefono = if (!esEmpleado) ({ t -> vm.actualizarCliente(it.copy(telefono = t)) }) else null,
+                            onGuardarDomicilio = if (!esEmpleado) ({ d -> vm.actualizarCliente(it.copy(domicilio = d)) }) else null
+                        )
+                    }
                 }
                 if (!it.habilitado && esEmpleado) {
                     item { BannerBloqueado() }
-                }
-                if (!esEmpleado) {
-                    item {
-                        SeccionDatosCliente(
-                            cliente = it,
-                            onGuardarNombre = { n -> vm.actualizarCliente(it.copy(nombre = n)) },
-                            onGuardarTelefono = { t -> vm.actualizarCliente(it.copy(telefono = t)) },
-                            onGuardarDomicilio = { d -> vm.actualizarCliente(it.copy(domicilio = d)) }
-                        )
-                    }
                 }
                 item {
                     SeccionInfoCliente(

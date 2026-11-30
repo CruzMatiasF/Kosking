@@ -24,74 +24,120 @@ import com.kosking.app.modelo.Cliente
 import com.kosking.app.ui.theme.Verde
 
 @Composable
-internal fun HeroCliente(cliente: Cliente) {
+internal fun HeroCliente(
+    cliente: Cliente,
+    onGuardarTelefono: ((String) -> Unit)? = null,
+    onGuardarDomicilio: ((String) -> Unit)? = null
+) {
     val sinDeuda = cliente.deudaTotal <= 0
+    val bgColor = if (sinDeuda) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.errorContainer
+    val onBgColor = if (sinDeuda) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer
 
-    val bgColor = if (sinDeuda) MaterialTheme.colorScheme.tertiaryContainer
-                  else MaterialTheme.colorScheme.errorContainer
-    val onBgColor = if (sinDeuda) MaterialTheme.colorScheme.onTertiaryContainer
-                    else MaterialTheme.colorScheme.onErrorContainer
+    var editandoTelefono by remember(cliente.id) { mutableStateOf(false) }
+    var editandoDomicilio by remember(cliente.id) { mutableStateOf(false) }
+    var telefonoTexto by remember(cliente.telefono) { mutableStateOf(cliente.telefono) }
+    var domicilioTexto by remember(cliente.domicilio) { mutableStateOf(cliente.domicilio) }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(bgColor)
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp)
+        modifier = Modifier.fillMaxWidth().background(bgColor).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp)
     ) {
-        Text(
-            "Deuda total",
-            style = MaterialTheme.typography.labelSmall,
-            color = onBgColor.copy(alpha = 0.65f),
-            letterSpacing = 0.8.sp
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                "$${"%.0f".format(cliente.deudaTotal)}",
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
-                color = onBgColor
-            )
-        }
+        Text("Deuda total", style = MaterialTheme.typography.labelSmall, color = onBgColor.copy(alpha = 0.65f), letterSpacing = 0.8.sp)
+        Text("$${"%.0f".format(cliente.deudaTotal)}", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = onBgColor)
 
         if (cliente.limiteCredito > 0) {
             Spacer(Modifier.height(8.dp))
             val progreso = (cliente.deudaTotal / cliente.limiteCredito).coerceIn(0.0, 1.0).toFloat()
             val superado = cliente.deudaTotal > cliente.limiteCredito
-            LinearProgressIndicator(
-                progress = { progreso },
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
-                color = if (superado) MaterialTheme.colorScheme.error else Verde,
-                trackColor = onBgColor.copy(alpha = 0.15f)
-            )
+            LinearProgressIndicator(progress = { progreso }, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)), color = if (superado) MaterialTheme.colorScheme.error else Verde, trackColor = onBgColor.copy(alpha = 0.15f))
             Spacer(Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    if (superado) "Superó el límite" else "${"%.0f".format(progreso * 100)}% usado",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = onBgColor.copy(alpha = 0.65f)
-                )
-                Text(
-                    "Límite $${"%.0f".format(cliente.limiteCredito)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = onBgColor.copy(alpha = 0.65f)
-                )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(if (superado) "Superó el límite" else "${"%.0f".format(progreso * 100)}% usado", style = MaterialTheme.typography.labelSmall, color = onBgColor.copy(alpha = 0.65f))
+                Text("Límite $${"%.0f".format(cliente.limiteCredito)}", style = MaterialTheme.typography.labelSmall, color = onBgColor.copy(alpha = 0.65f))
             }
         }
 
-        if (cliente.domicilio.isNotBlank() || cliente.telefono.isNotBlank()) {
+        val mostrarChips = onGuardarTelefono != null || cliente.telefono.isNotBlank() || cliente.domicilio.isNotBlank()
+        if (mostrarChips) {
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (cliente.domicilio.isNotBlank()) InfoChip(Icons.Default.Home, cliente.domicilio, onBgColor)
-                if (cliente.telefono.isNotBlank()) InfoChip(Icons.Default.Phone, cliente.telefono, onBgColor)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Teléfono
+                if (editandoTelefono) {
+                    ChipEditRow(
+                        value = telefonoTexto,
+                        onValueChange = { telefonoTexto = it },
+                        label = "Teléfono",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        onBgColor = onBgColor,
+                        onGuardar = { onGuardarTelefono?.invoke(telefonoTexto.trim()); editandoTelefono = false },
+                        onCancelar = { telefonoTexto = cliente.telefono; editandoTelefono = false }
+                    )
+                } else if (cliente.telefono.isNotBlank() || onGuardarTelefono != null) {
+                    InfoChip(
+                        icon = Icons.Default.Phone,
+                        texto = cliente.telefono.ifBlank { "Agregar teléfono" },
+                        onBgColor = onBgColor,
+                        vacio = cliente.telefono.isBlank(),
+                        onClick = if (onGuardarTelefono != null) ({ editandoTelefono = true }) else null
+                    )
+                }
+                // Domicilio
+                if (editandoDomicilio) {
+                    ChipEditRow(
+                        value = domicilioTexto,
+                        onValueChange = { domicilioTexto = it },
+                        label = "Domicilio",
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        onBgColor = onBgColor,
+                        onGuardar = { onGuardarDomicilio?.invoke(domicilioTexto.trim()); editandoDomicilio = false },
+                        onCancelar = { domicilioTexto = cliente.domicilio; editandoDomicilio = false }
+                    )
+                } else if (cliente.domicilio.isNotBlank() || onGuardarDomicilio != null) {
+                    InfoChip(
+                        icon = Icons.Default.Home,
+                        texto = cliente.domicilio.ifBlank { "Agregar domicilio" },
+                        onBgColor = onBgColor,
+                        vacio = cliente.domicilio.isBlank(),
+                        onClick = if (onGuardarDomicilio != null) ({ editandoDomicilio = true }) else null
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun ChipEditRow(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    keyboardOptions: KeyboardOptions,
+    onBgColor: Color,
+    onGuardar: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            singleLine = true,
+            keyboardOptions = keyboardOptions,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = onBgColor.copy(alpha = 0.8f),
+                unfocusedBorderColor = onBgColor.copy(alpha = 0.4f),
+                focusedLabelColor = onBgColor.copy(alpha = 0.8f),
+                cursorColor = onBgColor,
+                focusedTextColor = onBgColor,
+                unfocusedTextColor = onBgColor
+            ),
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = onGuardar) { Icon(Icons.Default.Check, "Guardar", tint = onBgColor) }
+        IconButton(onClick = onCancelar) { Icon(Icons.Default.Close, "Cancelar", tint = onBgColor) }
     }
 }
 
@@ -117,134 +163,6 @@ internal fun BannerBloqueado() {
     }
 }
 
-@Composable
-internal fun SeccionDatosCliente(
-    cliente: Cliente,
-    onGuardarNombre: (String) -> Unit,
-    onGuardarTelefono: (String) -> Unit,
-    onGuardarDomicilio: (String) -> Unit
-) {
-    var editandoNombre by remember(cliente.id) { mutableStateOf(false) }
-    var editandoTelefono by remember(cliente.id) { mutableStateOf(false) }
-    var editandoDomicilio by remember(cliente.id) { mutableStateOf(false) }
-    var nombreTexto by remember(cliente.nombre) { mutableStateOf(cliente.nombre) }
-    var telefonoTexto by remember(cliente.telefono) { mutableStateOf(cliente.telefono) }
-    var domicilioTexto by remember(cliente.domicilio) { mutableStateOf(cliente.domicilio) }
-
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        // Nombre
-        CardInline(
-            editando = editandoNombre,
-            icono = Icons.Default.Person,
-            textoLectura = cliente.nombre,
-            onClickEditar = { editandoNombre = true }
-        ) {
-            CampoInline(
-                value = nombreTexto,
-                onValueChange = { nombreTexto = it },
-                label = "Nombre",
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                onGuardar = { if (nombreTexto.isNotBlank()) { onGuardarNombre(nombreTexto.trim()); editandoNombre = false } },
-                onCancelar = { nombreTexto = cliente.nombre; editandoNombre = false }
-            )
-        }
-        // Teléfono
-        CardInline(
-            editando = editandoTelefono,
-            icono = Icons.Default.Phone,
-            textoLectura = cliente.telefono.ifBlank { "Sin teléfono" },
-            textoVacio = cliente.telefono.isBlank(),
-            onClickEditar = { editandoTelefono = true }
-        ) {
-            CampoInline(
-                value = telefonoTexto,
-                onValueChange = { telefonoTexto = it },
-                label = "Teléfono",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
-                onGuardar = { onGuardarTelefono(telefonoTexto.trim()); editandoTelefono = false },
-                onCancelar = { telefonoTexto = cliente.telefono; editandoTelefono = false }
-            )
-        }
-        // Domicilio
-        CardInline(
-            editando = editandoDomicilio,
-            icono = Icons.Default.Home,
-            textoLectura = cliente.domicilio.ifBlank { "Sin domicilio" },
-            textoVacio = cliente.domicilio.isBlank(),
-            onClickEditar = { editandoDomicilio = true }
-        ) {
-            CampoInline(
-                value = domicilioTexto,
-                onValueChange = { domicilioTexto = it },
-                label = "Domicilio",
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                onGuardar = { onGuardarDomicilio(domicilioTexto.trim()); editandoDomicilio = false },
-                onCancelar = { domicilioTexto = cliente.domicilio; editandoDomicilio = false }
-            )
-        }
-    }
-}
-
-@Composable
-private fun CardInline(
-    editando: Boolean,
-    icono: ImageVector,
-    textoLectura: String,
-    textoVacio: Boolean = false,
-    onClickEditar: () -> Unit,
-    contenidoEdicion: @Composable () -> Unit
-) {
-    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
-        if (editando) {
-            contenidoEdicion()
-        } else {
-            Row(
-                modifier = Modifier.clickable(onClick = onClickEditar).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(icono, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    textoLectura,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (textoVacio) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(Icons.Default.Edit, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun CampoInline(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    onGuardar: () -> Unit,
-    onCancelar: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            label = { Text(label) },
-            singleLine = true,
-            keyboardOptions = keyboardOptions,
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(onClick = onGuardar) { Icon(Icons.Default.Check, "Guardar") }
-        IconButton(onClick = onCancelar) { Icon(Icons.Default.Close, "Cancelar") }
-    }
-}
 
 @Composable
 internal fun SeccionInfoCliente(
@@ -419,19 +337,24 @@ internal fun SeccionInfoCliente(
 }
 
 @Composable
-private fun InfoChip(icon: ImageVector, texto: String, onBgColor: Color) {
+private fun InfoChip(
+    icon: ImageVector,
+    texto: String,
+    onBgColor: Color,
+    vacio: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
+    val base = Modifier
+        .background(color = onBgColor.copy(alpha = if (vacio) 0.07f else 0.12f), shape = RoundedCornerShape(20.dp))
+        .padding(horizontal = 10.dp, vertical = 5.dp)
     Row(
-        modifier = Modifier
-            .background(
-                color = onBgColor.copy(alpha = 0.12f),
-                shape = RoundedCornerShape(20.dp)
-            )
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+        modifier = if (onClick != null) base.clickable(onClick = onClick) else base,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Icon(icon, null, Modifier.size(13.dp), tint = onBgColor.copy(alpha = 0.7f))
-        Text(texto, style = MaterialTheme.typography.labelSmall, color = onBgColor.copy(alpha = 0.9f))
+        Icon(icon, null, Modifier.size(13.dp), tint = onBgColor.copy(alpha = if (vacio) 0.4f else 0.7f))
+        Text(texto, style = MaterialTheme.typography.labelSmall, color = onBgColor.copy(alpha = if (vacio) 0.5f else 0.9f))
+        if (onClick != null) Icon(Icons.Default.Edit, null, Modifier.size(10.dp), tint = onBgColor.copy(alpha = 0.4f))
     }
 }
 

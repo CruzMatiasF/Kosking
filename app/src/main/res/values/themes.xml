@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Kosking" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Kosking" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F8F8F8</item>
+    </style>
 
     <style name="Theme.Kosking.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#0D1B3E</item>

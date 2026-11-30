@@ -211,7 +211,14 @@ fun PantallaDetalleCliente(
                 if (!esEmpleado || puedeVerDeuda) {
                     item { HeroCliente(it) }
                 }
-                item { SeccionInfoCliente(it, esEmpleado) }
+                item {
+                    SeccionInfoCliente(
+                        cliente = it,
+                        esEmpleado = esEmpleado,
+                        onGuardarLimite = { nuevo -> vm.actualizarCliente(it.copy(limiteCredito = nuevo)) },
+                        onGuardarNota = { nota, alerta -> vm.actualizarCliente(it.copy(notaInterna = nota, alertaEmpleado = alerta)) }
+                    )
+                }
             }
 
             if (frecuentes.isNotEmpty()) {

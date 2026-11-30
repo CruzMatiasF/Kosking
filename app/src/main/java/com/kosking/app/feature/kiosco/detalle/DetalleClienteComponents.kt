@@ -1,8 +1,10 @@
 package com.kosking.app.feature.kiosco.detalle
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -13,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kosking.app.modelo.Cliente
@@ -91,12 +94,36 @@ internal fun HeroCliente(cliente: Cliente) {
 }
 
 @Composable
-internal fun SeccionInfoCliente(cliente: Cliente, esEmpleado: Boolean) {
+internal fun SeccionInfoCliente(
+    cliente: Cliente,
+    esEmpleado: Boolean,
+    onGuardarLimite: ((Double) -> Unit)? = null,
+    onGuardarNota: ((String, Boolean) -> Unit)? = null
+) {
     val tieneNota = cliente.notaInterna.isNotBlank()
     val tieneLimite = cliente.limiteCredito > 0
 
-    // Empleado: solo muestra si hay algo que mostrar
     if (esEmpleado && !tieneNota && !tieneLimite) return
+
+    var mostrarDialogLimite by remember { mutableStateOf(false) }
+    var mostrarDialogNota by remember { mutableStateOf(false) }
+
+    if (mostrarDialogLimite && onGuardarLimite != null) {
+        DialogEditarLimite(
+            limiteActual = cliente.limiteCredito,
+            onGuardar = { onGuardarLimite(it); mostrarDialogLimite = false },
+            onDismiss = { mostrarDialogLimite = false }
+        )
+    }
+
+    if (mostrarDialogNota && onGuardarNota != null) {
+        DialogEditarNota(
+            notaActual = cliente.notaInterna,
+            alertaActual = cliente.alertaEmpleado,
+            onGuardar = { nota, alerta -> onGuardarNota(nota, alerta); mostrarDialogNota = false },
+            onDismiss = { mostrarDialogNota = false }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -104,15 +131,18 @@ internal fun SeccionInfoCliente(cliente: Cliente, esEmpleado: Boolean) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Límite de crédito — owner lo ve siempre, empleado solo si está puesto
         if (!esEmpleado || tieneLimite) {
+            val clickModifier = if (!esEmpleado && onGuardarLimite != null)
+                Modifier.clickable { mostrarDialogLimite = true } else Modifier
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = clickModifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -121,26 +151,29 @@ internal fun SeccionInfoCliente(cliente: Cliente, esEmpleado: Boolean) {
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (tieneLimite) {
-                        Text(
-                            "Límite de crédito: $${"%.0f".format(cliente.limiteCredito)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    } else {
-                        Text(
-                            "Sin límite de crédito",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    Text(
+                        if (tieneLimite) "Límite de crédito: $${"%.0f".format(cliente.limiteCredito)}"
+                        else "Sin límite de crédito",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (tieneLimite) MaterialTheme.colorScheme.onSurface
+                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (!esEmpleado) {
+                        Icon(
+                            Icons.Default.Edit, null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                         )
                     }
                 }
             }
         }
 
-        // Nota interna — owner la ve siempre, empleado solo si existe
         if (!esEmpleado || tieneNota) {
             val esAlerta = tieneNota && cliente.alertaEmpleado
+            val clickModifier = if (!esEmpleado && onGuardarNota != null)
+                Modifier.clickable { mostrarDialogNota = true } else Modifier
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = if (esAlerta) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
@@ -148,7 +181,9 @@ internal fun SeccionInfoCliente(cliente: Cliente, esEmpleado: Boolean) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = clickModifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -160,7 +195,7 @@ internal fun SeccionInfoCliente(cliente: Cliente, esEmpleado: Boolean) {
                                else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (tieneNota) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             if (esAlerta) {
                                 Text(
                                     "ALERTA",
@@ -180,13 +215,100 @@ internal fun SeccionInfoCliente(cliente: Cliente, esEmpleado: Boolean) {
                         Text(
                             "Sin nota interna",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (!esEmpleado) {
+                        Icon(
+                            Icons.Default.Edit, null,
+                            modifier = Modifier.size(14.dp).padding(top = 1.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                         )
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun DialogEditarLimite(
+    limiteActual: Double,
+    onGuardar: (Double) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var texto by remember { mutableStateOf(if (limiteActual > 0) "%.0f".format(limiteActual) else "") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Límite de crédito") },
+        text = {
+            OutlinedTextField(
+                value = texto,
+                onValueChange = { texto = it.filter { c -> c.isDigit() || c == '.' } },
+                label = { Text("Límite \$") },
+                placeholder = { Text("Sin límite") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onGuardar(texto.toDoubleOrNull() ?: 0.0) }) {
+                Text("Guardar", fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
+}
+
+@Composable
+private fun DialogEditarNota(
+    notaActual: String,
+    alertaActual: Boolean,
+    onGuardar: (String, Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var nota by remember { mutableStateOf(notaActual) }
+    var alerta by remember { mutableStateOf(alertaActual) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nota interna") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = nota,
+                    onValueChange = { nota = it },
+                    label = { Text("Nota") },
+                    placeholder = { Text("Ej: No anotarle a los hijos") },
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Mostrar como alerta", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "El empleado ve un aviso al anotar",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = alerta, onCheckedChange = { alerta = it })
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onGuardar(nota.trim(), alerta) }) {
+                Text("Guardar", fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
 }
 
 @Composable

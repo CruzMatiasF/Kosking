@@ -20,12 +20,10 @@ import androidx.compose.ui.unit.dp
 fun PantallaPerfil(
     nombreUsuario: String,
     rol: String,
-    esDueno: Boolean,
     onVolver: () -> Unit,
     onInformacionPersonal: () -> Unit,
     onSeguridad: () -> Unit = {},
     onPrivacidad: () -> Unit,
-    onNotificaciones: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {

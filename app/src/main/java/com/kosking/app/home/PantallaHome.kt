@@ -416,12 +416,10 @@ fun PantallaHome(
                         esEmpleado -> "Empleado"
                         else -> "Cuenta personal"
                     },
-                    esDueno = esDueno,
                     onVolver = { vistaExtra = VistaExtra.Ninguna },
                     onInformacionPersonal = { vistaExtra = VistaExtra.ConfigurarPerfil },
                     onSeguridad = { vistaExtra = VistaExtra.Seguridad },
                     onPrivacidad = { vistaExtra = VistaExtra.Privacidad },
-                    onNotificaciones = { vistaExtra = VistaExtra.Notificaciones }
                 )
                 is VistaExtra.ConfigurarPerfil -> PantallaConfigurarPerfil(
                     nombreActual = nombreUsuario,

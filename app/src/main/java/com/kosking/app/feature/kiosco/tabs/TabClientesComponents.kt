@@ -1,7 +1,9 @@
 package com.kosking.app.feature.kiosco.tabs
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,13 +92,32 @@ internal fun BarraFiltrosClientes(
 
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CardCliente(
     cliente: Cliente,
     ultimaVisitaDate: Date?,
     onVerCliente: (String) -> Unit,
-    onAnotarRapido: (() -> Unit)? = null
+    onAnotarRapido: (() -> Unit)? = null,
+    onEliminar: (() -> Unit)? = null
 ) {
+    var mostrarConfirmarEliminar by remember { mutableStateOf(false) }
+
+    if (mostrarConfirmarEliminar && onEliminar != null) {
+        AlertDialog(
+            onDismissRequest = { mostrarConfirmarEliminar = false },
+            title = { Text("Eliminar cliente") },
+            text = { Text("¿Seguro que querés eliminar a ${cliente.nombre}?") },
+            confirmButton = {
+                TextButton(onClick = { mostrarConfirmarEliminar = false; onEliminar() }) {
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarConfirmarEliminar = false }) { Text("Cancelar") }
+            }
+        )
+    }
     val diasSinVenir = remember(ultimaVisitaDate) {
         if (ultimaVisitaDate == null) null
         else {
@@ -143,7 +164,10 @@ internal fun CardCliente(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onVerCliente(cliente.id) },
+            .combinedClickable(
+                onClick = { onVerCliente(cliente.id) },
+                onLongClick = if (onEliminar != null) ({ mostrarConfirmarEliminar = true }) else null
+            ),
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {

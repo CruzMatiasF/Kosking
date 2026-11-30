@@ -38,7 +38,8 @@ fun TabClientes(
     onWhatsAppCliente: ((Cliente) -> Unit)? = null,
     nombreLocal: String = "",
     esEmpleado: Boolean = false,
-    onVolver: (() -> Unit)? = null
+    onVolver: (() -> Unit)? = null,
+    onEliminarCliente: ((Cliente) -> Unit)? = null
 ) {
     if (onVolver != null) BackHandler(onBack = onVolver)
     var clienteWAPreview by remember { mutableStateOf<Cliente?>(null) }
@@ -264,7 +265,8 @@ fun TabClientes(
                         cliente = cliente,
                         ultimaVisitaDate = ultimaVisita[cliente.id],
                         onVerCliente = onVerCliente,
-                        onAnotarRapido = null
+                        onAnotarRapido = null,
+                        onEliminar = if (onEliminarCliente != null) ({ onEliminarCliente(cliente) }) else null
                     )
                 }
                 item { Spacer(Modifier.height(80.dp)) }

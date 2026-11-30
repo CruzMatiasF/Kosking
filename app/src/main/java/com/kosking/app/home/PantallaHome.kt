@@ -246,7 +246,8 @@ fun PantallaHome(
                             onAgregarCliente = { vistaDueno = NavDueno.AgregarCliente },
                             onWhatsAppCliente = onWhatsAppClienteDeuda,
                             nombreLocal = localData?.nombre ?: "",
-                            onVolver = { vistaDueno = NavDueno.Panel }
+                            onVolver = { vistaDueno = NavDueno.Panel },
+                            onEliminarCliente = { c -> duenoVm.eliminarCliente(c) {} }
                         )
                     }
                     is NavDueno.HistorialVentas -> {

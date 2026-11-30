@@ -4,7 +4,6 @@ import android.content.Intent
 import com.kosking.app.dueno.DuenoViewModel
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -216,16 +215,6 @@ fun PantallaDetalleCliente(
             }
         },
     ) { padding ->
-        val frecuentes = remember(movimientos) {
-            movimientos
-                .filter { it.tipo == "cargo" && !it.anulado && it.producto.isNotBlank() }
-                .groupBy { it.producto }
-                .mapValues { (_, ms) -> ms.size }
-                .entries
-                .sortedByDescending { it.value }
-                .take(5)
-        }
-
         LazyColumn(
             modifier = Modifier.padding(padding),
             contentPadding = PaddingValues(bottom = 24.dp)
@@ -254,35 +243,6 @@ fun PantallaDetalleCliente(
                 }
             }
 
-            if (frecuentes.isNotEmpty()) {
-                item {
-                    Text(
-                        "Lo que más pide",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp)
-                    )
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
-                    ) {
-                        items(frecuentes) { (nombre, veces) ->
-                            Surface(
-                                shape = MaterialTheme.shapes.small,
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                tonalElevation = 1.dp
-                            ) {
-                                Text(
-                                    "$nombre · $veces×",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
 
             if (!esEmpleado && movimientosCargados && movimientos.isEmpty()) {
                 item {

@@ -32,7 +32,6 @@ fun PantallaCrearLocal(
     var nombre by remember { mutableStateOf("") }
     var direccion by remember { mutableStateOf("") }
     var tipo by remember { mutableStateOf("Kiosco") }
-    var expandirTipo by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {

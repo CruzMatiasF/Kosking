@@ -1,9 +1,8 @@
 package com.kosking.app.feature.kiosco.tabs
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,7 +93,6 @@ internal fun BarraFiltrosClientes(
 
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CardCliente(
     cliente: Cliente,
@@ -101,13 +101,14 @@ internal fun CardCliente(
     onAnotarRapido: (() -> Unit)? = null,
     onEliminar: (() -> Unit)? = null
 ) {
+    var mostrarEliminar by remember { mutableStateOf(false) }
     var mostrarConfirmarEliminar by remember { mutableStateOf(false) }
 
     if (mostrarConfirmarEliminar && onEliminar != null) {
         AlertDialog(
             onDismissRequest = { mostrarConfirmarEliminar = false },
             title = { Text("Eliminar cliente") },
-            text = { Text("¿Seguro que querés eliminar a ${cliente.nombre}?") },
+            text = { Text("¿Seguro que querés eliminar a ${cliente.nombre}? Esta acción no se puede deshacer.") },
             confirmButton = {
                 TextButton(onClick = { mostrarConfirmarEliminar = false; onEliminar() }) {
                     Text("Eliminar", color = MaterialTheme.colorScheme.error)
@@ -162,16 +163,21 @@ internal fun CardCliente(
     }
 
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = { onVerCliente(cliente.id) },
-                onLongClick = if (onEliminar != null) ({ mostrarConfirmarEliminar = true }) else null
-            ),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column {
+        Box {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(onEliminar) {
+                    detectTapGestures(
+                        onTap = { onVerCliente(cliente.id) },
+                        onLongPress = { if (onEliminar != null) mostrarEliminar = true }
+                    )
+                }
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -269,6 +275,39 @@ internal fun CardCliente(
                     )
                 }
             }
+        } // end Column
+        if (mostrarEliminar) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black.copy(alpha = 0.65f))
+                    .clickable { mostrarEliminar = false },
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = { mostrarConfirmarEliminar = true; mostrarEliminar = false },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Eliminar",
+                            modifier = Modifier.size(28.dp),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Text(
+                        "Eliminar",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White
+                    )
+                }
+            }
         }
+        } // end Box
     }
 }

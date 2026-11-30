@@ -111,7 +111,6 @@ internal fun SeccionInfoCliente(
         mutableStateOf(if (tieneLimite) "%.0f".format(cliente.limiteCredito) else "")
     }
     var notaTexto by remember(cliente.notaInterna) { mutableStateOf(cliente.notaInterna) }
-    var alertaTexto by remember(cliente.alertaEmpleado) { mutableStateOf(cliente.alertaEmpleado) }
 
     Column(
         modifier = Modifier
@@ -195,26 +194,14 @@ internal fun SeccionInfoCliente(
                             maxLines = 4,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                "Mostrar como alerta al empleado",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Switch(checked = alertaTexto, onCheckedChange = { alertaTexto = it })
-                        }
                         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                             TextButton(onClick = {
                                 notaTexto = cliente.notaInterna
-                                alertaTexto = cliente.alertaEmpleado
                                 editandoNota = false
                             }) { Text("Cancelar") }
                             TextButton(onClick = {
-                                onGuardarNota?.invoke(notaTexto.trim(), alertaTexto)
+                                val trimmed = notaTexto.trim()
+                                onGuardarNota?.invoke(trimmed, trimmed.isNotBlank())
                                 editandoNota = false
                             }) { Text("Guardar", fontWeight = FontWeight.SemiBold) }
                         }

@@ -237,23 +237,6 @@ class DuenoViewModel : ViewModel() {
         }
     }
 
-    fun importarContactos(contactos: List<Pair<String, String>>, onExito: (Int) -> Unit) {
-        viewModelScope.launch {
-            var importados = 0
-            for ((nombre, telefono) in contactos) {
-                if (clientes.value.size + importados >= LIMITE_CLIENTES_GRATIS) break
-                try {
-                    val cliente = Cliente(localId = _localId.value, nombre = nombre, telefono = telefono)
-                    FiadoRepository.agregarCliente(cliente)
-                    importados++
-                } catch (e: Exception) {
-                    CrashLogger.log(e, "importarContactos")
-                }
-            }
-            onExito(importados)
-        }
-    }
-
     fun actualizarCliente(cliente: Cliente) {
         viewModelScope.launch {
             try { FiadoRepository.actualizarCliente(cliente) }
@@ -651,21 +634,6 @@ class DuenoViewModel : ViewModel() {
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarCategoria")
                 _error.value = "No se pudo eliminar la categoría"
-            }
-        }
-    }
-
-    fun actualizarPrecios(cambios: Map<String, Double>, onExito: () -> Unit) {
-        viewModelScope.launch {
-            try {
-                cambios.forEach { (productoId, nuevoPrecio) ->
-                    val prod = productos.value.find { it.id == productoId } ?: return@forEach
-                    FiadoRepository.editarProducto(productoId, prod.nombre, nuevoPrecio, prod.categoria, prod.imagenUrl, prod.codigoBarras, prod.detalle, prod.unidadVenta)
-                }
-                onExito()
-            } catch (e: Exception) {
-                CrashLogger.log(e, "actualizarPrecios")
-                _error.value = "No se pudieron actualizar los precios"
             }
         }
     }

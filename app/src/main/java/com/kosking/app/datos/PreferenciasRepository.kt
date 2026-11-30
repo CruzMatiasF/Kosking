@@ -14,7 +14,7 @@ object PreferenciasRepository {
         prefs(context).getBoolean(KEY_ONBOARDING_VISTO, false)
 
     fun marcarOnboardingVisto(context: Context) {
-        prefs(context).edit().putBoolean(KEY_ONBOARDING_VISTO, true).apply()
+        prefs(context).edit().putBoolean(KEY_ONBOARDING_VISTO, true).commit()
     }
 
     fun getNotifDeuda(context: Context) = prefs(context).getBoolean("notif_deuda", true)

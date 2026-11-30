@@ -50,7 +50,6 @@ internal fun MarcaEscaner(escaneoExitoso: Boolean, modifier: Modifier = Modifier
 internal fun IconoCodigoBarras(color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val barWidths = listOf(1f, 2.5f, 1f, 1f, 3f, 1f, 2f, 1f, 1f, 2.5f, 1f, 1f, 3f, 1f)
-        val totalWidth = barWidths.sum() * (size.width / barWidths.sum())
         val gap = size.width / barWidths.sum()
         var x = 0f
         barWidths.forEachIndexed { i, bw ->

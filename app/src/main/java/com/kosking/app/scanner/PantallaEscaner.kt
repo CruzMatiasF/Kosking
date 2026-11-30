@@ -167,7 +167,6 @@ private fun SelectorCarrito(
 fun PantallaEscaner(
     vm: DuenoViewModel,
     onCerrar: () -> Unit,
-    esEmpleado: Boolean = false,
     modoInicial: TipoMovimiento = TipoMovimiento.VENTA
 ) {
     val context = LocalContext.current

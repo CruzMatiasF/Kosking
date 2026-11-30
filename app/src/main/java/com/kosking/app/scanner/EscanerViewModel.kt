@@ -76,7 +76,6 @@ internal class EscanerViewModel(private val duenoVm: DuenoViewModel) : ViewModel
     // ── Estado global ─────────────────────────────────────────────────────────
     var buscandoProducto by mutableStateOf(false)
     var cargandoAnotacion by mutableStateOf(false)
-    var queryBusqueda by mutableStateOf("")
     var codigoDesconocido by mutableStateOf<String?>(null)
     var mostrarConfirmar by mutableStateOf(false)
     var anotacionExitosa by mutableStateOf<Triple<Cliente, List<ItemAnotado>, String>?>(null)
@@ -95,7 +94,6 @@ internal class EscanerViewModel(private val duenoVm: DuenoViewModel) : ViewModel
         ventaExitosa = null
         anotacionExitosa = null
         irAInicio = false
-        queryBusqueda = ""
         yaDetecto.set(false)
     }
 
@@ -109,7 +107,6 @@ internal class EscanerViewModel(private val duenoVm: DuenoViewModel) : ViewModel
         itemsAnotados = if (idx >= 0)
             itemsAnotados.mapIndexed { i, it -> if (i == idx) it.copy(cantidad = it.cantidad + 1) else it }
         else itemsAnotados + item
-        queryBusqueda = ""
     }
 
     fun confirmarAnotacion(cliente: Cliente) {

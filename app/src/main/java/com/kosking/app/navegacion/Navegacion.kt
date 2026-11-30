@@ -318,7 +318,6 @@ fun KoskingNavHost(
                         PantallaEscaner(
                             vm = duenoVm,
                             onCerrar = { tabEmpleado = 0; escanerModoInicialEmpleado = TipoMovimiento.VENTA },
-                            esEmpleado = true,
                             modoInicial = escanerModoInicialEmpleado
                         )
                     }

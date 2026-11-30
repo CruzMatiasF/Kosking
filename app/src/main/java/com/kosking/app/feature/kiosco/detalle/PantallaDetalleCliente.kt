@@ -2,6 +2,9 @@
 
 import android.content.Intent
 import com.kosking.app.dueno.DuenoViewModel
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -64,7 +67,6 @@ fun PantallaDetalleCliente(
 
     var mostrarConfirmarEliminar by remember { mutableStateOf(false) }
     var mostrarEditar by remember { mutableStateOf(false) }
-    var mostrarMenu by remember { mutableStateOf(false) }
     var mostrarCobrar by remember { mutableStateOf(false) }
     var mostrarMenuWA by remember { mutableStateOf(false) }
     if (mostrarConfirmarEliminar && cliente != null) {
@@ -115,6 +117,7 @@ fun PantallaDetalleCliente(
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
             Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
@@ -174,19 +177,6 @@ fun PantallaDetalleCliente(
                         IconButton(onClick = { mostrarEditar = true }) {
                             Icon(Icons.Default.Edit, "Editar cliente")
                         }
-                        Box {
-                            IconButton(onClick = { mostrarMenu = true }) {
-                                Icon(Icons.Default.MoreVert, "Más opciones")
-                            }
-                            DropdownMenu(expanded = mostrarMenu, onDismissRequest = { mostrarMenu = false }) {
-                                if (movimientosCargados && movimientos.isEmpty()) {
-                                    DropdownMenuItem(
-                                        text = { Text("Eliminar cliente", color = MaterialTheme.colorScheme.error) },
-                                        onClick = { mostrarMenu = false; mostrarConfirmarEliminar = true }
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
                 Text(
@@ -220,9 +210,6 @@ fun PantallaDetalleCliente(
             cliente?.let {
                 if (!esEmpleado || puedeVerDeuda) {
                     item { HeroCliente(it) }
-                }
-                if (!esEmpleado) {
-                    item { ConfigTilesColapsable(it, vm) }
                 }
             }
 
@@ -303,18 +290,36 @@ fun PantallaDetalleCliente(
                 }
             }
         }
-    }
+    } // end Scaffold
 
-    if (!esEmpleado && mostrarEditar && cliente != null) {
-        DialogEditarCliente(
-            cliente = cliente,
-            onGuardar = { actualizado ->
-                vm.actualizarCliente(actualizado)
-                mostrarEditar = false
-            },
-            onDismiss = { mostrarEditar = false }
-        )
+    AnimatedVisibility(
+        visible = !esEmpleado && mostrarEditar && cliente != null,
+        enter = slideInHorizontally(initialOffsetX = { it }),
+        exit = slideOutHorizontally(targetOffsetX = { it })
+    ) {
+        cliente?.let {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                PantallaEditarCliente(
+                    cliente = it,
+                    movimientosCargados = movimientosCargados,
+                    sinMovimientos = movimientos.isEmpty(),
+                    onGuardar = { actualizado ->
+                        vm.actualizarCliente(actualizado)
+                        mostrarEditar = false
+                    },
+                    onEliminar = {
+                        mostrarEditar = false
+                        mostrarConfirmarEliminar = true
+                    },
+                    onVolver = { mostrarEditar = false }
+                )
+            }
+        }
     }
+    } // end Box
 }
 
 @Composable

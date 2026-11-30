@@ -211,6 +211,9 @@ fun PantallaDetalleCliente(
                 if (!esEmpleado || puedeVerDeuda) {
                     item { HeroCliente(it) }
                 }
+                if (!it.habilitado) {
+                    item { BannerBloqueado(esEmpleado = esEmpleado, onEditarClick = { mostrarEditar = true }) }
+                }
                 item {
                     SeccionInfoCliente(
                         cliente = it,

@@ -91,6 +91,105 @@ internal fun HeroCliente(cliente: Cliente) {
 }
 
 @Composable
+internal fun SeccionInfoCliente(cliente: Cliente, esEmpleado: Boolean) {
+    val tieneNota = cliente.notaInterna.isNotBlank()
+    val tieneLimite = cliente.limiteCredito > 0
+
+    // Empleado: solo muestra si hay algo que mostrar
+    if (esEmpleado && !tieneNota && !tieneLimite) return
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // Límite de crédito — owner lo ve siempre, empleado solo si está puesto
+        if (!esEmpleado || tieneLimite) {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        Icons.Default.CreditCard, null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (tieneLimite) {
+                        Text(
+                            "Límite de crédito: $${"%.0f".format(cliente.limiteCredito)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    } else {
+                        Text(
+                            "Sin límite de crédito",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Nota interna — owner la ve siempre, empleado solo si existe
+        if (!esEmpleado || tieneNota) {
+            val esAlerta = tieneNota && cliente.alertaEmpleado
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = if (esAlerta) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        if (esAlerta) Icons.Default.Warning else Icons.Default.StickyNote2,
+                        null,
+                        modifier = Modifier.size(16.dp).padding(top = 1.dp),
+                        tint = if (esAlerta) MaterialTheme.colorScheme.error
+                               else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (tieneNota) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            if (esAlerta) {
+                                Text(
+                                    "ALERTA",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    letterSpacing = 0.8.sp
+                                )
+                            }
+                            Text(
+                                cliente.notaInterna,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (esAlerta) MaterialTheme.colorScheme.onErrorContainer
+                                        else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    } else {
+                        Text(
+                            "Sin nota interna",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun InfoChip(icon: ImageVector, texto: String, onBgColor: Color) {
     Row(
         modifier = Modifier

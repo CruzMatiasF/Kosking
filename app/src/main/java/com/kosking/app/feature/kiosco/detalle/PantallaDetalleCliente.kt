@@ -211,6 +211,7 @@ fun PantallaDetalleCliente(
                 if (!esEmpleado || puedeVerDeuda) {
                     item { HeroCliente(it) }
                 }
+                item { SeccionInfoCliente(it, esEmpleado) }
             }
 
             if (frecuentes.isNotEmpty()) {

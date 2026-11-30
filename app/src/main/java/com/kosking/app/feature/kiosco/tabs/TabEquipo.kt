@@ -183,7 +183,6 @@ fun TabEquipo(
             items(empleadosFiltrados, key = { it.id }) { emp ->
                 val ultimoMov = ultimoMovPorUid[emp.uid]
                 val reclamos = disputasPorUid[emp.uid] ?: 0
-                val esActivoHoy = ultimoMov != null && ultimoMov.fecha.toDate().time >= inicioDia
                 CardEmpleado(
                     emp = emp,
                     ultimoMov = ultimoMov,

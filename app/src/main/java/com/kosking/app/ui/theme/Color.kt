@@ -13,7 +13,6 @@ val NaranjaClaro = Color(0xFFFFF3E0)
 
 // Éxito / stock OK
 val Verde = Color(0xFF10B981)
-val VerdeClaro = Color(0xFFD1FAE5)
 
 // Azul — panel del dueño
 val Azul = Color(0xFF0D47A1)

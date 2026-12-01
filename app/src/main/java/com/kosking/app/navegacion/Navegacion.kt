@@ -175,7 +175,7 @@ fun KoskingNavHost(
                     when {
                         !estaLogueado -> {
                             destinoPostLogin = DestinoPostLogin.CrearLocal
-                            nav.navigate(Rutas.LOGIN)
+                            nav.navigate(Rutas.REGISTRO)
                         }
                         esDueno.isNotBlank() -> mostrarPanelDueno = true
                         else -> nav.navigate(Rutas.ELEGIR_RUBRO)
@@ -233,6 +233,7 @@ fun KoskingNavHost(
                         null -> {}
                     }
                 },
+                onIrALogin = { nav.navigate(Rutas.LOGIN) },
                 onVolver = { nav.popBackStack() }
             )
         }

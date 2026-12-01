@@ -24,6 +24,7 @@ private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}
 fun PantallaRegistro(
     onRegistroExitoso: () -> Unit,
     onVolver: () -> Unit,
+    onIrALogin: (() -> Unit)? = null,
     vm: AuthViewModel = viewModel()
 ) {
     val error by vm.error.collectAsState()
@@ -142,6 +143,12 @@ fun PantallaRegistro(
             ) {
                 if (cargando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 else Text("Crear cuenta")
+            }
+
+            if (onIrALogin != null) {
+                TextButton(onClick = onIrALogin) {
+                    Text("¿Ya tenés cuenta? Iniciá sesión")
+                }
             }
         }
     }

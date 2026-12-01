@@ -198,16 +198,6 @@ fun PantallaHome(
                         }
                     }
                 }
-            } else if (!enSubPantalla && !esDueno) {
-                // Sin sesión o empleado: solo tab Más
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = true,
-                        onClick = {},
-                        icon = { Icon(Icons.Default.Menu, null) },
-                        label = { Text("Más") }
-                    )
-                }
             }
         }
     ) { padding ->
@@ -310,7 +300,7 @@ fun PantallaHome(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        "Tu panel de trabajo está en la pestaña Más.",
+                                        "Cerrá la app y volvé a abrirla para acceder a tu panel.",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = androidx.compose.ui.text.style.TextAlign.Center

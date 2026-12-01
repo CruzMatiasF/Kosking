@@ -82,8 +82,6 @@ fun PantallaHome(
     onCerrarSesionCuenta: () -> Unit,
     onMiLocal: () -> Unit = {},
     onTemaChanged: (String) -> Unit = {},
-    onExplorarSinCuenta: () -> Unit = {},
-    onVerProductosLocal: () -> Unit = {},
 ) {
     var vistaDueno by remember { mutableStateOf<NavDueno>(NavDueno.Panel) }
     var tabNav by rememberSaveable { mutableStateOf(TabNav.MI_LOCAL) }
@@ -159,45 +157,74 @@ fun PantallaHome(
 
     Scaffold(
         bottomBar = {
-            if (!enSubPantalla && esDueno && tabNav != TabNav.ESCANER) {
-                NavigationBar {
-                    TabNav.entries.forEach { tab ->
-                        if (tab == TabNav.ESCANER) {
-                            NavigationBarItem(
-                                selected = false,
-                                onClick = { tabNav = TabNav.ESCANER; escanerDesdeWidget = false },
-                                icon = {
-                                    Surface(
-                                        shape = androidx.compose.foundation.shape.CircleShape,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                            Icon(Icons.Default.QrCodeScanner, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
+            val sinRol = estaLogueado && !esDueno && !esEmpleado
+            when {
+                !enSubPantalla && esDueno && tabNav != TabNav.ESCANER -> {
+                    NavigationBar {
+                        TabNav.entries.forEach { tab ->
+                            if (tab == TabNav.ESCANER) {
+                                NavigationBarItem(
+                                    selected = false,
+                                    onClick = { tabNav = TabNav.ESCANER; escanerDesdeWidget = false },
+                                    icon = {
+                                        Surface(
+                                            shape = androidx.compose.foundation.shape.CircleShape,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                                Icon(Icons.Default.QrCodeScanner, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
+                                            }
                                         }
-                                    }
-                                },
-                                label = { Text("") }
-                            )
-                        } else {
-                            NavigationBarItem(
-                                selected = tabNav == tab,
-                                onClick = { tabNav = tab },
-                                icon = {
-                                    Icon(
-                                        when (tab) {
-                                            TabNav.MI_LOCAL  -> Icons.Default.Store
-                                            TabNav.CLIENTES  -> Icons.Default.People
-                                            TabNav.HISTORIAL -> Icons.Default.Receipt
-                                            TabNav.MAS       -> Icons.Default.Menu
-                                            TabNav.ESCANER   -> Icons.Default.QrCodeScanner
-                                        },
-                                        null
-                                    )
-                                },
-                                label = { Text(tab.titulo) }
-                            )
+                                    },
+                                    label = { Text("") }
+                                )
+                            } else {
+                                NavigationBarItem(
+                                    selected = tabNav == tab,
+                                    onClick = { tabNav = tab },
+                                    icon = {
+                                        Icon(
+                                            when (tab) {
+                                                TabNav.MI_LOCAL  -> Icons.Default.Store
+                                                TabNav.CLIENTES  -> Icons.Default.People
+                                                TabNav.HISTORIAL -> Icons.Default.Receipt
+                                                TabNav.MAS       -> Icons.Default.Menu
+                                                TabNav.ESCANER   -> Icons.Default.QrCodeScanner
+                                            },
+                                            null
+                                        )
+                                    },
+                                    label = { Text(tab.titulo) }
+                                )
+                            }
                         }
+                    }
+                }
+                !enSubPantalla && sinRol && tabNav != TabNav.ESCANER -> {
+                    NavigationBar {
+                        NavigationBarItem(
+                            selected = tabNav == TabNav.MI_LOCAL,
+                            onClick = { tabNav = TabNav.MI_LOCAL },
+                            icon = { Icon(Icons.Default.Home, null) },
+                            label = { Text("Inicio") }
+                        )
+                        NavigationBarItem(
+                            selected = false,
+                            onClick = { tabNav = TabNav.ESCANER; escanerDesdeWidget = false },
+                            icon = {
+                                Surface(
+                                    shape = androidx.compose.foundation.shape.CircleShape,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                        Icon(Icons.Default.QrCodeScanner, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
+                                    }
+                                }
+                            },
+                            label = { Text("") }
+                        )
                     }
                 }
             }
@@ -400,7 +427,8 @@ fun PantallaHome(
                     PantallaEscaner(
                         vm = duenoVm,
                         onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = TipoMovimiento.VENTA },
-                        modoInicial = escanerModoInicial
+                        modoInicial = escanerModoInicial,
+                        sinRol = estaLogueado && !esDueno && !esEmpleado
                     )
                 }
 

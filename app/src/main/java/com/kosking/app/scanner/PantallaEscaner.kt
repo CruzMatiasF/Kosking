@@ -31,6 +31,9 @@ import java.util.Locale
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.content.ContextCompat
 import com.kosking.app.dueno.DuenoViewModel
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.kosking.app.modelo.ItemAnotado
 import com.kosking.app.scanner.components.*
 import com.kosking.app.util.WhatsAppUtil
 
@@ -167,7 +170,8 @@ private fun SelectorCarrito(
 fun PantallaEscaner(
     vm: DuenoViewModel,
     onCerrar: () -> Unit,
-    modoInicial: TipoMovimiento = TipoMovimiento.VENTA
+    modoInicial: TipoMovimiento = TipoMovimiento.VENTA,
+    sinRol: Boolean = false
 ) {
     val context = LocalContext.current
     val escanerVm: EscanerViewModel = viewModel(factory = EscanerViewModel.factory(vm))
@@ -370,36 +374,39 @@ fun PantallaEscaner(
 
                 Column(modifier = Modifier.fillMaxSize()
                     .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))) {
-                    SelectorCarrito(
-                        carritos = escanerVm.carritos,
-                        activoIdx = escanerVm.carritoActivoIdx,
-                        onSeleccionar = { escanerVm.seleccionarCarrito(it) },
-                        onAgregar = { escanerVm.agregarCarrito() },
-                        onCerrar = { escanerVm.cerrarCarrito(it) }
-                    )
-                    HorizontalDivider()
-                    SelectorModo(
-                        modo = escanerVm.tipoMovimiento,
-                        onModo = { escanerVm.tipoMovimiento = it }
-                    )
-                    HorizontalDivider()
+                    if (!sinRol) {
+                        SelectorCarrito(
+                            carritos = escanerVm.carritos,
+                            activoIdx = escanerVm.carritoActivoIdx,
+                            onSeleccionar = { escanerVm.seleccionarCarrito(it) },
+                            onAgregar = { escanerVm.agregarCarrito() },
+                            onCerrar = { escanerVm.cerrarCarrito(it) }
+                        )
+                        HorizontalDivider()
+                        SelectorModo(
+                            modo = escanerVm.tipoMovimiento,
+                            onModo = { escanerVm.tipoMovimiento = it }
+                        )
+                        HorizontalDivider()
+                    }
                     EscanerPanel(
-                    itemsAnotados = escanerVm.itemsAnotados,
-                    productos = productos,
-                    clienteSeleccionado = escanerVm.clienteSeleccionado,
-                    busquedaCliente = escanerVm.busquedaCliente,
-                    filtradosCliente = filtradosCliente,
-                    cargandoAnotacion = escanerVm.cargandoAnotacion,
-                    onAgregarSugerencia = { escanerVm.agregarALista(it) },
-                    onCambiarCantidad = onCambiarCantidad,
-                    tipoMovimiento = escanerVm.tipoMovimiento,
-                    onCobrar = { escanerVm.mostrarConfirmar = true },
-                    onAnotar = { escanerVm.mostrarConfirmar = true },
-                    onClienteSelected = { escanerVm.clienteSeleccionado = it; escanerVm.busquedaCliente = "" },
-                    onBusquedaChange = { escanerVm.busquedaCliente = it },
-                    onLimpiarCliente = { escanerVm.clienteSeleccionado = null; escanerVm.busquedaCliente = "" },
-                    modifier = Modifier.weight(1f)
-                )
+                        itemsAnotados = escanerVm.itemsAnotados,
+                        productos = productos,
+                        clienteSeleccionado = escanerVm.clienteSeleccionado,
+                        busquedaCliente = escanerVm.busquedaCliente,
+                        filtradosCliente = filtradosCliente,
+                        cargandoAnotacion = escanerVm.cargandoAnotacion,
+                        onAgregarSugerencia = { escanerVm.agregarALista(it) },
+                        onCambiarCantidad = onCambiarCantidad,
+                        tipoMovimiento = escanerVm.tipoMovimiento,
+                        onCobrar = { escanerVm.mostrarConfirmar = true },
+                        onAnotar = { escanerVm.mostrarConfirmar = true },
+                        onClienteSelected = { escanerVm.clienteSeleccionado = it; escanerVm.busquedaCliente = "" },
+                        onBusquedaChange = { escanerVm.busquedaCliente = it },
+                        onLimpiarCliente = { escanerVm.clienteSeleccionado = null; escanerVm.busquedaCliente = "" },
+                        sinRol = sinRol,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
@@ -413,31 +420,79 @@ fun PantallaEscaner(
     // ── Producto no encontrado en catálogo ──
     val codigoDesconocido = escanerVm.codigoDesconocido
     if (codigoDesconocido != null) {
-        AlertDialog(
-            onDismissRequest = { escanerVm.codigoDesconocido = null },
-            title = { Text("Producto no encontrado") },
-            text = {
-                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
-                    Text("Este código no está en tus productos.")
-                    Text(
-                        "Cargalo en la sección Productos para poder usarlo acá.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (codigoDesconocido.isNotBlank()) {
-                        Text(
-                            "Código: $codigoDesconocido",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+        if (sinRol) {
+            // Sin catálogo: permitir ingresar nombre y precio manualmente
+            var nombreManual by remember { mutableStateOf("") }
+            var precioManual by remember { mutableStateOf("") }
+            val precioValido = precioManual.toDoubleOrNull()?.let { it > 0 } == true
+            AlertDialog(
+                onDismissRequest = { escanerVm.codigoDesconocido = null; escanerVm.yaDetecto.set(false) },
+                title = { Text("Producto no encontrado") },
+                text = {
+                    Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                        Text("Ingresá el nombre y precio para sumarlo al total.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedTextField(
+                            value = nombreManual,
+                            onValueChange = { nombreManual = it },
+                            label = { Text("Nombre") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = precioManual,
+                            onValueChange = { precioManual = it.filter { c -> c.isDigit() || c == '.' } },
+                            label = { Text("Precio \$") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            escanerVm.agregarALista(ItemAnotado(nombreManual.trim(), precioManual.toDouble(), ""))
+                            escanerVm.codigoDesconocido = null
+                            escanerVm.yaDetecto.set(false)
+                        },
+                        enabled = nombreManual.isNotBlank() && precioValido
+                    ) { Text("Agregar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { escanerVm.codigoDesconocido = null; escanerVm.yaDetecto.set(false) }) {
+                        Text("Cancelar")
+                    }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { escanerVm.codigoDesconocido = null }) {
-                    Text("Entendido")
+            )
+        } else {
+            AlertDialog(
+                onDismissRequest = { escanerVm.codigoDesconocido = null },
+                title = { Text("Producto no encontrado") },
+                text = {
+                    Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                        Text("Este código no está en tus productos.")
+                        Text(
+                            "Cargalo en la sección Productos para poder usarlo acá.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (codigoDesconocido.isNotBlank()) {
+                            Text(
+                                "Código: $codigoDesconocido",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { escanerVm.codigoDesconocido = null }) {
+                        Text("Entendido")
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 }

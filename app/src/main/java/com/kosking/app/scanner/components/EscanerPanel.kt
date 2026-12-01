@@ -40,6 +40,7 @@ internal fun EscanerPanel(
     onClienteSelected: (Cliente) -> Unit,
     onBusquedaChange: (String) -> Unit,
     onLimpiarCliente: () -> Unit,
+    sinRol: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var categoriaSeleccionada by remember { mutableStateOf<String?>(null) }
@@ -258,74 +259,92 @@ internal fun EscanerPanel(
             }
         }
 
-        // ── Barra inferior fija: [cliente] [Continuar] [total] — tercios iguales ──
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(56.dp)
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            // Tercio izquierdo — picker cliente (solo en modo Anotar)
+        // ── Barra inferior fija ──
+        if (sinRol) {
+            // Sin rol: solo muestra el total, sin Cobrar/Anotar
             Box(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                if (tipoMovimiento == com.kosking.app.scanner.TipoMovimiento.ANOTAR) {
-                    PanelClientePicker(
-                        clienteSeleccionado = clienteSeleccionado,
-                        busquedaCliente = busquedaCliente,
-                        onBusquedaChange = onBusquedaChange,
-                        onLimpiarCliente = onLimpiarCliente,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-            // Tercio central — botón Continuar
-            Box(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                contentAlignment = Alignment.Center
-            ) {
-                Button(
-                    onClick = {
-                        when (tipoMovimiento) {
-                            com.kosking.app.scanner.TipoMovimiento.ANOTAR -> {
-                                val alerta = clienteSeleccionado != null &&
-                                    (!clienteSeleccionado.habilitado || clienteSeleccionado.alertaEmpleado)
-                                if (alerta) mostrarAlertaCliente = true else onAnotar()
-                            }
-                            com.kosking.app.scanner.TipoMovimiento.VENTA -> onCobrar()
-                        }
-                    },
-                    enabled = !cargandoAnotacion && when (tipoMovimiento) {
-                        com.kosking.app.scanner.TipoMovimiento.ANOTAR -> tieneCliente
-                        com.kosking.app.scanner.TipoMovimiento.VENTA -> tieneItems
-                    },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                    modifier = Modifier.fillMaxWidth().height(42.dp)
-                ) {
-                    if (cargandoAnotacion) {
-                        CircularProgressIndicator(Modifier.size(14.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
-                    } else {
-                        Text("Continuar", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
-                    }
-                }
-            }
-            // Tercio derecho — total
-            Box(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .background(MaterialTheme.colorScheme.surface),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    if (total > 0) "\$${total.toInt()}" else "-",
+                    if (tieneItems) "Total  \$${total.toInt()}" else "Escaneá para sumar precios",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (tieneItems) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )
+            }
+        } else {
+            // [cliente] [Continuar] [total] — tercios iguales
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (tipoMovimiento == com.kosking.app.scanner.TipoMovimiento.ANOTAR) {
+                        PanelClientePicker(
+                            clienteSeleccionado = clienteSeleccionado,
+                            busquedaCliente = busquedaCliente,
+                            onBusquedaChange = onBusquedaChange,
+                            onLimpiarCliente = onLimpiarCliente,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Button(
+                        onClick = {
+                            when (tipoMovimiento) {
+                                com.kosking.app.scanner.TipoMovimiento.ANOTAR -> {
+                                    val alerta = clienteSeleccionado != null &&
+                                        (!clienteSeleccionado.habilitado || clienteSeleccionado.alertaEmpleado)
+                                    if (alerta) mostrarAlertaCliente = true else onAnotar()
+                                }
+                                com.kosking.app.scanner.TipoMovimiento.VENTA -> onCobrar()
+                            }
+                        },
+                        enabled = !cargandoAnotacion && when (tipoMovimiento) {
+                            com.kosking.app.scanner.TipoMovimiento.ANOTAR -> tieneCliente
+                            com.kosking.app.scanner.TipoMovimiento.VENTA -> tieneItems
+                        },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        modifier = Modifier.fillMaxWidth().height(42.dp)
+                    ) {
+                        if (cargandoAnotacion) {
+                            CircularProgressIndicator(Modifier.size(14.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                        } else {
+                            Text("Continuar", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        if (total > 0) "\$${total.toInt()}" else "-",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (tieneItems) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                    )
+                }
             }
         }
     }

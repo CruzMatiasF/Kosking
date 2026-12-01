@@ -33,6 +33,7 @@ import androidx.core.content.ContextCompat
 import com.kosking.app.dueno.DuenoViewModel
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import com.kosking.app.local.LocalViewModel
 import com.kosking.app.modelo.ItemAnotado
 import com.kosking.app.scanner.components.*
 import com.kosking.app.util.WhatsAppUtil
@@ -171,7 +172,8 @@ fun PantallaEscaner(
     vm: DuenoViewModel,
     onCerrar: () -> Unit,
     modoInicial: TipoMovimiento = TipoMovimiento.VENTA,
-    sinRol: Boolean = false
+    sinRol: Boolean = false,
+    localVm: LocalViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val escanerVm: EscanerViewModel = viewModel(factory = EscanerViewModel.factory(vm))
@@ -194,6 +196,9 @@ fun PantallaEscaner(
         if (busquedaClienteActiva.isBlank()) clientesOrdenados
         else clientesOrdenados.filter { it.nombre.contains(busquedaClienteActiva, ignoreCase = true) }
     }
+    val cargandoLocal by localVm.cargando.collectAsState()
+    val productoEscaneadoLocal by localVm.productoEscaneado.collectAsState()
+
     var permiso by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> permiso = granted }
 
@@ -305,9 +310,24 @@ fun PantallaEscaner(
             Box(modifier = Modifier.fillMaxWidth().weight(0.35f)) {
                 if (permiso) {
                     CamaraEscaner(
-                        onCodigo = { escanerVm.onCodigo(it) },
+                        onCodigo = { codigo ->
+                            if (sinRol) {
+                                if (escanerVm.yaDetecto.get()) return@CamaraEscaner
+                                escanerVm.yaDetecto.set(true)
+                                localVm.buscarPorCodigo(codigo) { local ->
+                                    if (local != null) {
+                                        escanerVm.agregarALista(ItemAnotado(local.nombre, local.precio, ""))
+                                        escanerVm.yaDetecto.set(false)
+                                    } else {
+                                        escanerVm.codigoDesconocido = codigo
+                                    }
+                                }
+                            } else {
+                                escanerVm.onCodigo(codigo)
+                            }
+                        },
                         isYaDetecto = { escanerVm.yaDetecto.get() },
-                        buscandoProducto = escanerVm.buscandoProducto,
+                        buscandoProducto = if (sinRol) cargandoLocal else escanerVm.buscandoProducto,
                         modifier = Modifier.fillMaxSize()
                     )
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -421,16 +441,22 @@ fun PantallaEscaner(
     val codigoDesconocido = escanerVm.codigoDesconocido
     if (codigoDesconocido != null) {
         if (sinRol) {
-            // Sin catálogo: permitir ingresar nombre y precio manualmente
-            var nombreManual by remember { mutableStateOf("") }
+            // Sin catálogo: permitir ingresar nombre y precio, y guardar en Room para próximas veces
+            var nombreManual by remember(productoEscaneadoLocal) {
+                mutableStateOf(productoEscaneadoLocal?.nombreSugerido ?: "")
+            }
             var precioManual by remember { mutableStateOf("") }
             val precioValido = precioManual.toDoubleOrNull()?.let { it > 0 } == true
             AlertDialog(
-                onDismissRequest = { escanerVm.codigoDesconocido = null; escanerVm.yaDetecto.set(false) },
+                onDismissRequest = {
+                    escanerVm.codigoDesconocido = null
+                    localVm.limpiarEscaneado()
+                    escanerVm.yaDetecto.set(false)
+                },
                 title = { Text("Producto no encontrado") },
                 text = {
                     Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                        Text("Ingresá el nombre y precio para sumarlo al total.",
+                        Text("Ingresá el nombre y precio. Se va a guardar para la próxima vez.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         OutlinedTextField(
@@ -453,17 +479,22 @@ fun PantallaEscaner(
                 confirmButton = {
                     Button(
                         onClick = {
-                            escanerVm.agregarALista(ItemAnotado(nombreManual.trim(), precioManual.toDouble(), ""))
+                            val precio = precioManual.toDouble()
+                            localVm.guardarProducto(nombreManual.trim(), precio, codigoDesconocido)
+                            escanerVm.agregarALista(ItemAnotado(nombreManual.trim(), precio, ""))
+                            localVm.limpiarEscaneado()
                             escanerVm.codigoDesconocido = null
                             escanerVm.yaDetecto.set(false)
                         },
                         enabled = nombreManual.isNotBlank() && precioValido
-                    ) { Text("Agregar") }
+                    ) { Text("Guardar y agregar") }
                 },
                 dismissButton = {
-                    TextButton(onClick = { escanerVm.codigoDesconocido = null; escanerVm.yaDetecto.set(false) }) {
-                        Text("Cancelar")
-                    }
+                    TextButton(onClick = {
+                        escanerVm.codigoDesconocido = null
+                        localVm.limpiarEscaneado()
+                        escanerVm.yaDetecto.set(false)
+                    }) { Text("Cancelar") }
                 }
             )
         } else {

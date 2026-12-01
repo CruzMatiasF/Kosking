@@ -17,18 +17,78 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kosking.app.local.LocalViewModel
+import com.kosking.app.datos.FiadoRepository
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaIngresarCodigo(
     onEmpleadoVerificado: () -> Unit,
     onVolver: () -> Unit,
-    vm: EmpleadoViewModel = viewModel()
+    vm: EmpleadoViewModel = viewModel(),
+    localVm: LocalViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val cargando by vm.cargando.collectAsState()
     val error by vm.error.collectAsState()
     var codigo by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    // Estado para el diálogo de sync de productos locales
+    var mostrarDialogSync by remember { mutableStateOf(false) }
+    var cantProductosLocal by remember { mutableStateOf(0) }
+    val localId by vm.localId.collectAsState()
+
+    // Después de verificar exitosamente: check productos locales
+    fun onVerificadoConSync() {
+        scope.launch {
+            val cant = localVm.obtenerTodosParaSync().size
+            if (cant > 0) {
+                cantProductosLocal = cant
+                mostrarDialogSync = true
+            } else {
+                onEmpleadoVerificado()
+            }
+        }
+    }
+
+    if (mostrarDialogSync) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Importar productos al kiosco") },
+            text = {
+                Text("Tenés $cantProductosLocal producto${if (cantProductosLocal != 1) "s" else ""} cargado${if (cantProductosLocal != 1) "s" else ""} en modo local. ¿Querés importarlos al kiosco del dueño?")
+            },
+            confirmButton = {
+                Button(onClick = {
+                    mostrarDialogSync = false
+                    scope.launch {
+                        val productos = localVm.obtenerTodosParaSync()
+                        try {
+                            productos.forEach { prod ->
+                                FiadoRepository.upsertProducto(
+                                    localId = localId,
+                                    nombre = prod.nombre,
+                                    precio = prod.precio,
+                                    detalle = prod.detalle,
+                                    codigoBarras = prod.codigoBarras
+                                )
+                            }
+                            localVm.eliminarTodosLocal()
+                        } catch (_: Exception) {}
+                        onEmpleadoVerificado()
+                    }
+                }) { Text("Importar") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    mostrarDialogSync = false
+                    onEmpleadoVerificado()
+                }) { Text("No, descartar") }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -113,7 +173,7 @@ fun PantallaIngresarCodigo(
             Spacer(Modifier.height(24.dp))
 
             Button(
-                onClick = { vm.verificarCodigo(codigo, onEmpleadoVerificado) },
+                onClick = { vm.verificarCodigo(codigo) { onVerificadoConSync() } },
                 enabled = !cargando && codigo.length == 6,
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {

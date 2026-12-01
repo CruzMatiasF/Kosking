@@ -203,7 +203,8 @@ fun KoskingNavHost(
                     nav.navigate(Rutas.EXPLORAR) { popUpTo(0) { inclusive = true } }
                 },
                 onMiLocal = { nav.navigate(Rutas.CONFIGURAR_LOCAL) },
-                onExplorarSinCuenta = { nav.navigate(Rutas.PRODUCTOS_LOCAL) },
+                onExplorarSinCuenta = { nav.navigate(Rutas.ESCANER_LOCAL) },
+                onVerProductosLocal = { nav.navigate(Rutas.PRODUCTOS_LOCAL) },
             )
         }
 

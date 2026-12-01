@@ -83,6 +83,7 @@ fun PantallaHome(
     onMiLocal: () -> Unit = {},
     onTemaChanged: (String) -> Unit = {},
     onExplorarSinCuenta: () -> Unit = {},
+    onVerProductosLocal: () -> Unit = {},
 ) {
     var vistaDueno by remember { mutableStateOf<NavDueno>(NavDueno.Panel) }
     var tabNav by rememberSaveable { mutableStateOf(TabNav.MI_LOCAL) }
@@ -309,37 +310,125 @@ fun PantallaHome(
                                 }
                             }
                         }
-                        else -> {
-                            // Sin local — CTA para registrar negocio
+                        !estaLogueado -> {
+                            // No tiene sesión — invitar a registrarse
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = Modifier.padding(32.dp)
                                 ) {
-                                    Text("🏪", style = MaterialTheme.typography.displayMedium)
+                                    Text("👋", style = MaterialTheme.typography.displayMedium)
                                     Text(
-                                        "Tu panel de negocio",
+                                        "Bienvenido a Kosking",
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        "Registrá tu negocio para empezar.",
+                                        "Creá tu cuenta para empezar a usar la app.",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                     )
                                     Spacer(Modifier.height(8.dp))
-                                    Button(onClick = onSoyDueno, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Registrar mi negocio")
+                                    Button(onClick = onRegistrarse, modifier = Modifier.fillMaxWidth()) {
+                                        Text("Crear cuenta")
                                     }
-                                    if (!estaLogueado) {
-                                        TextButton(onClick = onIniciarSesion) {
-                                            Text("Ya tengo cuenta — Iniciar sesión")
+                                    TextButton(onClick = onIniciarSesion) {
+                                        Text("Ya tengo cuenta — Iniciar sesión")
+                                    }
+                                }
+                            }
+                        }
+                        else -> {
+                            // Logueado pero sin rol — acceso limitado
+                            androidx.compose.foundation.lazy.LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 32.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                item {
+                                    Text(
+                                        if (nombreUsuario.isNotBlank()) "Hola, $nombreUsuario" else "Hola",
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        "Podés usar el escáner y los productos para guiarte con los precios.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                item {
+                                    // Accesos rápidos
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Card(
+                                            onClick = onExplorarSinCuenta,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(Icons.Default.QrCodeScanner, null,
+                                                    tint = MaterialTheme.colorScheme.primary)
+                                                Text("Escáner",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.SemiBold)
+                                                Text("Sumá precios escaneando",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
                                         }
-                                        TextButton(onClick = onExplorarSinCuenta) {
-                                            Text("Explorar sin cuenta")
+                                        Card(
+                                            onClick = onVerProductosLocal,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(Icons.Default.Inventory2, null,
+                                                    tint = MaterialTheme.colorScheme.secondary)
+                                                Text("Productos",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.SemiBold)
+                                                Text("Cargá y consultá precios",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
                                         }
+                                    }
+                                }
+                                item {
+                                    HorizontalDivider()
+                                    Spacer(Modifier.height(4.dp))
+                                    Text("¿Tenés un negocio?",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                item {
+                                    OutlinedButton(
+                                        onClick = onSoyDueno,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Default.Store, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Crear mi local")
+                                    }
+                                }
+                                item {
+                                    OutlinedButton(
+                                        onClick = onSoyEmpleado,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Default.Groups, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Unirme a un kiosco")
                                     }
                                 }
                             }

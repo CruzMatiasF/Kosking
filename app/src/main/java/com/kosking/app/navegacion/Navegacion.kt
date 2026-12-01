@@ -121,7 +121,15 @@ fun KoskingNavHost(
 
         composable(Rutas.ONBOARDING) {
             PantallaOnboarding(
-                onTerminar = {
+                onEmpezar = {
+                    PreferenciasRepository.marcarOnboardingVisto(context)
+                    // Pone EXPLORAR en el stack y abre REGISTRO encima
+                    nav.navigate(Rutas.EXPLORAR) {
+                        popUpTo(Rutas.ONBOARDING) { inclusive = true }
+                    }
+                    nav.navigate(Rutas.REGISTRO)
+                },
+                onSaltar = {
                     PreferenciasRepository.marcarOnboardingVisto(context)
                     nav.navigate(Rutas.EXPLORAR) {
                         popUpTo(Rutas.ONBOARDING) { inclusive = true }

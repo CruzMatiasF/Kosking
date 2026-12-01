@@ -46,7 +46,8 @@ private val slides = listOf(
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PantallaOnboarding(
-    onTerminar: () -> Unit
+    onEmpezar: () -> Unit,
+    onSaltar: () -> Unit
 ) {
     val pagerState = rememberPagerState(pageCount = { slides.size })
     val scope = rememberCoroutineScope()
@@ -63,7 +64,7 @@ fun PantallaOnboarding(
         // Saltar — arriba a la derecha
         if (!esUltimaSlide) {
             TextButton(
-                onClick = onTerminar,
+                onClick = onSaltar,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 48.dp, end = 16.dp)
             ) {
                 Text("Saltar", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -102,7 +103,7 @@ fun PantallaOnboarding(
             Button(
                 onClick = {
                     if (esUltimaSlide) {
-                        onTerminar()
+                        onEmpezar()
                     } else {
                         scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
                     }

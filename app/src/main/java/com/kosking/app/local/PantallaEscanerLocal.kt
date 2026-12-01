@@ -5,6 +5,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -191,12 +193,12 @@ fun PantallaEscanerLocal(
                             }
                         }
                     } else {
-                        androidx.compose.foundation.lazy.LazyColumn(
+                        LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
-                            androidx.compose.foundation.lazy.items(productos, key = { it.id }) { prod ->
+                            items(productos, key = { it.id }) { prod ->
                                 ListItem(
                                     headlineContent = { Text(prod.nombre, style = MaterialTheme.typography.bodyMedium) },
                                     trailingContent = {

@@ -11,7 +11,6 @@ composeBom = "2025.05.01"
 firebaseBom = "33.7.0"
 firebaseCrashlyticsPlugin = "3.0.3"
 room = "2.7.1"
-ksp = "2.2.10-1.0.29"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -60,5 +59,4 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 google-services = { id = "com.google.gms.google-services", version = "4.4.2" }
 firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebaseCrashlyticsPlugin" }
-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 

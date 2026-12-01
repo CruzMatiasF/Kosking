@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.kosking.app.datos.PreferenciasRepository
 import com.kosking.app.scanner.PantallaEscaner
 import com.kosking.app.scanner.TipoMovimiento
+import com.kosking.app.local.PantallaProductosLocal
+import com.kosking.app.local.PantallaEscanerLocal
 
 private sealed class DestinoPostLogin {
     object CrearLocal : DestinoPostLogin()
@@ -201,6 +203,7 @@ fun KoskingNavHost(
                     nav.navigate(Rutas.EXPLORAR) { popUpTo(0) { inclusive = true } }
                 },
                 onMiLocal = { nav.navigate(Rutas.CONFIGURAR_LOCAL) },
+                onExplorarSinCuenta = { nav.navigate(Rutas.PRODUCTOS_LOCAL) },
             )
         }
 
@@ -472,6 +475,14 @@ fun KoskingNavHost(
                 vm = duenoVm,
                 esEmpleado = esEmpleadoVal
             )
+        }
+
+        composable(Rutas.PRODUCTOS_LOCAL) {
+            PantallaProductosLocal(onVolver = { nav.popBackStack() })
+        }
+
+        composable(Rutas.ESCANER_LOCAL) {
+            PantallaEscanerLocal(onVolver = { nav.popBackStack() })
         }
 
         composable(Rutas.CONFIGURAR_LOCAL) {

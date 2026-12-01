@@ -82,6 +82,7 @@ fun PantallaHome(
     onCerrarSesionCuenta: () -> Unit,
     onMiLocal: () -> Unit = {},
     onTemaChanged: (String) -> Unit = {},
+    onExplorarSinCuenta: () -> Unit = {},
 ) {
     var vistaDueno by remember { mutableStateOf<NavDueno>(NavDueno.Panel) }
     var tabNav by rememberSaveable { mutableStateOf(TabNav.MI_LOCAL) }
@@ -335,6 +336,9 @@ fun PantallaHome(
                                     if (!estaLogueado) {
                                         TextButton(onClick = onIniciarSesion) {
                                             Text("Ya tengo cuenta — Iniciar sesión")
+                                        }
+                                        TextButton(onClick = onExplorarSinCuenta) {
+                                            Text("Explorar sin cuenta")
                                         }
                                     }
                                 }

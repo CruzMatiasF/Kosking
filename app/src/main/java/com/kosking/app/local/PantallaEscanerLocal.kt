@@ -5,9 +5,10 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -18,12 +19,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kosking.app.scanner.components.CamaraEscaner
 import com.kosking.app.scanner.components.MarcaEscaner
 import java.util.concurrent.atomic.AtomicBoolean
+
+data class ItemCarritoLocal(
+    val nombre: String,
+    val precio: Double,
+    var cantidad: Int = 1
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,7 +40,6 @@ fun PantallaEscanerLocal(
     vm: LocalViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val productos by vm.productos.collectAsState()
     val cargando by vm.cargando.collectAsState()
     val productoEscaneado by vm.productoEscaneado.collectAsState()
 
@@ -40,9 +47,15 @@ fun PantallaEscanerLocal(
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> permiso = granted }
     val yaDetecto = remember { AtomicBoolean(false) }
     var escaneoExitoso by remember { mutableStateOf(false) }
+
+    // Carrito
+    var carrito by remember { mutableStateOf<List<ItemCarritoLocal>>(emptyList()) }
+    val total = carrito.sumOf { it.precio * it.cantidad }
+
+    // Dialogs
     var mostrarDialogAgregar by remember { mutableStateOf(false) }
-    var productoEncontrado by remember { mutableStateOf<ProductoLocal?>(null) }
-    var mostrarDetalleProducto by remember { mutableStateOf<ProductoLocal?>(null) }
+    var mostrarDialogManual by remember { mutableStateOf(false) }
+    var codigoEscaneado by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         permiso = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -52,87 +65,142 @@ fun PantallaEscanerLocal(
 
     BackHandler { onVolver() }
 
-    // Cuando escanea un código → buscar en local/OpenFoodFacts
+    fun agregarAlCarrito(nombre: String, precio: Double) {
+        carrito = carrito.toMutableList().also { list ->
+            val idx = list.indexOfFirst { it.nombre.equals(nombre, ignoreCase = true) && it.precio == precio }
+            if (idx >= 0) list[idx] = list[idx].copy(cantidad = list[idx].cantidad + 1)
+            else list.add(ItemCarritoLocal(nombre, precio))
+        }
+        escaneoExitoso = true
+    }
+
     fun onCodigo(codigo: String) {
         if (cargando) return
+        codigoEscaneado = codigo
         vm.buscarPorCodigo(codigo) { local ->
             yaDetecto.set(true)
             if (local != null) {
-                escaneoExitoso = true
-                mostrarDetalleProducto = local
+                agregarAlCarrito(local.nombre, local.precio)
+                yaDetecto.set(false)
             } else {
                 mostrarDialogAgregar = true
             }
         }
     }
 
-    // Diálogo: producto encontrado en catálogo local
-    mostrarDetalleProducto?.let { prod ->
-        AlertDialog(
-            onDismissRequest = { mostrarDetalleProducto = null; yaDetecto.set(false) },
-            title = { Text(prod.nombre) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        "$${"%.0f".format(prod.precio)}",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    if (prod.detalle.isNotBlank())
-                        Text(prod.detalle, style = MaterialTheme.typography.bodySmall)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { mostrarDetalleProducto = null; yaDetecto.set(false) }) {
-                    Text("Listo")
-                }
-            }
-        )
-    }
-
-    // Diálogo: producto no encontrado en local → ofrecer agregar (con nombre de OpenFoodFacts si lo hay)
+    // Diálogo: producto no encontrado → agregar al catálogo + al carrito
     if (mostrarDialogAgregar) {
         val escaneado = productoEscaneado
         if (escaneado != null) {
-            DialogProductoLocal(
-                codigoBarrasInicial = escaneado.codigoBarras,
-                nombreInicial = escaneado.nombreSugerido ?: "",
-                onGuardar = { nombre, precio, detalle ->
-                    vm.guardarProducto(nombre, precio, escaneado.codigoBarras, detalle)
-                    vm.limpiarEscaneado()
-                    mostrarDialogAgregar = false
-                    yaDetecto.set(false)
+            var nombreD by remember { mutableStateOf(escaneado.nombreSugerido ?: "") }
+            var precioD by remember { mutableStateOf("") }
+            val precioValido = precioD.toDoubleOrNull()?.let { it > 0 } == true
+
+            AlertDialog(
+                onDismissRequest = { mostrarDialogAgregar = false; vm.limpiarEscaneado(); yaDetecto.set(false) },
+                title = { Text("Producto no encontrado") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (escaneado.codigoBarras.isNotBlank())
+                            Text("Código: ${escaneado.codigoBarras}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedTextField(
+                            value = nombreD,
+                            onValueChange = { nombreD = it },
+                            label = { Text("Nombre") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = precioD,
+                            onValueChange = { precioD = it.filter { c -> c.isDigit() || c == '.' } },
+                            label = { Text("Precio $") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 },
-                onDismiss = {
-                    vm.limpiarEscaneado()
-                    mostrarDialogAgregar = false
-                    yaDetecto.set(false)
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            val precio = precioD.toDouble()
+                            vm.guardarProducto(nombreD, precio, escaneado.codigoBarras)
+                            agregarAlCarrito(nombreD, precio)
+                            vm.limpiarEscaneado()
+                            mostrarDialogAgregar = false
+                            yaDetecto.set(false)
+                        },
+                        enabled = nombreD.isNotBlank() && precioValido
+                    ) { Text("Guardar y agregar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        mostrarDialogAgregar = false
+                        vm.limpiarEscaneado()
+                        yaDetecto.set(false)
+                    }) { Text("Cancelar") }
                 }
             )
-        } else if (!cargando) {
-            // Todavía cargando OpenFoodFacts — esperar
+        } else if (cargando) {
             AlertDialog(
                 onDismissRequest = {},
-                title = { Text("Buscando producto…") },
-                text = { CircularProgressIndicator() },
+                title = { Text("Buscando…") },
+                text = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
                 confirmButton = {}
             )
         }
     }
 
-    // Cuando llega el resultado de OpenFoodFacts y el diálogo ya está abierto pero sin datos → se cierra el loading
-    LaunchedEffect(productoEscaneado) {
-        if (productoEscaneado != null && mostrarDialogAgregar) {
-            // Ya tiene datos — el diálogo se recompondrá con el nombre sugerido
-        }
+    // Diálogo: agregar producto manual
+    if (mostrarDialogManual) {
+        var nombreM by remember { mutableStateOf("") }
+        var precioM by remember { mutableStateOf("") }
+        val precioValido = precioM.toDoubleOrNull()?.let { it > 0 } == true
+
+        AlertDialog(
+            onDismissRequest = { mostrarDialogManual = false },
+            title = { Text("Agregar manual") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = nombreM,
+                        onValueChange = { nombreM = it },
+                        label = { Text("Nombre del producto") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = precioM,
+                        onValueChange = { precioM = it.filter { c -> c.isDigit() || c == '.' } },
+                        label = { Text("Precio $") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        agregarAlCarrito(nombreM.trim(), precioM.toDouble())
+                        mostrarDialogManual = false
+                    },
+                    enabled = nombreM.isNotBlank() && precioValido
+                ) { Text("Agregar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDialogManual = false }) { Text("Cancelar") }
+            }
+        )
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         Column(modifier = Modifier.fillMaxSize()) {
 
             // Área cámara
-            Box(modifier = Modifier.fillMaxWidth().weight(0.5f)) {
+            Box(modifier = Modifier.fillMaxWidth().weight(0.38f)) {
                 if (permiso) {
                     CamaraEscaner(
                         onCodigo = { onCodigo(it) },
@@ -141,7 +209,7 @@ fun PantallaEscanerLocal(
                         modifier = Modifier.fillMaxSize()
                     )
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        MarcaEscaner(escaneoExitoso = escaneoExitoso, modifier = Modifier.size(220.dp))
+                        MarcaEscaner(escaneoExitoso = escaneoExitoso, modifier = Modifier.size(200.dp))
                     }
                 } else {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -165,52 +233,110 @@ fun PantallaEscanerLocal(
                 }
             }
 
-            // Panel inferior con lista de productos
-            Surface(modifier = Modifier.fillMaxWidth().weight(0.5f), color = MaterialTheme.colorScheme.surface) {
-                Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-                    Spacer(Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Tus productos",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f))
-                        Text("${productos.size} cargado${if (productos.size != 1) "s" else ""}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Panel inferior — carrito
+            Surface(modifier = Modifier.fillMaxWidth().weight(0.62f), color = MaterialTheme.colorScheme.surface) {
+                Column(modifier = Modifier.fillMaxSize()) {
+
+                    // Header: total + botones
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Total", style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("$${"%.0f".format(total)}",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary)
+                        }
+                        // Botón manual
+                        OutlinedButton(
+                            onClick = { mostrarDialogManual = true },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Icon(Icons.Default.Edit, null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Manual", style = MaterialTheme.typography.labelMedium)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        // Limpiar carrito
+                        if (carrito.isNotEmpty()) {
+                            IconButton(onClick = { carrito = emptyList(); escaneoExitoso = false }) {
+                                Icon(Icons.Default.DeleteSweep, "Limpiar",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     }
-                    Spacer(Modifier.height(4.dp))
-                    if (productos.isEmpty()) {
+
+                    HorizontalDivider()
+
+                    if (carrito.isEmpty()) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Default.Inventory2, null, Modifier.size(36.dp),
+                                Icon(Icons.Default.QrCodeScanner, null, Modifier.size(36.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-                                Text("Escaneá para agregar productos",
+                                Text("Escaneá o agregá un producto",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                             }
                         }
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(0.dp)
+                            contentPadding = PaddingValues(bottom = 16.dp)
                         ) {
-                            items(productos, key = { it.id }) { prod ->
+                            items(carrito, key = { "${it.nombre}_${it.precio}" }) { item ->
                                 ListItem(
-                                    headlineContent = { Text(prod.nombre, style = MaterialTheme.typography.bodyMedium) },
-                                    trailingContent = {
-                                        Text("$${"%.0f".format(prod.precio)}",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary)
+                                    headlineContent = { Text(item.nombre, style = MaterialTheme.typography.bodyMedium) },
+                                    supportingContent = {
+                                        Text("$${"%.0f".format(item.precio)} c/u",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     },
-                                    leadingContent = {
-                                        if (prod.codigoBarras.isNotBlank())
-                                            Icon(Icons.Default.QrCode, null, Modifier.size(16.dp),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                                    trailingContent = {
+                                        Row(verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            IconButton(
+                                                onClick = {
+                                                    carrito = carrito.mapNotNull {
+                                                        if (it === item) {
+                                                            if (it.cantidad > 1) it.copy(cantidad = it.cantidad - 1) else null
+                                                        } else it
+                                                    }
+                                                },
+                                                modifier = Modifier.size(32.dp)
+                                            ) {
+                                                Icon(Icons.Default.Remove, null,
+                                                    Modifier.size(16.dp),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            Text("${item.cantidad}",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.widthIn(min = 20.dp),
+                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                            IconButton(
+                                                onClick = {
+                                                    carrito = carrito.map {
+                                                        if (it === item) it.copy(cantidad = it.cantidad + 1) else it
+                                                    }
+                                                },
+                                                modifier = Modifier.size(32.dp)
+                                            ) {
+                                                Icon(Icons.Default.Add, null,
+                                                    Modifier.size(16.dp),
+                                                    tint = MaterialTheme.colorScheme.primary)
+                                            }
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("$${"%.0f".format(item.precio * item.cantidad)}",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.primary)
+                                        }
                                     }
                                 )
                                 HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
@@ -218,12 +344,6 @@ fun PantallaEscanerLocal(
                         }
                     }
                 }
-            }
-        }
-
-        if (cargando) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color.White)
             }
         }
     }

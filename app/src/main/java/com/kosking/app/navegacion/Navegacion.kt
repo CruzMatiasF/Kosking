@@ -3,6 +3,7 @@ package com.kosking.app.navegacion
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -266,10 +267,65 @@ fun KoskingNavHost(
         }
 
         composable(Rutas.CREAR_LOCAL) {
+            val localVmCrear: com.kosking.app.local.LocalViewModel = viewModel()
+            val scope = rememberCoroutineScope()
+            var mostrarSyncDueno by remember { mutableStateOf(false) }
+            var cantSyncDueno by remember { mutableStateOf(0) }
+
+            if (mostrarSyncDueno) {
+                val localIdDueno by duenoVm.localId.collectAsState()
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = {},
+                    title = { androidx.compose.material3.Text("Importar productos al kiosco") },
+                    text = {
+                        androidx.compose.material3.Text(
+                            "Tenés $cantSyncDueno producto${if (cantSyncDueno != 1) "s" else ""} cargado${if (cantSyncDueno != 1) "s" else ""} en modo local. ¿Los importás a tu nuevo local?"
+                        )
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.Button(onClick = {
+                            mostrarSyncDueno = false
+                            scope.launch {
+                                val productos = localVmCrear.obtenerTodosParaSync()
+                                try {
+                                    productos.forEach { prod ->
+                                        com.kosking.app.datos.FiadoRepository.upsertProducto(
+                                            localId = localIdDueno,
+                                            nombre = prod.nombre,
+                                            precio = prod.precio,
+                                            detalle = prod.detalle,
+                                            codigoBarras = prod.codigoBarras
+                                        )
+                                    }
+                                    localVmCrear.eliminarTodosLocal()
+                                } catch (_: Exception) {}
+                                nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
+                                mostrarPanelDueno = true
+                            }
+                        }) { androidx.compose.material3.Text("Importar") }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = {
+                            mostrarSyncDueno = false
+                            nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
+                            mostrarPanelDueno = true
+                        }) { androidx.compose.material3.Text("No, descartar") }
+                    }
+                )
+            }
+
             PantallaCrearLocal(
                 onLocalCreado = {
-                    nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
-                    mostrarPanelDueno = true
+                    scope.launch {
+                        val cant = localVmCrear.obtenerTodosParaSync().size
+                        if (cant > 0) {
+                            cantSyncDueno = cant
+                            mostrarSyncDueno = true
+                        } else {
+                            nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
+                            mostrarPanelDueno = true
+                        }
+                    }
                 },
                 onVolver = { nav.popBackStack(Rutas.EXPLORAR, inclusive = false) },
                 vm = duenoVm

@@ -10,7 +10,7 @@ interface IEmpleadoRepository {
     suspend fun eliminarEmpleado(empleadoId: String)
     suspend fun actualizarCampoEmpleado(empleadoId: String, campo: String, valor: Any)
     suspend fun verificarCodigoEmpleado(codigo: String): Pair<String, String>?
-    suspend fun vincularEmpleado(uid: String, localId: String, codigoDocId: String, nombre: String)
+    suspend fun vincularEmpleado(uid: String, localId: String, codigoDocId: String, nombre: String, nombreLocal: String)
     suspend fun guardarCodigoEmpleado(localId: String, nombreLocal: String, codigo: String)
     suspend fun actualizarNombreEmpleadoPorUid(uid: String, localId: String, nombre: String)
     suspend fun eliminarEmpleadoPorUid(uid: String, localId: String)

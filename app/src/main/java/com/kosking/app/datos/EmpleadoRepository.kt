@@ -1,6 +1,7 @@
 ﻿package com.kosking.app.datos
 
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import com.kosking.app.modelo.Empleado
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -52,9 +53,10 @@ object EmpleadoRepository : IEmpleadoRepository {
         return Pair(localId, doc.id)
     }
 
-    override suspend fun vincularEmpleado(uid: String, localId: String, codigoDocId: String, nombre: String) {
+    override suspend fun vincularEmpleado(uid: String, localId: String, codigoDocId: String, nombre: String, nombreLocal: String) {
         val empleadoRef = db.collection("empleados").document()
         val codigoRef = db.collection("codigosEmpleado").document(codigoDocId)
+        val usuarioRef = db.collection("usuarios").document(uid)
         val empleado = Empleado(
             id = empleadoRef.id,
             localId = localId,
@@ -62,10 +64,11 @@ object EmpleadoRepository : IEmpleadoRepository {
             nombre = nombre,
             codigoId = codigoDocId,
         )
-        db.runBatch { batch ->
-            batch.set(empleadoRef, empleado)
-            batch.update(codigoRef, mapOf("usado" to true, "usadoPorUid" to uid))
-        }.await()
+        val batch = db.batch()
+        batch.set(empleadoRef, empleado)
+        batch.update(codigoRef, mapOf("usado" to true, "usadoPorUid" to uid))
+        batch.set(usuarioRef, mapOf("empleadoLocalId" to localId, "empleadoNombreLocal" to nombreLocal), SetOptions.merge())
+        batch.commit().await()
     }
 
     override suspend fun guardarCodigoEmpleado(localId: String, nombreLocal: String, codigo: String) {

@@ -132,8 +132,8 @@ class EmpleadoViewModel(
                     localId = localId,
                     codigoDocId = codigoDocId,
                     nombre = nombreEmpleado,
+                    nombreLocal = local?.nombre ?: "",
                 )
-                usuarioRepo.guardarEmpleoEnUsuario(uid, localId, local?.nombre ?: "")
 
                 _localId.value = localId
                 _nombreLocal.value = local?.nombre ?: ""

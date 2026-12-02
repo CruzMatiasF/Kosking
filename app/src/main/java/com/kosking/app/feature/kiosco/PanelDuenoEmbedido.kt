@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.MovimientosViewModel
+import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.feature.kiosco.tabs.TabPanelDueno
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.ui.components.BannerOffline
@@ -27,6 +29,8 @@ private val fmtHoraWA = SimpleDateFormat("HH:mm", Locale.getDefault())
 @Composable
 fun PanelDuenoEmbedido(
     vm: DuenoViewModel,
+    movimientosVm: MovimientosViewModel,
+    productosVm: ProductosViewModel,
     onVerClientes: () -> Unit = {},
     onAbrirAgregarCliente: () -> Unit = {},
     onAbrirDetalleCliente: (String) -> Unit = {},
@@ -42,10 +46,10 @@ fun PanelDuenoEmbedido(
     bottomBar: @Composable () -> Unit = {}
 ) {
     val clientes by vm.clientes.collectAsState()
-    val movimientosLocal by vm.movimientosLocal.collectAsState()
-    val ventasHoy by vm.ventasHoy.collectAsState()
-    val ventasLocal by vm.ventasLocal.collectAsState()
-    val productos by vm.productos.collectAsState()
+    val movimientosLocal by movimientosVm.movimientosLocal.collectAsState()
+    val ventasHoy by movimientosVm.ventasHoy.collectAsState()
+    val ventasLocal by movimientosVm.ventasLocal.collectAsState()
+    val productos by productosVm.productos.collectAsState()
     val empleados by vm.empleados.collectAsState()
     val totalDeuda by vm.totalDeuda.collectAsState()
     val sobreLimite by vm.sobreLimite.collectAsState()
@@ -169,13 +173,14 @@ fun PanelDuenoEmbedido(
             clientes = clientes,
             cargando = cargando,
             onConfirmarVenta = { items, onExito, onError ->
-                vm.registrarVenta(items = items, onError = onError, onExito = onExito)
+                movimientosVm.registrarVenta(items = items, productos = productosVm.productos.value, onError = onError, onExito = onExito)
             },
             onConfirmarAnotacion = { clienteId, items, onExito, onError ->
-                vm.agregarMovimientos(
+                movimientosVm.agregarMovimientos(
                     clienteId = clienteId,
                     items = items.map { Triple(it.nombre, it.precio * it.cantidad, it.cantidad) },
                     tipo = "cargo",
+                    productos = productosVm.productos.value,
                     onExito = onExito,
                     onError = onError
                 )

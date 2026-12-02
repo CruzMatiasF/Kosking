@@ -1,6 +1,5 @@
 ﻿package com.kosking.app.dueno
 
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
@@ -9,34 +8,23 @@ import com.kosking.app.datos.ClienteRepository
 import com.kosking.app.datos.EmpleadoRepository
 import com.kosking.app.datos.LocalRepository
 import com.kosking.app.datos.MovimientoRepository
-import com.kosking.app.datos.ProductoRepository
 import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.modelo.Empleado
-import com.kosking.app.modelo.ItemAnotado
-import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Local
 import com.kosking.app.modelo.Movimiento
-import com.kosking.app.modelo.Producto
-import com.kosking.app.modelo.Venta
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import java.util.Calendar
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DuenoViewModel : ViewModel() {
@@ -49,7 +37,6 @@ class DuenoViewModel : ViewModel() {
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando
 
-    // true mientras no llegaron aún los primeros datos de Firestore
     private val _cargandoInicial = MutableStateFlow(true)
     val cargandoInicial: StateFlow<Boolean> = _cargandoInicial
 
@@ -67,29 +54,16 @@ class DuenoViewModel : ViewModel() {
 
     private val _nombreDueno = MutableStateFlow("")
 
-    private val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-        val uid = firebaseAuth.currentUser?.uid
-        if (uid == null) {
-            cerrarSesion()
-        } else if (_localId.value.isBlank()) {
-            viewModelScope.launch {
-                val usuario = try { UsuarioRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
-                if (usuario?.localId?.isNotBlank() == true) {
-                    cargarDatos(usuario)
-                } else {
-                    _cargandoInicial.value = false
-                }
+    fun cargarDatosSiNecesario(uid: String) {
+        if (_localId.value.isNotBlank()) return
+        viewModelScope.launch {
+            val usuario = try { UsuarioRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
+            if (usuario?.localId?.isNotBlank() == true) {
+                cargarDatos(usuario)
+            } else {
+                _cargandoInicial.value = false
             }
         }
-    }
-
-    init {
-        auth.addAuthStateListener(authListener)
-    }
-
-    override fun onCleared() {
-        auth.removeAuthStateListener(authListener)
-        super.onCleared()
     }
 
     private suspend fun cargarDatos(usuario: com.kosking.app.modelo.Usuario) {
@@ -98,9 +72,6 @@ class DuenoViewModel : ViewModel() {
             _localId.value = usuario.localId
             val local = LocalRepository.obtenerLocal(usuario.localId)
             _nombreLocal.value = local?.nombre ?: ""
-            // Espera la primera respuesta de Firestore para clientes y movimientos.
-            // .first() en el flow directo del Repository siempre dispara (no tiene el problema de deduplicación del StateFlow).
-            // Timeout de 8s por si no hay internet — el panel se muestra igual aunque esté vacío.
             withTimeoutOrNull(8_000) {
                 val a = async { ClienteRepository.clientesFlow(usuario.localId).first() }
                 val b = async { MovimientoRepository.movimientosLocalFlow(usuario.localId).first() }
@@ -176,7 +147,6 @@ class DuenoViewModel : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     companion object {
-        private var syncProductosHecho = false
         const val LIMITE_CLIENTES_GRATIS = 150
     }
 
@@ -228,29 +198,6 @@ class DuenoViewModel : ViewModel() {
         }
     }
 
-    // ── Movimiento seleccionado (para detalle) ────────────────────────────────
-
-    private val _movimientoSeleccionado = MutableStateFlow<Movimiento?>(null)
-    val movimientoSeleccionado: StateFlow<Movimiento?> = _movimientoSeleccionado.asStateFlow()
-
-    fun seleccionarMovimiento(id: String) {
-        val enCache = movimientosLocal.value.find { it.id == id }
-            ?: movimientosDetalle.value.find { it.id == id }
-        _movimientoSeleccionado.value = enCache
-        if (enCache == null) {
-            viewModelScope.launch {
-                try {
-                    val mov = MovimientoRepository.obtenerMovimiento(id)
-                    _movimientoSeleccionado.value = mov
-                    if (mov == null) _error.value = "No se encontró el movimiento"
-                } catch (e: Exception) {
-                    CrashLogger.log(e, "seleccionarMovimiento")
-                    _error.value = "No se pudo cargar el movimiento"
-                }
-            }
-        }
-    }
-
     fun eliminarCliente(cliente: Cliente, onExito: () -> Unit) {
         viewModelScope.launch {
             _cargando.value = true
@@ -272,36 +219,6 @@ class DuenoViewModel : ViewModel() {
         }
     }
 
-    // ── Movimientos del detalle de cliente ───────────────────────────────────
-
-    private val _detalleClienteId = MutableStateFlow("")
-    private val _detalleLoaded = MutableStateFlow(false)
-    val detalleLoaded: StateFlow<Boolean> = _detalleLoaded.asStateFlow()
-
-    val movimientosDetalle: StateFlow<List<Movimiento>> = _detalleClienteId
-        .flatMapLatest { id ->
-            if (id.isNotBlank()) MovimientoRepository.movimientosClienteFlow(id)
-            else flowOf(emptyList())
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    fun seleccionarCliente(clienteId: String) {
-        _detalleLoaded.value = false
-        if (_detalleClienteId.value == clienteId) _detalleClienteId.value = ""
-        _detalleClienteId.value = clienteId
-        viewModelScope.launch {
-            try {
-                withTimeoutOrNull(8_000) {
-                    MovimientoRepository.movimientosClienteFlow(clienteId).first()
-                }
-                if (_detalleClienteId.value != clienteId) return@launch
-                _detalleLoaded.value = true
-            } catch (_: Exception) {
-                if (_detalleClienteId.value == clienteId) _detalleLoaded.value = true
-            }
-        }
-    }
-
     fun inicializarDesdeEmpleado(localId: String, nombreEmpleado: String = "") {
         if (_localId.value.isBlank()) {
             _localId.value = localId
@@ -311,103 +228,6 @@ class DuenoViewModel : ViewModel() {
         }
     }
 
-    fun registrarVenta(
-        items: List<ItemAnotado>,
-        onExito: () -> Unit,
-        onError: () -> Unit = {}
-    ) {
-        viewModelScope.launch {
-            _cargando.value = true
-            try {
-                val uid = auth.currentUser?.uid ?: run { onError(); return@launch }
-                val total = items.sumOf { it.precio * it.cantidad }
-                val venta = Venta(
-                    localId = _localId.value,
-                    items = items.map { "${it.nombre} x${it.cantidad}" },
-                    total = total,
-                    registradoPorUid = uid,
-                    registradoPorNombre = _nombreDueno.value
-                )
-                MovimientoRepository.registrarVenta(venta)
-                ProductoRepository.upsertProductosBatch(
-                    _localId.value,
-                    items.map { Triple(it.nombre, it.precio * it.cantidad, it.cantidad) },
-                    productos.value
-                )
-                onExito()
-            } catch (e: Exception) {
-                CrashLogger.log(e, "registrarVenta")
-                _error.value = "No se pudo registrar la venta"
-                onError()
-            } finally {
-                _cargando.value = false
-            }
-        }
-    }
-
-    fun agregarMovimientos(
-        clienteId: String,
-        items: List<Triple<String, Double, Int>>, // producto, monto, cantidad
-        tipo: String,
-        onExito: () -> Unit,
-        onError: () -> Unit = {}
-    ) {
-        viewModelScope.launch {
-            _cargando.value = true
-            _error.value = null
-            try {
-                val uid = auth.currentUser?.uid ?: run { onError(); return@launch }
-                val grupoId = java.util.UUID.randomUUID().toString()
-                val movs = items.map { (producto, monto, cantidad) ->
-                    Movimiento(
-                        localId = _localId.value,
-                        clienteId = clienteId,
-                        tipo = tipo,
-                        producto = producto,
-                        monto = monto,
-                        cantidad = cantidad,
-                        anotadoPorUid = uid,
-                        anotadoPorNombre = _nombreDueno.value,
-                        grupoId = grupoId
-                    )
-                }
-                MovimientoRepository.agregarMovimientos(movs)
-                ProductoRepository.upsertProductosBatch(_localId.value, items, productos.value)
-                onExito()
-            } catch (e: Exception) {
-                CrashLogger.log(e, "agregarMovimientos dueno")
-                _error.value = "No se pudo guardar"
-                onError()
-            } finally {
-                _cargando.value = false
-            }
-        }
-    }
-
-    val movimientosLocal: StateFlow<List<Movimiento>> = _localId
-        .flatMapLatest { id ->
-            if (id.isNotBlank()) MovimientoRepository.movimientosLocalFlow(id) else flowOf(emptyList())
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val ventasLocal: StateFlow<List<Venta>> = _localId
-        .flatMapLatest { id ->
-            if (id.isNotBlank()) MovimientoRepository.ventasLocalFlow(id) else flowOf(emptyList())
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val ventasHoy: StateFlow<Double> = ventasLocal
-        .map { ventas ->
-            val inicioDia = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
-            ventas.filter { it.fecha.toDate().time >= inicioDia }.sumOf { it.total }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
-
-    // ── Estadísticas derivadas (calculadas en background, no en el hilo de UI) ─
-
     val totalDeuda: StateFlow<Double> = clientes
         .map { lista -> lista.sumOf { it.deudaTotal } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
@@ -415,190 +235,6 @@ class DuenoViewModel : ViewModel() {
     val sobreLimite: StateFlow<List<Cliente>> = clientes
         .map { lista -> lista.filter { it.limiteCredito > 0 && it.deudaTotal > it.limiteCredito } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    fun recalcularDeuda(clienteId: String, onExito: () -> Unit = {}) {
-        viewModelScope.launch {
-            _cargando.value = true
-            _error.value = null
-            try {
-                MovimientoRepository.recalcularDeuda(clienteId)
-                onExito()
-            } catch (e: Exception) {
-                CrashLogger.log(e, "recalcularDeuda")
-                _error.value = "No se pudo recalcular la deuda"
-            } finally {
-                _cargando.value = false
-            }
-        }
-    }
-
-    fun anularMovimiento(movimientoId: String, clienteId: String, monto: Double, tipo: String, motivo: String, onExito: () -> Unit = {}) {
-        viewModelScope.launch {
-            _cargando.value = true
-            _error.value = null
-            try {
-                MovimientoRepository.anularMovimiento(movimientoId, clienteId, monto, tipo, motivo)
-                if (_movimientoSeleccionado.value?.id == movimientoId) {
-                    _movimientoSeleccionado.value = _movimientoSeleccionado.value?.copy(anulado = true, motivoAnulacion = motivo)
-                }
-                onExito()
-            } catch (e: Exception) {
-                CrashLogger.log(e, "anularMovimiento")
-                _error.value = "No se pudo anular el movimiento"
-            } finally {
-                _cargando.value = false
-            }
-        }
-    }
-
-    fun corregirMontoMovimiento(movimientoId: String, clienteId: String, montoViejo: Double, montoNuevo: Double, tipo: String, onExito: () -> Unit = {}) {
-        viewModelScope.launch {
-            _cargando.value = true
-            _error.value = null
-            try {
-                MovimientoRepository.corregirMontoMovimiento(movimientoId, clienteId, montoViejo, montoNuevo, tipo)
-                if (_movimientoSeleccionado.value?.id == movimientoId) {
-                    _movimientoSeleccionado.value = _movimientoSeleccionado.value?.copy(monto = montoNuevo)
-                }
-                onExito()
-            } catch (e: Exception) {
-                CrashLogger.log(e, "corregirMontoMovimiento")
-                _error.value = "No se pudo corregir el monto"
-            } finally {
-                _cargando.value = false
-            }
-        }
-    }
-
-    fun marcarDisputado(movimientoId: String, disputado: Boolean) {
-        viewModelScope.launch {
-            try {
-                MovimientoRepository.marcarDisputado(movimientoId, disputado)
-                if (_movimientoSeleccionado.value?.id == movimientoId) {
-                    _movimientoSeleccionado.value = _movimientoSeleccionado.value?.copy(disputado = disputado)
-                }
-            } catch (e: Exception) {
-                CrashLogger.log(e, "marcarDisputado dueno")
-                _error.value = "No se pudo actualizar el movimiento"
-            }
-        }
-    }
-
-    val productos: StateFlow<List<Producto>> = _localId
-        .flatMapLatest { id ->
-            val effectiveId = id.ifBlank { auth.currentUser?.uid ?: "" }
-            if (effectiveId.isNotBlank()) ProductoRepository.productosFlow(effectiveId) else flowOf(emptyList())
-        }
-        .map { lista -> lista.sortedByDescending { it.vecesUsado } }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    init {
-        if (!syncProductosHecho) viewModelScope.launch {
-            // Espera máximo 10s a que lleguen productos; si el usuario no tiene ninguno, omite la sync
-            val lista = withTimeoutOrNull(10_000L) { productos.first { it.isNotEmpty() } }
-            if (!syncProductosHecho && lista != null) {
-                syncProductosHecho = true
-                launch(Dispatchers.Default) {
-                    try { ProductoRepository.syncProductosGlobales(lista.map { it.nombre }) }
-                    catch (e: Exception) { CrashLogger.log(e, "syncProductosGlobales") }
-                }
-            }
-        }
-    }
-
-    suspend fun buscarProductosGlobales(query: String): List<String> =
-        ProductoRepository.buscarProductosGlobales(query)
-
-    private suspend fun resolverLocalId(): String? {
-        val existing = _localId.value
-        if (existing.isNotBlank()) return existing
-        val uid = auth.currentUser?.uid ?: run { _error.value = "Sesión no válida. Cerrá y volvé a abrir la app."; return null }
-        val usuario = try { UsuarioRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
-        if (usuario?.localId?.isNotBlank() == true) {
-            _localId.value = usuario.localId
-            return usuario.localId
-        }
-        // sinRol: usar UID como espacio personal de productos en Firestore
-        return uid
-    }
-
-    fun guardarProducto(nombre: String, precio: Double, productoId: String?, categoria: String = "", imagenUri: Uri? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "", onExito: () -> Unit = {}) {
-        viewModelScope.launch {
-            _cargando.value = true
-            _error.value = null
-            try {
-                val localId = resolverLocalId() ?: return@launch
-                val targetId = productoId ?: ProductoRepository.nuevoProductoId()
-                // null = no cambió imagen (no tocar Firestore)
-                // ""   = quitar imagen (Uri.EMPTY)
-                // url  = nueva imagen subida
-                val imagenUrl: String? = when {
-                    imagenUri == Uri.EMPTY -> ""
-                    imagenUri != null -> try { ProductoRepository.subirImagenProducto(localId, targetId, imagenUri) }
-                        catch (e: Exception) { CrashLogger.log(e, "subirImagenProducto"); null }
-                    else -> null
-                }
-                if (productoId != null) {
-                    ProductoRepository.editarProducto(productoId, nombre, precio, categoria, imagenUrl, codigoBarras, detalle, unidadVenta)
-                } else {
-                    ProductoRepository.upsertProducto(localId, nombre, precio, categoria, imagenUrl ?: "", targetId, codigoBarras, detalle, unidadVenta)
-                    try { ProductoRepository.upsertProductoGlobal(nombre) }
-                    catch (e: Exception) { CrashLogger.log(e, "upsertProductoGlobal") }
-                }
-                onExito()
-            } catch (e: Exception) {
-                CrashLogger.log(e, "guardarProducto")
-                _error.value = "No se pudo guardar el producto"
-            } finally {
-                _cargando.value = false
-            }
-        }
-    }
-
-    fun guardarCategoria(nombre: String, oldNombre: String?) {
-        viewModelScope.launch {
-            try {
-                val local = localData.value ?: return@launch
-                val lista = local.categorias.toMutableList()
-                if (oldNombre != null) {
-                    val idx = lista.indexOfFirst { it.nombre == oldNombre }
-                    if (idx >= 0) lista[idx] = CategoriaLocal(nombre)
-                    else lista.add(CategoriaLocal(nombre))
-                } else {
-                    if (lista.none { it.nombre.equals(nombre, ignoreCase = true) })
-                        lista.add(CategoriaLocal(nombre))
-                }
-                LocalRepository.actualizarLocal(local.copy(categorias = lista))
-            } catch (e: Exception) {
-                CrashLogger.log(e, "guardarCategoria")
-                _error.value = "No se pudo guardar la categoría"
-            }
-        }
-    }
-
-    fun eliminarCategoria(nombre: String) {
-        viewModelScope.launch {
-            try {
-                val local = localData.value ?: return@launch
-                LocalRepository.actualizarLocal(local.copy(categorias = local.categorias.filter { it.nombre != nombre }))
-            } catch (e: Exception) {
-                CrashLogger.log(e, "eliminarCategoria")
-                _error.value = "No se pudo eliminar la categoría"
-            }
-        }
-    }
-
-    fun eliminarProducto(producto: Producto) {
-        viewModelScope.launch {
-            try {
-                ProductoRepository.eliminarProducto(producto.id)
-            } catch (e: Exception) {
-                CrashLogger.log(e, "eliminarProducto")
-                _error.value = "No se pudo eliminar el producto"
-            }
-        }
-    }
 
     val empleados: StateFlow<List<Empleado>> = _localId
         .flatMapLatest { id ->
@@ -650,6 +286,18 @@ class DuenoViewModel : ViewModel() {
         }
     }
 
+    private suspend fun resolverLocalId(): String? {
+        val existing = _localId.value
+        if (existing.isNotBlank()) return existing
+        val uid = auth.currentUser?.uid ?: run { _error.value = "Sesión no válida. Cerrá y volvé a abrir la app."; return null }
+        val usuario = try { UsuarioRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
+        if (usuario?.localId?.isNotBlank() == true) {
+            _localId.value = usuario.localId
+            return usuario.localId
+        }
+        return uid
+    }
+
     val tieneSession: StateFlow<Boolean> = _localId
         .map { it.isNotBlank() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
@@ -658,7 +306,5 @@ class DuenoViewModel : ViewModel() {
         _localId.value = ""
         _nombreLocal.value = ""
         _nombreDueno.value = ""
-        _movimientoSeleccionado.value = null
-        _detalleClienteId.value = ""
     }
 }

@@ -2,6 +2,8 @@
 
 import android.content.Intent
 import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.MovimientosViewModel
+import com.kosking.app.dueno.ProductosViewModel
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,19 +35,23 @@ fun PantallaDetalleCliente(
     onVolver: () -> Unit,
     onVerMovimiento: (String) -> Unit = {},
     vm: DuenoViewModel,
+    movimientosVm: MovimientosViewModel,
+    productosVm: ProductosViewModel,
     esEmpleado: Boolean = false,
     puedeVerDeuda: Boolean = true
 ) {
-    LaunchedEffect(clienteId) { vm.seleccionarCliente(clienteId) }
+    LaunchedEffect(clienteId) { movimientosVm.seleccionarCliente(clienteId) }
 
-    val movimientos by vm.movimientosDetalle.collectAsState()
+    val movimientos by movimientosVm.movimientosDetalle.collectAsState()
     val clientes by vm.clientes.collectAsState()
     val cliente = clientes.find { it.id == clienteId }
-    val error by vm.error.collectAsState()
+    val movError by movimientosVm.error.collectAsState()
+    val duenoError by vm.error.collectAsState()
+    val error = movError ?: duenoError
     val localData by vm.localData.collectAsState()
     val context = LocalContext.current
 
-    val detalleLoaded by vm.detalleLoaded.collectAsState()
+    val detalleLoaded by movimientosVm.detalleLoaded.collectAsState()
 
     var extracto by remember(clienteId) { mutableStateOf(emptyList<VisitaExtracto>()) }
     var movimientosCargados by remember(clienteId) { mutableStateOf(false) }
@@ -90,10 +96,11 @@ fun PantallaDetalleCliente(
         DialogCobrar(
             deudaTotal = cliente.deudaTotal,
             onConfirmar = { monto ->
-                vm.agregarMovimientos(
+                movimientosVm.agregarMovimientos(
                     clienteId = clienteId,
                     items = listOf(Triple("Pago", monto, 1)),
                     tipo = "pago",
+                    productos = productosVm.productos.value,
                     onExito = { mostrarCobrar = false },
                     onError = { mostrarCobrar = false }
                 )
@@ -105,11 +112,11 @@ fun PantallaDetalleCliente(
     error?.let {
         if (it.isNotBlank()) {
             AlertDialog(
-                onDismissRequest = { vm.clearError() },
+                onDismissRequest = { movimientosVm.clearError(); vm.clearError() },
                 title = { Text("No se puede eliminar") },
                 text = { Text(it) },
                 confirmButton = {
-                    TextButton(onClick = { vm.clearError() }) { Text("Entendido") }
+                    TextButton(onClick = { movimientosVm.clearError(); vm.clearError() }) { Text("Entendido") }
                 }
             )
         }

@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.modelo.Movimiento
 import com.kosking.app.util.WhatsAppUtil
@@ -30,13 +30,13 @@ import java.util.*
 
 @Composable
 internal fun TabCuaderno(
-    vm: DuenoViewModel,
+    movimientosVm: MovimientosViewModel,
     clientes: List<Cliente>,
     nombreLocal: String = "",
     onVerCliente: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val movimientosLocal by vm.movimientosLocal.collectAsState()
+    val movimientosLocal by movimientosVm.movimientosLocal.collectAsState()
 
     val inicioMes = remember {
         Calendar.getInstance().apply {

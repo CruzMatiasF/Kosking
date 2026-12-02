@@ -31,6 +31,8 @@ import java.util.Locale
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.content.ContextCompat
 import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.MovimientosViewModel
+import com.kosking.app.dueno.ProductosViewModel
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import com.kosking.app.datos.OpenFoodFactsRepository
@@ -170,18 +172,20 @@ private fun SelectorCarrito(
 @Composable
 fun PantallaEscaner(
     vm: DuenoViewModel,
+    movimientosVm: MovimientosViewModel,
+    productosVm: ProductosViewModel,
     onCerrar: () -> Unit,
     modoInicial: TipoMovimiento = TipoMovimiento.VENTA,
 ) {
     val context = LocalContext.current
-    val escanerVm: EscanerViewModel = viewModel(factory = EscanerViewModel.factory(vm))
+    val escanerVm: EscanerViewModel = viewModel(factory = EscanerViewModel.factory(movimientosVm, productosVm, vm))
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    val productos by vm.productos.collectAsState()
+    val productos by productosVm.productos.collectAsState()
     val clientes by vm.clientes.collectAsState()
-    val movimientos by vm.movimientosLocal.collectAsState()
-    val cargandoVm by vm.cargando.collectAsState()
+    val movimientos by movimientosVm.movimientosLocal.collectAsState()
+    val cargandoVm by movimientosVm.cargando.collectAsState()
     val nombreLocal by vm.nombreLocal.collectAsState()
 
     val clientesOrdenados = remember(clientes, movimientos) {
@@ -472,7 +476,7 @@ fun PantallaEscaner(
                 Button(
                     onClick = {
                         val precio = precioManual.toDouble()
-                        vm.guardarProducto(nombreManual.trim(), precio, null, codigoBarras = codigoDesconocido)
+                        productosVm.guardarProducto(nombreManual.trim(), precio, null, codigoBarras = codigoDesconocido)
                         escanerVm.agregarALista(ItemAnotado(nombreManual.trim(), precio, ""))
                         escanerVm.codigoDesconocido = null
                         escanerVm.yaDetecto.set(false)

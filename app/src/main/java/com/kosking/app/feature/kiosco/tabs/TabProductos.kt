@@ -45,7 +45,7 @@ import coil.request.ImageRequest
 import com.kosking.app.datos.CatalogoRepository
 import com.kosking.app.datos.OpenFoodFactsRepository
 import kotlinx.coroutines.Job
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.ProductosViewModel
 import kotlinx.coroutines.launch
 import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Producto
@@ -62,7 +62,7 @@ fun TabProductos(
     onDismissDialogExterno: () -> Unit = {},
     onBuscarGlobal: suspend (String) -> List<String> = { emptyList() },
     esEmpleado: Boolean = false,
-    vm: DuenoViewModel? = null,
+    vm: ProductosViewModel? = null,
     onGuardar: (nombre: String, precio: Double, categoria: String, productoId: String?, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String, onExito: () -> Unit) -> Unit,
     onEliminar: (Producto) -> Unit,
     onVolver: (() -> Unit)? = null

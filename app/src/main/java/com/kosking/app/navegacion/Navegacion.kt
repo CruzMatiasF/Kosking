@@ -18,6 +18,8 @@ import com.kosking.app.autenticacion.AuthViewModel
 import com.kosking.app.dueno.local.PantallaCrearLocal
 import com.kosking.app.dueno.local.PantallaConfigurarLocal
 import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.MovimientosViewModel
+import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.feature.kiosco.detalle.PantallaDetalleMovimiento
 import com.kosking.app.empleado.EmpleadoViewModel
 import com.kosking.app.empleado.PantallaIngresarCodigo
@@ -55,6 +57,8 @@ fun KoskingNavHost(
     val nav = rememberNavController()
     val authVm: AuthViewModel = viewModel()
     val duenoVm: DuenoViewModel = viewModel()
+    val movimientosVm: MovimientosViewModel = viewModel()
+    val productosVm: ProductosViewModel = viewModel()
     val empleadoVm: EmpleadoViewModel = viewModel()
     var destinoPostLogin by remember { mutableStateOf<DestinoPostLogin?>(null) }
 
@@ -73,12 +77,18 @@ fun KoskingNavHost(
     var nombreUsuario by remember { mutableStateOf("") }
     var usuarioCompleto by remember { mutableStateOf<com.kosking.app.modelo.Usuario?>(null) }
     LaunchedEffect(authUser?.uid) {
-        val uid = authUser?.uid ?: run { nombreUsuario = ""; usuarioCompleto = null; return@LaunchedEffect }
+        val uid = authUser?.uid ?: run {
+            nombreUsuario = ""
+            usuarioCompleto = null
+            duenoVm.cerrarSesion()
+            return@LaunchedEffect
+        }
         try {
             val u = FiadoRepository.obtenerUsuario(uid)
             usuarioCompleto = u
             nombreUsuario = u?.nombre ?: authUser?.displayName ?: ""
         } catch (_: Exception) {}
+        duenoVm.cargarDatosSiNecesario(uid)
     }
 
     val duenoLocalId by duenoVm.localId.collectAsState()
@@ -101,6 +111,14 @@ fun KoskingNavHost(
     LaunchedEffect(esEmpleado, empleadoLocalId) {
         if (esEmpleado && empleadoLocalId.isNotBlank()) {
             duenoVm.inicializarDesdeEmpleado(empleadoLocalId, nombreEmpleado)
+        }
+    }
+
+    // Sincronizar MovimientosViewModel y ProductosViewModel cuando el localId esté disponible
+    LaunchedEffect(duenoLocalId) {
+        if (duenoLocalId.isNotBlank()) {
+            movimientosVm.inicializar(duenoLocalId, nombreUsuario)
+            productosVm.setLocalId(duenoLocalId)
         }
     }
 
@@ -180,6 +198,8 @@ fun KoskingNavHost(
                 onEscanerConsumido = onEscanerConsumido,
                 sesion = sesion,
                 duenoVm = duenoVm,
+                movimientosVm = movimientosVm,
+                productosVm = productosVm,
                 onSoyDueno = {
                     when {
                         !estaLogueado -> {
@@ -310,7 +330,8 @@ fun KoskingNavHost(
             PantallaDetalleMovimiento(
                 movimientoId = movimientoId,
                 onVolver = { nav.popBackStack() },
-                vm = duenoVm,
+                duenoVm = duenoVm,
+                movimientosVm = movimientosVm,
                 esEmpleado = esEmpleadoVal
             )
         }

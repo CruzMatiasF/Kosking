@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kosking.app.datos.SesionState
 import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.MovimientosViewModel
+import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.feature.kiosco.NavDueno
 import com.kosking.app.feature.kiosco.PanelDuenoEmbedido
 import com.kosking.app.feature.kiosco.PantallaHistorialVentas
@@ -72,6 +74,8 @@ fun PantallaHome(
     onEscanerConsumido: () -> Unit = {},
     sesion: SesionState,
     duenoVm: DuenoViewModel,
+    movimientosVm: MovimientosViewModel,
+    productosVm: ProductosViewModel,
     onSoyDueno: () -> Unit,
     onSoyEmpleado: () -> Unit,
     onIniciarSesion: () -> Unit,
@@ -131,7 +135,7 @@ fun PantallaHome(
 
     // Empleados y clientes para Mi Equipo
     val empleados by duenoVm.empleados.collectAsState()
-    val movimientos by duenoVm.movimientosLocal.collectAsState()
+    val movimientos by movimientosVm.movimientosLocal.collectAsState()
     val clientes by duenoVm.clientes.collectAsState()
     val cargandoInicial by duenoVm.cargandoInicial.collectAsState()
     val localData by duenoVm.localData.collectAsState()
@@ -238,6 +242,8 @@ fun PantallaHome(
                             vistaDueno = NavDueno.DetalleMovimiento(movId, clienteId = vista.id)
                         },
                         vm = duenoVm,
+                        movimientosVm = movimientosVm,
+                        productosVm = productosVm,
                         esEmpleado = esEmpleado,
                         puedeVerDeuda = puedeVerDeuda
                     )
@@ -246,7 +252,8 @@ fun PantallaHome(
                         onVolver = {
                             vistaDueno = vista.clienteId?.let { NavDueno.DetalleCliente(it) } ?: NavDueno.Panel
                         },
-                        vm = duenoVm,
+                        duenoVm = duenoVm,
+                        movimientosVm = movimientosVm,
                         esEmpleado = esEmpleado
                     )
                     is NavDueno.Clientes -> {
@@ -264,8 +271,8 @@ fun PantallaHome(
                         )
                     }
                     is NavDueno.HistorialVentas -> {
-                        val ventasLocal by duenoVm.ventasLocal.collectAsState()
-                        val movimientosLocal by duenoVm.movimientosLocal.collectAsState()
+                        val ventasLocal by movimientosVm.ventasLocal.collectAsState()
+                        val movimientosLocal by movimientosVm.movimientosLocal.collectAsState()
                         val clientes by duenoVm.clientes.collectAsState()
                         val clienteMap = remember(clientes) { clientes.associateBy { it.id } }
                         PantallaHistorialVentas(
@@ -276,17 +283,17 @@ fun PantallaHome(
                         )
                     }
                     is NavDueno.Productos -> {
-                        val productos by duenoVm.productos.collectAsState()
-                        val cargando by duenoVm.cargando.collectAsState()
+                        val productos by productosVm.productos.collectAsState()
+                        val cargando by productosVm.cargando.collectAsState()
                         TabProductos(
                             productos = productos,
                             cargando = cargando,
-                            vm = duenoVm,
-                            onBuscarGlobal = { query -> duenoVm.buscarProductosGlobales(query) },
+                            vm = productosVm,
+                            onBuscarGlobal = { query -> productosVm.buscarProductosGlobales(query) },
                             onGuardar = { nombre, precio, _, productoId, uri, codigoBarras, detalle, unidadVenta, onExito ->
-                                duenoVm.guardarProducto(nombre, precio, productoId, "", uri, codigoBarras = codigoBarras, detalle = detalle, unidadVenta = unidadVenta, onExito = onExito)
+                                productosVm.guardarProducto(nombre, precio, productoId, "", uri, codigoBarras = codigoBarras, detalle = detalle, unidadVenta = unidadVenta, onExito = onExito)
                             },
-                            onEliminar = { duenoVm.eliminarProducto(it) },
+                            onEliminar = { productosVm.eliminarProducto(it) },
                             onVolver = { vistaDueno = NavDueno.Panel }
                         )
                     }
@@ -297,6 +304,8 @@ fun PantallaHome(
                     when {
                         sesion.tienePanel -> PanelDuenoEmbedido(
                             vm = duenoVm,
+                            movimientosVm = movimientosVm,
+                            productosVm = productosVm,
                             esEmpleado = esEmpleado,
                             puedeVerDeuda = puedeVerDeuda,
                             onCerrarSesionEmpleado = if (esEmpleado) onCerrarSesionEmpleado else { {} },
@@ -353,6 +362,8 @@ fun PantallaHome(
                                 }
                                 PanelDuenoEmbedido(
                                     vm = duenoVm,
+                                    movimientosVm = movimientosVm,
+                                    productosVm = productosVm,
                                     onVerClientes = { scope.launch { snackbarHostState.showSnackbar(sinRolMsg) } },
                                     onAbrirAgregarCliente = { scope.launch { snackbarHostState.showSnackbar(sinRolMsg) } },
                                     onAbrirDetalleCliente = {},
@@ -386,6 +397,8 @@ fun PantallaHome(
                 tabNav == TabNav.ESCANER -> {
                     PantallaEscaner(
                         vm = duenoVm,
+                        movimientosVm = movimientosVm,
+                        productosVm = productosVm,
                         onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = TipoMovimiento.VENTA },
                         modoInicial = escanerModoInicial
                     )
@@ -394,7 +407,7 @@ fun PantallaHome(
                 // Tab Historial
                 tabNav == TabNav.HISTORIAL -> {
                     TabCuaderno(
-                        vm = duenoVm,
+                        movimientosVm = movimientosVm,
                         clientes = clientes,
                         nombreLocal = localData?.nombre ?: "",
                         onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) }
@@ -474,6 +487,7 @@ fun PantallaHome(
                 )
                 is VistaExtra.Exportar -> PantallaExportar(
                     vm = duenoVm,
+                    movimientosVm = movimientosVm,
                     onVolver = { vistaExtra = VistaExtra.Ninguna }
                 )
                 is VistaExtra.MiEquipo -> Scaffold(

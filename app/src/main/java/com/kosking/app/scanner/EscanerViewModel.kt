@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.MovimientosViewModel
+import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.modelo.ItemAnotado
 import kotlinx.coroutines.delay
@@ -27,7 +29,11 @@ data class CarritoState(
     val tipoMovimiento: TipoMovimiento = TipoMovimiento.VENTA
 )
 
-internal class EscanerViewModel(private val duenoVm: DuenoViewModel) : ViewModel() {
+internal class EscanerViewModel(
+    private val movimientosVm: MovimientosViewModel,
+    private val productosVm: ProductosViewModel,
+    private val duenoVm: DuenoViewModel
+) : ViewModel() {
 
     // ── Multi-carrito ──────────────────────────────────────────────────────────
     var carritos by mutableStateOf(listOf(CarritoState(id = 1)))
@@ -113,10 +119,11 @@ internal class EscanerViewModel(private val duenoVm: DuenoViewModel) : ViewModel
         val tipo = "cargo"
         val itemsSnap = itemsAnotados.toList()
         cargandoAnotacion = true
-        duenoVm.agregarMovimientos(
+        movimientosVm.agregarMovimientos(
             clienteId = cliente.id,
             items = itemsSnap.map { Triple(it.nombre, it.precio * it.cantidad, it.cantidad) },
             tipo = tipo,
+            productos = productosVm.productos.value,
             onError = { cargandoAnotacion = false },
             onExito = {
                 cargandoAnotacion = false
@@ -130,8 +137,9 @@ internal class EscanerViewModel(private val duenoVm: DuenoViewModel) : ViewModel
     fun registrarVenta() {
         val itemsSnap = itemsAnotados.toList()
         cargandoAnotacion = true
-        duenoVm.registrarVenta(
+        movimientosVm.registrarVenta(
             items = itemsSnap,
+            productos = productosVm.productos.value,
             onError = { cargandoAnotacion = false },
             onExito = {
                 cargandoAnotacion = false
@@ -176,7 +184,7 @@ internal class EscanerViewModel(private val duenoVm: DuenoViewModel) : ViewModel
         }
 
         buscandoProducto = true
-        val productos = duenoVm.productos.value
+        val productos = productosVm.productos.value
         viewModelScope.launch {
             try {
                 val enLocal = productos.firstOrNull { it.codigoBarras == codigo }
@@ -199,10 +207,10 @@ internal class EscanerViewModel(private val duenoVm: DuenoViewModel) : ViewModel
     }
 
     companion object {
-        fun factory(duenoVm: DuenoViewModel) = object : ViewModelProvider.Factory {
+        fun factory(movimientosVm: MovimientosViewModel, productosVm: ProductosViewModel, duenoVm: DuenoViewModel) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                EscanerViewModel(duenoVm) as T
+                EscanerViewModel(movimientosVm, productosVm, duenoVm) as T
         }
     }
 }

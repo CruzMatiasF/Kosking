@@ -1,6 +1,7 @@
 ﻿package com.kosking.app.feature.kiosco.detalle
 
 import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.ui.theme.Verde
 
 import androidx.compose.foundation.layout.*
@@ -25,16 +26,17 @@ private val fmtDetalleMovimiento = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.g
 fun PantallaDetalleMovimiento(
     movimientoId: String,
     onVolver: () -> Unit,
-    vm: DuenoViewModel,
+    duenoVm: DuenoViewModel,
+    movimientosVm: MovimientosViewModel,
     esEmpleado: Boolean = false
 ) {
-    LaunchedEffect(movimientoId) { vm.seleccionarMovimiento(movimientoId) }
-    val mov by vm.movimientoSeleccionado.collectAsState()
-    val clientes by vm.clientes.collectAsState()
+    LaunchedEffect(movimientoId) { movimientosVm.seleccionarMovimiento(movimientoId) }
+    val mov by movimientosVm.movimientoSeleccionado.collectAsState()
+    val clientes by duenoVm.clientes.collectAsState()
     val cliente = clientes.find { it.id == mov?.clienteId }
 
-    val cargando by vm.cargando.collectAsState()
-    val vmError by vm.error.collectAsState()
+    val cargando by movimientosVm.cargando.collectAsState()
+    val vmError by movimientosVm.error.collectAsState()
     var mostrarDialogAnular by remember { mutableStateOf(false) }
     var motivoAnulacion by remember { mutableStateOf("") }
     var mostrarDialogCorregir by remember { mutableStateOf(false) }
@@ -152,7 +154,7 @@ fun PantallaDetalleMovimiento(
                 Spacer(Modifier.weight(1f))
                 if (movActual.disputado) {
                     OutlinedButton(
-                        onClick = { vm.marcarDisputado(movActual.id, false) },
+                        onClick = { movimientosVm.marcarDisputado(movActual.id, false) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
                     ) {
@@ -182,10 +184,10 @@ fun PantallaDetalleMovimiento(
 
     vmError?.let { msg ->
         AlertDialog(
-            onDismissRequest = { vm.clearError() },
+            onDismissRequest = { movimientosVm.clearError() },
             title = { Text("Error") },
             text = { Text(msg) },
-            confirmButton = { TextButton(onClick = { vm.clearError() }) { Text("Cerrar") } }
+            confirmButton = { TextButton(onClick = { movimientosVm.clearError() }) { Text("Cerrar") } }
         )
     }
 
@@ -212,7 +214,7 @@ fun PantallaDetalleMovimiento(
                     onClick = {
                         val nuevo = montoCorregido.toDoubleOrNull()
                         if (nuevo != null && nuevo > 0) {
-                            vm.corregirMontoMovimiento(
+                            movimientosVm.corregirMontoMovimiento(
                                 movimientoId = movParaCorregir.id,
                                 clienteId = movParaCorregir.clienteId,
                                 montoViejo = movParaCorregir.monto,
@@ -248,7 +250,7 @@ fun PantallaDetalleMovimiento(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        vm.anularMovimiento(
+                        movimientosVm.anularMovimiento(
                             movimientoId = movParaAnular.id, clienteId = movParaAnular.clienteId,
                             monto = movParaAnular.monto, tipo = movParaAnular.tipo, motivo = motivoAnulacion
                         ) {

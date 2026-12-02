@@ -1,0 +1,260 @@
+package com.kosking.app.dueno
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.google.firebase.auth.FirebaseAuth
+import com.kosking.app.util.CrashLogger
+import com.kosking.app.datos.MovimientoRepository
+import com.kosking.app.datos.ProductoRepository
+import com.kosking.app.modelo.ItemAnotado
+import com.kosking.app.modelo.Movimiento
+import com.kosking.app.modelo.Producto
+import com.kosking.app.modelo.Venta
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Calendar
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MovimientosViewModel : ViewModel() {
+
+    private val auth = FirebaseAuth.getInstance()
+
+    private val _localId = MutableStateFlow("")
+    private val _nombreDueno = MutableStateFlow("")
+
+    fun inicializar(localId: String, nombreDueno: String = "") {
+        if (localId.isNotBlank()) _localId.value = localId
+        if (nombreDueno.isNotBlank()) _nombreDueno.value = nombreDueno
+    }
+
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error
+    fun clearError() { _error.value = null }
+
+    private val _cargando = MutableStateFlow(false)
+    val cargando: StateFlow<Boolean> = _cargando
+
+    val movimientosLocal: StateFlow<List<Movimiento>> = _localId
+        .flatMapLatest { id ->
+            if (id.isNotBlank()) MovimientoRepository.movimientosLocalFlow(id) else flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val ventasLocal: StateFlow<List<Venta>> = _localId
+        .flatMapLatest { id ->
+            if (id.isNotBlank()) MovimientoRepository.ventasLocalFlow(id) else flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val ventasHoy: StateFlow<Double> = ventasLocal
+        .map { ventas ->
+            val inicioDia = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            ventas.filter { it.fecha.toDate().time >= inicioDia }.sumOf { it.total }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
+
+    private val _detalleClienteId = MutableStateFlow("")
+    private val _detalleLoaded = MutableStateFlow(false)
+    val detalleLoaded: StateFlow<Boolean> = _detalleLoaded.asStateFlow()
+
+    val movimientosDetalle: StateFlow<List<Movimiento>> = _detalleClienteId
+        .flatMapLatest { id ->
+            if (id.isNotBlank()) MovimientoRepository.movimientosClienteFlow(id)
+            else flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun seleccionarCliente(clienteId: String) {
+        _detalleLoaded.value = false
+        if (_detalleClienteId.value == clienteId) _detalleClienteId.value = ""
+        _detalleClienteId.value = clienteId
+        viewModelScope.launch {
+            try {
+                withTimeoutOrNull(8_000) {
+                    MovimientoRepository.movimientosClienteFlow(clienteId).first()
+                }
+                if (_detalleClienteId.value != clienteId) return@launch
+                _detalleLoaded.value = true
+            } catch (_: Exception) {
+                if (_detalleClienteId.value == clienteId) _detalleLoaded.value = true
+            }
+        }
+    }
+
+    private val _movimientoSeleccionado = MutableStateFlow<Movimiento?>(null)
+    val movimientoSeleccionado: StateFlow<Movimiento?> = _movimientoSeleccionado.asStateFlow()
+
+    fun seleccionarMovimiento(id: String) {
+        val enCache = movimientosLocal.value.find { it.id == id }
+            ?: movimientosDetalle.value.find { it.id == id }
+        _movimientoSeleccionado.value = enCache
+        if (enCache == null) {
+            viewModelScope.launch {
+                try {
+                    val mov = MovimientoRepository.obtenerMovimiento(id)
+                    _movimientoSeleccionado.value = mov
+                    if (mov == null) _error.value = "No se encontró el movimiento"
+                } catch (e: Exception) {
+                    CrashLogger.log(e, "seleccionarMovimiento")
+                    _error.value = "No se pudo cargar el movimiento"
+                }
+            }
+        }
+    }
+
+    fun registrarVenta(
+        items: List<ItemAnotado>,
+        productos: List<Producto>,
+        onExito: () -> Unit,
+        onError: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _cargando.value = true
+            try {
+                val uid = auth.currentUser?.uid ?: run { onError(); return@launch }
+                val total = items.sumOf { it.precio * it.cantidad }
+                val venta = Venta(
+                    localId = _localId.value,
+                    items = items.map { "${it.nombre} x${it.cantidad}" },
+                    total = total,
+                    registradoPorUid = uid,
+                    registradoPorNombre = _nombreDueno.value
+                )
+                MovimientoRepository.registrarVenta(venta)
+                ProductoRepository.upsertProductosBatch(
+                    _localId.value,
+                    items.map { Triple(it.nombre, it.precio * it.cantidad, it.cantidad) },
+                    productos
+                )
+                onExito()
+            } catch (e: Exception) {
+                CrashLogger.log(e, "registrarVenta")
+                _error.value = "No se pudo registrar la venta"
+                onError()
+            } finally {
+                _cargando.value = false
+            }
+        }
+    }
+
+    fun agregarMovimientos(
+        clienteId: String,
+        items: List<Triple<String, Double, Int>>,
+        tipo: String,
+        productos: List<Producto>,
+        onExito: () -> Unit,
+        onError: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _cargando.value = true
+            _error.value = null
+            try {
+                val uid = auth.currentUser?.uid ?: run { onError(); return@launch }
+                val grupoId = java.util.UUID.randomUUID().toString()
+                val movs = items.map { (producto, monto, cantidad) ->
+                    Movimiento(
+                        localId = _localId.value,
+                        clienteId = clienteId,
+                        tipo = tipo,
+                        producto = producto,
+                        monto = monto,
+                        cantidad = cantidad,
+                        anotadoPorUid = uid,
+                        anotadoPorNombre = _nombreDueno.value,
+                        grupoId = grupoId
+                    )
+                }
+                MovimientoRepository.agregarMovimientos(movs)
+                ProductoRepository.upsertProductosBatch(_localId.value, items, productos)
+                onExito()
+            } catch (e: Exception) {
+                CrashLogger.log(e, "agregarMovimientos")
+                _error.value = "No se pudo guardar"
+                onError()
+            } finally {
+                _cargando.value = false
+            }
+        }
+    }
+
+    fun recalcularDeuda(clienteId: String, onExito: () -> Unit = {}) {
+        viewModelScope.launch {
+            _cargando.value = true
+            _error.value = null
+            try {
+                MovimientoRepository.recalcularDeuda(clienteId)
+                onExito()
+            } catch (e: Exception) {
+                CrashLogger.log(e, "recalcularDeuda")
+                _error.value = "No se pudo recalcular la deuda"
+            } finally {
+                _cargando.value = false
+            }
+        }
+    }
+
+    fun anularMovimiento(movimientoId: String, clienteId: String, monto: Double, tipo: String, motivo: String, onExito: () -> Unit = {}) {
+        viewModelScope.launch {
+            _cargando.value = true
+            _error.value = null
+            try {
+                MovimientoRepository.anularMovimiento(movimientoId, clienteId, monto, tipo, motivo)
+                if (_movimientoSeleccionado.value?.id == movimientoId) {
+                    _movimientoSeleccionado.value = _movimientoSeleccionado.value?.copy(anulado = true, motivoAnulacion = motivo)
+                }
+                onExito()
+            } catch (e: Exception) {
+                CrashLogger.log(e, "anularMovimiento")
+                _error.value = "No se pudo anular el movimiento"
+            } finally {
+                _cargando.value = false
+            }
+        }
+    }
+
+    fun corregirMontoMovimiento(movimientoId: String, clienteId: String, montoViejo: Double, montoNuevo: Double, tipo: String, onExito: () -> Unit = {}) {
+        viewModelScope.launch {
+            _cargando.value = true
+            _error.value = null
+            try {
+                MovimientoRepository.corregirMontoMovimiento(movimientoId, clienteId, montoViejo, montoNuevo, tipo)
+                if (_movimientoSeleccionado.value?.id == movimientoId) {
+                    _movimientoSeleccionado.value = _movimientoSeleccionado.value?.copy(monto = montoNuevo)
+                }
+                onExito()
+            } catch (e: Exception) {
+                CrashLogger.log(e, "corregirMontoMovimiento")
+                _error.value = "No se pudo corregir el monto"
+            } finally {
+                _cargando.value = false
+            }
+        }
+    }
+
+    fun marcarDisputado(movimientoId: String, disputado: Boolean) {
+        viewModelScope.launch {
+            try {
+                MovimientoRepository.marcarDisputado(movimientoId, disputado)
+                if (_movimientoSeleccionado.value?.id == movimientoId) {
+                    _movimientoSeleccionado.value = _movimientoSeleccionado.value?.copy(disputado = disputado)
+                }
+            } catch (e: Exception) {
+                CrashLogger.log(e, "marcarDisputado")
+                _error.value = "No se pudo actualizar el movimiento"
+            }
+        }
+    }
+}

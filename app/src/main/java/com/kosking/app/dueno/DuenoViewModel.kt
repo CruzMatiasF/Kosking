@@ -331,7 +331,6 @@ class DuenoViewModel : ViewModel() {
                 )
                 onExito()
             } catch (e: Exception) {
-                android.util.Log.e("KOSKING", "registrarVenta falló: ${e.javaClass.simpleName} — ${e.message}")
                 CrashLogger.log(e, "registrarVenta")
                 _error.value = "No se pudo registrar la venta"
                 onError()
@@ -352,7 +351,7 @@ class DuenoViewModel : ViewModel() {
             _cargando.value = true
             _error.value = null
             try {
-                val uid = auth.currentUser?.uid ?: run { android.util.Log.e("KOSKING", "agregarMovimientos: auth null"); onError(); return@launch }
+                val uid = auth.currentUser?.uid ?: run { onError(); return@launch }
                 val grupoId = java.util.UUID.randomUUID().toString()
                 val movs = items.map { (producto, monto, cantidad) ->
                     Movimiento(
@@ -367,21 +366,10 @@ class DuenoViewModel : ViewModel() {
                         grupoId = grupoId
                     )
                 }
-                try {
-                    FiadoRepository.agregarMovimientos(movs)
-                } catch (e: Exception) {
-                    android.util.Log.e("KOSKING", "FALLO en agregarMovimientos (batch movs+cliente): ${e.javaClass.simpleName} — ${e.message}")
-                    throw e
-                }
-                try {
-                    FiadoRepository.upsertProductosBatch(_localId.value, items, productos.value)
-                } catch (e: Exception) {
-                    android.util.Log.e("KOSKING", "FALLO en upsertProductosBatch: ${e.javaClass.simpleName} — ${e.message}")
-                    throw e
-                }
+                FiadoRepository.agregarMovimientos(movs)
+                FiadoRepository.upsertProductosBatch(_localId.value, items, productos.value)
                 onExito()
             } catch (e: Exception) {
-                android.util.Log.e("KOSKING", "agregarMovimientos falló (outer catch): ${e.javaClass.simpleName} — ${e.message}")
                 CrashLogger.log(e, "agregarMovimientos dueno")
                 _error.value = "No se pudo guardar"
                 onError()

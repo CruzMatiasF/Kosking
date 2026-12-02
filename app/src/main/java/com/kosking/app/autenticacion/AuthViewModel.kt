@@ -65,7 +65,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val result = auth.createUserWithEmailAndPassword(email, password).await()
                 val uid = result.user?.uid ?: return@launch
-                val usuario = Usuario(uid = uid, nombre = nombre, rol = "dueno")
+                val usuario = Usuario(uid = uid, nombre = nombre, rol = "")
                 FiadoRepository.guardarUsuario(usuario)
                 guardarTokenFcm(uid)
                 onExito()

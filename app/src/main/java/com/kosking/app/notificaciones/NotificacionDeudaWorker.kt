@@ -8,6 +8,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.kosking.app.MainActivity
 import com.kosking.app.R
@@ -20,6 +21,10 @@ class NotificacionDeudaWorker(
 ) : CoroutineWorker(ctx, params) {
 
     override suspend fun doWork(): Result {
+        // Si no hay usuario Firebase activo, no enviar notificaciones
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid == null) return Result.success()
+
         val prefs = ctx.getSharedPreferences("kosking_prefs", Context.MODE_PRIVATE)
         val localId = prefs.getString("local_id", "") ?: ""
         if (localId.isBlank()) return Result.success()

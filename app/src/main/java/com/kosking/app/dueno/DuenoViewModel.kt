@@ -2,10 +2,17 @@
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.ClienteRepository
 import com.kosking.app.datos.EmpleadoRepository
+import com.kosking.app.datos.IClienteRepository
+import com.kosking.app.datos.IEmpleadoRepository
+import com.kosking.app.datos.ILocalRepository
+import com.kosking.app.datos.IMovimientoRepository
+import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.LocalRepository
 import com.kosking.app.datos.MovimientoRepository
 import com.kosking.app.datos.UsuarioRepository
@@ -31,7 +38,13 @@ import kotlinx.coroutines.launch
 import com.kosking.app.util.UiEvent
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DuenoViewModel : ViewModel() {
+class DuenoViewModel(
+    private val clienteRepo: IClienteRepository = ClienteRepository,
+    private val empleadoRepo: IEmpleadoRepository = EmpleadoRepository,
+    private val localRepo: ILocalRepository = LocalRepository,
+    private val movimientoRepo: IMovimientoRepository = MovimientoRepository,
+    private val usuarioRepo: IUsuarioRepository = UsuarioRepository,
+) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
 
@@ -51,7 +64,7 @@ class DuenoViewModel : ViewModel() {
 
     val localData: StateFlow<Local?> = _localId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) LocalRepository.localFlow(id) else flowOf(null)
+            if (id.isNotBlank()) localRepo.localFlow(id) else flowOf(null)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
@@ -60,7 +73,7 @@ class DuenoViewModel : ViewModel() {
     fun cargarDatosSiNecesario(uid: String) {
         if (_localId.value.isNotBlank()) return
         viewModelScope.launch {
-            val usuario = try { UsuarioRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
+            val usuario = try { usuarioRepo.obtenerUsuario(uid) } catch (_: Exception) { null }
             if (usuario?.localId?.isNotBlank() == true) {
                 cargarDatos(usuario)
             } else {
@@ -73,11 +86,11 @@ class DuenoViewModel : ViewModel() {
         _nombreDueno.value = usuario.nombre
         if (usuario.localId.isNotBlank()) {
             _localId.value = usuario.localId
-            val local = LocalRepository.obtenerLocal(usuario.localId)
+            val local = localRepo.obtenerLocal(usuario.localId)
             _nombreLocal.value = local?.nombre ?: ""
             withTimeoutOrNull(8_000) {
-                val a = async { ClienteRepository.clientesFlow(usuario.localId).first() }
-                val b = async { MovimientoRepository.movimientosLocalFlow(usuario.localId).first() }
+                val a = async { clienteRepo.clientesFlow(usuario.localId).first() }
+                val b = async { movimientoRepo.movimientosLocalFlow(usuario.localId).first() }
                 a.await(); b.await()
             }
             _cargandoInicial.value = false
@@ -96,11 +109,11 @@ class DuenoViewModel : ViewModel() {
             _cargando.value = true
             try {
                 val uid = auth.currentUser?.uid ?: return@launch
-                val localId = LocalRepository.nuevoLocalId()
+                val localId = localRepo.nuevoLocalId()
                 val local = Local(id = localId, nombre = nombre, duenoUid = uid,
                     tipo = tipo, direccion = direccion)
-                LocalRepository.crearLocal(local)
-                UsuarioRepository.actualizarLocalIdUsuario(uid, localId)
+                localRepo.crearLocal(local)
+                usuarioRepo.actualizarLocalIdUsuario(uid, localId)
                 _localId.value = localId
                 _nombreLocal.value = nombre
                 onExito()
@@ -129,7 +142,7 @@ class DuenoViewModel : ViewModel() {
                     telefono = telefono,
                     horarios = horarios
                 ) ?: return@launch
-                LocalRepository.actualizarLocal(local)
+                localRepo.actualizarLocal(local)
                 _nombreLocal.value = nombre
                 onExito()
             } catch (e: Exception) {
@@ -143,12 +156,16 @@ class DuenoViewModel : ViewModel() {
 
     val clientes: StateFlow<List<Cliente>> = _localId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) ClienteRepository.clientesFlow(id) else flowOf(emptyList())
+            if (id.isNotBlank()) clienteRepo.clientesFlow(id) else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     companion object {
         const val LIMITE_CLIENTES_GRATIS = 150
+
+        val Factory = viewModelFactory {
+            initializer { DuenoViewModel() }
+        }
     }
 
     fun agregarCliente(nombre: String, telefono: String, domicilio: String, limiteCredito: Double = 0.0, deudaInicial: Double = 0.0, onExito: () -> Unit) {
@@ -166,7 +183,7 @@ class DuenoViewModel : ViewModel() {
                     domicilio = domicilio,
                     limiteCredito = limiteCredito
                 )
-                val clienteId = ClienteRepository.agregarCliente(cliente)
+                val clienteId = clienteRepo.agregarCliente(cliente)
                 if (deudaInicial > 0) {
                     val uid = auth.currentUser?.uid ?: ""
                     val mov = Movimiento(
@@ -179,7 +196,7 @@ class DuenoViewModel : ViewModel() {
                         anotadoPorUid = uid,
                         anotadoPorNombre = _nombreDueno.value
                     )
-                    MovimientoRepository.agregarMovimientos(listOf(mov))
+                    movimientoRepo.agregarMovimientos(listOf(mov))
                 }
                 onExito()
             } catch (e: Exception) {
@@ -193,7 +210,7 @@ class DuenoViewModel : ViewModel() {
 
     fun actualizarCliente(cliente: Cliente) {
         viewModelScope.launch {
-            try { ClienteRepository.actualizarCliente(cliente) }
+            try { clienteRepo.actualizarCliente(cliente) }
             catch (e: Exception) { CrashLogger.log(e, "actualizarCliente") }
         }
     }
@@ -202,12 +219,12 @@ class DuenoViewModel : ViewModel() {
         viewModelScope.launch {
             _cargando.value = true
             try {
-                val tieneMov = ClienteRepository.tieneMovimientos(cliente.id)
+                val tieneMov = clienteRepo.tieneMovimientos(cliente.id)
                 if (tieneMov) {
                     _uiEvents.trySend(UiEvent.Snackbar("No se puede eliminar: el cliente tiene movimientos registrados"))
                     return@launch
                 }
-                ClienteRepository.eliminarCliente(cliente.id)
+                clienteRepo.eliminarCliente(cliente.id)
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarCliente")
@@ -237,14 +254,14 @@ class DuenoViewModel : ViewModel() {
 
     val empleados: StateFlow<List<Empleado>> = _localId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) EmpleadoRepository.empleadosFlow(id) else flowOf(emptyList())
+            if (id.isNotBlank()) empleadoRepo.empleadosFlow(id) else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun eliminarEmpleado(empleadoId: String) {
         viewModelScope.launch {
             try {
-                EmpleadoRepository.eliminarEmpleado(empleadoId)
+                empleadoRepo.eliminarEmpleado(empleadoId)
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarEmpleado")
                 _uiEvents.trySend(UiEvent.Snackbar("No se pudo eliminar el empleado"))
@@ -255,7 +272,7 @@ class DuenoViewModel : ViewModel() {
     fun actualizarPermisoVerDeuda(empleadoId: String, puede: Boolean) {
         viewModelScope.launch {
             try {
-                EmpleadoRepository.actualizarCampoEmpleado(empleadoId, "puedeVerDeuda", puede)
+                empleadoRepo.actualizarCampoEmpleado(empleadoId, "puedeVerDeuda", puede)
             } catch (e: Exception) {
                 CrashLogger.log(e, "actualizarPermisoVerDeuda")
             }
@@ -268,12 +285,12 @@ class DuenoViewModel : ViewModel() {
             try {
                 val localId = resolverLocalId() ?: return@launch
                 if (_nombreLocal.value.isBlank()) {
-                    val local = LocalRepository.obtenerLocal(localId)
+                    val local = localRepo.obtenerLocal(localId)
                     _nombreLocal.value = local?.nombre ?: ""
                 }
                 val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
                 val codigo = (1..6).map { chars.random() }.joinToString("")
-                EmpleadoRepository.guardarCodigoEmpleado(localId, _nombreLocal.value, codigo)
+                empleadoRepo.guardarCodigoEmpleado(localId, _nombreLocal.value, codigo)
                 onExito(codigo)
             } catch (e: Exception) {
                 CrashLogger.log(e, "generarCodigoEmpleado")
@@ -288,7 +305,7 @@ class DuenoViewModel : ViewModel() {
         val existing = _localId.value
         if (existing.isNotBlank()) return existing
         val uid = auth.currentUser?.uid ?: run { _uiEvents.trySend(UiEvent.Snackbar("Sesión no válida. Cerrá y volvé a abrir la app.")); return null }
-        val usuario = try { UsuarioRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
+        val usuario = try { usuarioRepo.obtenerUsuario(uid) } catch (_: Exception) { null }
         if (usuario?.localId?.isNotBlank() == true) {
             _localId.value = usuario.localId
             return usuario.localId

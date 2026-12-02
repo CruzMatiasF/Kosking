@@ -1,4 +1,4 @@
-package com.kosking.app.datos
+﻿package com.kosking.app.datos
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.kosking.app.modelo.Local
@@ -7,25 +7,25 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
-object LocalRepository {
+object LocalRepository : ILocalRepository {
 
     private val db = FirebaseFirestore.getInstance()
 
-    fun nuevoLocalId(): String = db.collection("locales").document().id
+    override fun nuevoLocalId(): String = db.collection("locales").document().id
 
-    suspend fun crearLocal(local: Local) {
+    override suspend fun crearLocal(local: Local) {
         db.collection("locales").document(local.id).set(local).await()
     }
 
-    suspend fun obtenerLocal(localId: String): Local? =
+    override suspend fun obtenerLocal(localId: String): Local? =
         db.collection("locales").document(localId).get().await()
             .toObject(Local::class.java)
 
-    suspend fun actualizarLocal(local: Local) {
+    override suspend fun actualizarLocal(local: Local) {
         db.collection("locales").document(local.id).set(local).await()
     }
 
-    fun localFlow(localId: String): Flow<Local?> = callbackFlow {
+    override fun localFlow(localId: String): Flow<Local?> = callbackFlow {
         val sub = db.collection("locales").document(localId)
             .addSnapshotListener { snap, _ -> trySend(snap?.toObject(Local::class.java)) }
         awaitClose { sub.remove() }

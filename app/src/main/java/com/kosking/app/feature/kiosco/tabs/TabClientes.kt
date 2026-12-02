@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -237,7 +238,7 @@ fun TabClientes(
                                         modifier = Modifier.size(36.dp)
                                     ) {
                                         Icon(
-                                            Icons.Default.Chat,
+                                            Icons.AutoMirrored.Filled.Chat,
                                             contentDescription = "Recordar deuda por WhatsApp",
                                             modifier = Modifier.size(18.dp),
                                             tint = ColorWhatsApp

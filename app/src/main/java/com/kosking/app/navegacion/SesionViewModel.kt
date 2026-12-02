@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.kosking.app.datos.SesionState
+import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.dueno.DuenoViewModel
 import com.kosking.app.empleado.EmpleadoViewModel
@@ -22,7 +23,8 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalCoroutinesApi::class)
 class SesionViewModel(
     private val duenoVm: DuenoViewModel,
-    private val empleadoVm: EmpleadoViewModel
+    private val empleadoVm: EmpleadoViewModel,
+    private val usuarioRepo: IUsuarioRepository = UsuarioRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -66,7 +68,7 @@ class SesionViewModel(
             _authUser.collect { user ->
                 if (user != null) {
                     try {
-                        val u = UsuarioRepository.obtenerUsuario(user.uid)
+                        val u = usuarioRepo.obtenerUsuario(user.uid)
                         _nombreUsuario.value = u?.nombre ?: user.displayName ?: ""
                     } catch (_: Exception) {}
                     duenoVm.cargarDatosSiNecesario(user.uid)

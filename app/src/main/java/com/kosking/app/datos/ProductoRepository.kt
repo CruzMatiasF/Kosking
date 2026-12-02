@@ -1,4 +1,4 @@
-package com.kosking.app.datos
+﻿package com.kosking.app.datos
 
 import android.net.Uri
 import com.google.firebase.firestore.FirebaseFirestore
@@ -11,12 +11,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
-object ProductoRepository {
+object ProductoRepository : IProductoRepository {
 
     private val db = FirebaseFirestore.getInstance()
     private var cacheGlobal: List<String>? = null
 
-    fun productosFlow(localId: String): Flow<List<Producto>> = callbackFlow {
+    override fun productosFlow(localId: String): Flow<List<Producto>> = callbackFlow {
         val sub = db.collection("productos")
             .whereEqualTo("localId", localId)
             .addSnapshotListener { snap, error ->
@@ -26,16 +26,16 @@ object ProductoRepository {
         awaitClose { sub.remove() }
     }
 
-    fun nuevoProductoId(): String = db.collection("productos").document().id
+    override fun nuevoProductoId(): String = db.collection("productos").document().id
 
-    suspend fun subirImagenProducto(localId: String, productoId: String, uri: Uri): String {
+    override suspend fun subirImagenProducto(localId: String, productoId: String, uri: Uri): String {
         val ref = FirebaseStorage.getInstance()
             .reference.child("locales/$localId/productos/$productoId.jpg")
         ref.putFile(uri).await()
         return ref.downloadUrl.await().toString()
     }
 
-    suspend fun upsertProductosBatch(localId: String, items: List<Triple<String, Double, Int>>, productosEnMemoria: List<Producto>) {
+    override suspend fun upsertProductosBatch(localId: String, items: List<Triple<String, Double, Int>>, productosEnMemoria: List<Producto>) {
         if (items.isEmpty()) return
         val batch = db.batch()
         items.filter { it.first.isNotBlank() }.forEach { (nombre, precio, cantidad) ->
@@ -55,7 +55,7 @@ object ProductoRepository {
         batch.commit().await()
     }
 
-    suspend fun upsertProducto(localId: String, nombre: String, precio: Double, categoria: String = "", imagenUrl: String = "", productoId: String? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "") {
+    override suspend fun upsertProducto(localId: String, nombre: String, precio: Double, categoria: String, imagenUrl: String, productoId: String?, codigoBarras: String, detalle: String, unidadVenta: String) {
         if (nombre.isBlank()) return
         val snap = db.collection("productos")
             .whereEqualTo("localId", localId)
@@ -80,18 +80,18 @@ object ProductoRepository {
         }
     }
 
-    suspend fun editarProducto(productoId: String, nombre: String, precio: Double, categoria: String = "", imagenUrl: String? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "") {
+    override suspend fun editarProducto(productoId: String, nombre: String, precio: Double, categoria: String, imagenUrl: String?, codigoBarras: String, detalle: String, unidadVenta: String) {
         val updates = mutableMapOf<String, Any>("nombre" to nombre, "ultimoPrecio" to precio, "categoria" to categoria, "detalle" to detalle, "unidadVenta" to unidadVenta)
         if (imagenUrl != null) updates["imagenUrl"] = imagenUrl
         if (codigoBarras.isNotBlank()) updates["codigoBarras"] = codigoBarras
         db.collection("productos").document(productoId).update(updates).await()
     }
 
-    suspend fun eliminarProducto(productoId: String) {
+    override suspend fun eliminarProducto(productoId: String) {
         db.collection("productos").document(productoId).delete().await()
     }
 
-    suspend fun migrarProductosUsuario(uid: String, nuevoLocalId: String) {
+    override suspend fun migrarProductosUsuario(uid: String, nuevoLocalId: String) {
         val snap = db.collection("productos").whereEqualTo("localId", uid).get().await()
         if (snap.isEmpty) return
         val batch = db.batch()
@@ -99,7 +99,7 @@ object ProductoRepository {
         batch.commit().await()
     }
 
-    suspend fun buscarProductosGlobales(query: String): List<String> {
+    override suspend fun buscarProductosGlobales(query: String): List<String> {
         if (query.length < 2) return emptyList()
         val catalogo = cacheGlobal ?: run {
             val snap = db.collection("productos_globales")
@@ -114,7 +114,7 @@ object ProductoRepository {
         }.take(10)
     }
 
-    suspend fun upsertProductoGlobal(nombre: String) {
+    override suspend fun upsertProductoGlobal(nombre: String) {
         val normalizado = normalizarNombre(nombre)
         if (normalizado.isBlank()) return
         val id = normalizado.lowercase().replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
@@ -124,7 +124,7 @@ object ProductoRepository {
         cacheGlobal = null
     }
 
-    suspend fun syncProductosGlobales(nombres: List<String>) {
+    override suspend fun syncProductosGlobales(nombres: List<String>) {
         if (nombres.isEmpty()) return
         nombres.filter { it.isNotBlank() }
             .map { normalizarNombre(it) }

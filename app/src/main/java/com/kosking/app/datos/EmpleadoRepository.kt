@@ -1,4 +1,4 @@
-package com.kosking.app.datos
+﻿package com.kosking.app.datos
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.kosking.app.modelo.Empleado
@@ -7,11 +7,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
-object EmpleadoRepository {
+object EmpleadoRepository : IEmpleadoRepository {
 
     private val db = FirebaseFirestore.getInstance()
 
-    fun empleadoFlowPorUid(uid: String, localId: String): Flow<Empleado?> = callbackFlow {
+    override fun empleadoFlowPorUid(uid: String, localId: String): Flow<Empleado?> = callbackFlow {
         val sub = db.collection("empleados")
             .whereEqualTo("uid", uid)
             .whereEqualTo("localId", localId)
@@ -21,7 +21,7 @@ object EmpleadoRepository {
         awaitClose { sub.remove() }
     }
 
-    fun empleadosFlow(localId: String): Flow<List<Empleado>> = callbackFlow {
+    override fun empleadosFlow(localId: String): Flow<List<Empleado>> = callbackFlow {
         val sub = db.collection("empleados")
             .whereEqualTo("localId", localId)
             .addSnapshotListener { snap, _ ->
@@ -30,20 +30,20 @@ object EmpleadoRepository {
         awaitClose { sub.remove() }
     }
 
-    suspend fun agregarEmpleado(empleado: Empleado) {
+    override suspend fun agregarEmpleado(empleado: Empleado) {
         val ref = db.collection("empleados").document()
         ref.set(empleado.copy(id = ref.id)).await()
     }
 
-    suspend fun eliminarEmpleado(empleadoId: String) {
+    override suspend fun eliminarEmpleado(empleadoId: String) {
         db.collection("empleados").document(empleadoId).delete().await()
     }
 
-    suspend fun actualizarCampoEmpleado(empleadoId: String, campo: String, valor: Any) {
+    override suspend fun actualizarCampoEmpleado(empleadoId: String, campo: String, valor: Any) {
         db.collection("empleados").document(empleadoId).update(campo, valor).await()
     }
 
-    suspend fun verificarYUsarCodigoEmpleado(codigo: String, uid: String): String? {
+    override suspend fun verificarYUsarCodigoEmpleado(codigo: String, uid: String): String? {
         val snap = db.collection("codigosEmpleado")
             .whereEqualTo("codigo", codigo)
             .get().await()
@@ -53,13 +53,13 @@ object EmpleadoRepository {
         return localId
     }
 
-    suspend fun guardarCodigoEmpleado(localId: String, nombreLocal: String, codigo: String) {
+    override suspend fun guardarCodigoEmpleado(localId: String, nombreLocal: String, codigo: String) {
         db.collection("codigosEmpleado").document().set(
             mapOf("localId" to localId, "nombreLocal" to nombreLocal, "codigo" to codigo, "usado" to false)
         ).await()
     }
 
-    suspend fun actualizarNombreEmpleadoPorUid(uid: String, localId: String, nombre: String) {
+    override suspend fun actualizarNombreEmpleadoPorUid(uid: String, localId: String, nombre: String) {
         val snap = db.collection("empleados")
             .whereEqualTo("uid", uid)
             .whereEqualTo("localId", localId)
@@ -67,7 +67,7 @@ object EmpleadoRepository {
         snap.documents.forEach { it.reference.update("nombre", nombre).await() }
     }
 
-    suspend fun eliminarEmpleadoPorUid(uid: String, localId: String) {
+    override suspend fun eliminarEmpleadoPorUid(uid: String, localId: String) {
         val snap = db.collection("empleados")
             .whereEqualTo("uid", uid)
             .whereEqualTo("localId", localId)

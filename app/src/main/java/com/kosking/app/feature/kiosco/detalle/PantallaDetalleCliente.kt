@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import com.kosking.app.util.PdfExportUtil
 import androidx.compose.material3.*
@@ -157,7 +158,7 @@ fun PantallaDetalleCliente(
                         if (cliente.telefono.isNotBlank() && movimientos.isNotEmpty()) {
                             Box {
                                 IconButton(onClick = { mostrarMenuWA = true }) {
-                                    Icon(Icons.Default.Chat, "WhatsApp")
+                                    Icon(Icons.AutoMirrored.Filled.Chat, "WhatsApp")
                                 }
                                 DropdownMenu(expanded = mostrarMenuWA, onDismissRequest = { mostrarMenuWA = false }) {
                                     DropdownMenuItem(

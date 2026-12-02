@@ -1,4 +1,4 @@
-package com.kosking.app.datos
+﻿package com.kosking.app.datos
 
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
@@ -11,11 +11,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
-object MovimientoRepository {
+object MovimientoRepository : IMovimientoRepository {
 
     private val db = FirebaseFirestore.getInstance()
 
-    fun movimientosLocalFlow(localId: String, diasAtras: Int = 90): Flow<List<Movimiento>> = callbackFlow {
+    override fun movimientosLocalFlow(localId: String, diasAtras: Int): Flow<List<Movimiento>> = callbackFlow {
         val desdeTs = Timestamp(System.currentTimeMillis() / 1000 - diasAtras * 86400L, 0)
         val sub = db.collection("movimientos")
             .whereEqualTo("localId", localId)
@@ -28,11 +28,11 @@ object MovimientoRepository {
         awaitClose { sub.remove() }
     }
 
-    suspend fun obtenerMovimiento(id: String): Movimiento? =
+    override suspend fun obtenerMovimiento(id: String): Movimiento? =
         db.collection("movimientos").document(id).get().await()
             .toObject(Movimiento::class.java)
 
-    fun movimientosClienteFlow(clienteId: String): Flow<List<Movimiento>> = callbackFlow {
+    override fun movimientosClienteFlow(clienteId: String): Flow<List<Movimiento>> = callbackFlow {
         val sub = db.collection("movimientos")
             .whereEqualTo("clienteId", clienteId)
             .orderBy("fecha", Query.Direction.DESCENDING)
@@ -44,7 +44,7 @@ object MovimientoRepository {
         awaitClose { sub.remove() }
     }
 
-    suspend fun agregarMovimientos(movimientos: List<Movimiento>) {
+    override suspend fun agregarMovimientos(movimientos: List<Movimiento>) {
         if (movimientos.isEmpty()) return
         val clienteId = movimientos.first().clienteId
         val tipo = movimientos.first().tipo
@@ -60,12 +60,12 @@ object MovimientoRepository {
         batch.commit().await()
     }
 
-    suspend fun registrarVenta(venta: Venta) {
+    override suspend fun registrarVenta(venta: Venta) {
         val ref = db.collection("ventas").document()
         ref.set(venta.copy(id = ref.id)).await()
     }
 
-    fun ventasLocalFlow(localId: String, diasAtras: Int = 7): Flow<List<Venta>> = callbackFlow {
+    override fun ventasLocalFlow(localId: String, diasAtras: Int): Flow<List<Venta>> = callbackFlow {
         val desdeTs = Timestamp(System.currentTimeMillis() / 1000 - diasAtras * 86400L, 0)
         val sub = db.collection("ventas")
             .whereEqualTo("localId", localId)
@@ -79,7 +79,7 @@ object MovimientoRepository {
         awaitClose { sub.remove() }
     }
 
-    suspend fun anularMovimiento(movimientoId: String, clienteId: String, monto: Double, tipo: String, motivo: String) {
+    override suspend fun anularMovimiento(movimientoId: String, clienteId: String, monto: Double, tipo: String, motivo: String) {
         val delta = if (tipo == "cargo") -monto else monto
         val batch = db.batch()
         batch.update(db.collection("movimientos").document(movimientoId), "anulado", true, "motivoAnulacion", motivo)
@@ -87,7 +87,7 @@ object MovimientoRepository {
         batch.commit().await()
     }
 
-    suspend fun corregirMontoMovimiento(movimientoId: String, clienteId: String, montoViejo: Double, montoNuevo: Double, tipo: String) {
+    override suspend fun corregirMontoMovimiento(movimientoId: String, clienteId: String, montoViejo: Double, montoNuevo: Double, tipo: String) {
         val delta = if (tipo == "cargo") montoNuevo - montoViejo else montoViejo - montoNuevo
         val batch = db.batch()
         batch.update(db.collection("movimientos").document(movimientoId), "monto", montoNuevo)
@@ -95,7 +95,7 @@ object MovimientoRepository {
         batch.commit().await()
     }
 
-    suspend fun marcarDisputado(movimientoId: String, disputado: Boolean) {
+    override suspend fun marcarDisputado(movimientoId: String, disputado: Boolean) {
         db.collection("movimientos").document(movimientoId)
             .update("disputado", disputado).await()
     }

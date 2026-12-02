@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
@@ -199,7 +200,7 @@ internal fun TabMas(
             Spacer(Modifier.height(4.dp))
             SeccionHeader("APP")
             Card(modifier = Modifier.fillMaxWidth()) {
-                MasItem(Icons.Default.HelpOutline, "Ayuda y soporte",
+                MasItem(Icons.AutoMirrored.Filled.HelpOutline, "Ayuda y soporte",
                     "WhatsApp, correo y preguntas frecuentes", onSoporte)
                 HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 MasItem(Icons.Default.Info, "Acerca de Kosking",
@@ -236,7 +237,7 @@ internal fun TabMas(
             Spacer(Modifier.height(4.dp))
             SeccionHeader("APP")
             Card(modifier = Modifier.fillMaxWidth()) {
-                MasItem(Icons.Default.HelpOutline, "Ayuda y soporte",
+                MasItem(Icons.AutoMirrored.Filled.HelpOutline, "Ayuda y soporte",
                     "WhatsApp, correo y preguntas frecuentes", onSoporte)
                 HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 MasItem(Icons.Default.Info, "Acerca de Kosking", "Versión y créditos", onAcercaDe)

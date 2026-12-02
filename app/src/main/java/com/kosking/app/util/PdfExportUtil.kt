@@ -17,12 +17,13 @@ import java.util.Locale
 
 object PdfExportUtil {
 
-    private val moneda = NumberFormat.getCurrencyInstance(Locale("es", "AR")).apply {
+    private val localeAR = Locale.forLanguageTag("es-AR")
+    private val moneda = NumberFormat.getCurrencyInstance(localeAR).apply {
         maximumFractionDigits = 0
     }
-    private val fmtFechaHora = SimpleDateFormat("dd/MM HH:mm", Locale("es", "AR"))
-    private val fmtFecha = SimpleDateFormat("dd/MM/yyyy", Locale("es", "AR"))
-    private val fmtHora = SimpleDateFormat("HH:mm", Locale("es", "AR"))
+    private val fmtFechaHora = SimpleDateFormat("dd/MM HH:mm", localeAR)
+    private val fmtFecha = SimpleDateFormat("dd/MM/yyyy", localeAR)
+    private val fmtHora = SimpleDateFormat("HH:mm", localeAR)
 
     private const val PAGE_WIDTH = 595
     private const val PAGE_HEIGHT = 842

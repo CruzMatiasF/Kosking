@@ -12,6 +12,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -102,7 +104,7 @@ internal fun TabCuaderno(
                 modifier = Modifier.padding(32.dp)
             ) {
                 Icon(
-                    Icons.Default.MenuBook, null,
+                    Icons.AutoMirrored.Filled.MenuBook, null,
                     modifier = Modifier.size(48.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                 )
@@ -305,7 +307,7 @@ internal fun TabCuaderno(
                                         modifier = Modifier.size(32.dp)
                                     ) {
                                         Icon(
-                                            Icons.Default.Chat,
+                                            Icons.AutoMirrored.Filled.Chat,
                                             contentDescription = "Enviar ticket",
                                             modifier = Modifier.size(16.dp),
                                             tint = com.kosking.app.feature.kiosco.ColorWhatsApp

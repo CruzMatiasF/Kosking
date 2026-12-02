@@ -1,4 +1,4 @@
-package com.kosking.app.datos
+﻿package com.kosking.app.datos
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.kosking.app.modelo.Cliente
@@ -7,11 +7,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
-object ClienteRepository {
+object ClienteRepository : IClienteRepository {
 
     private val db = FirebaseFirestore.getInstance()
 
-    fun clientesFlow(localId: String): Flow<List<Cliente>> = callbackFlow {
+    override fun clientesFlow(localId: String): Flow<List<Cliente>> = callbackFlow {
         val sub = db.collection("clientes")
             .whereEqualTo("localId", localId)
             .addSnapshotListener { snap, _ ->
@@ -20,14 +20,14 @@ object ClienteRepository {
         awaitClose { sub.remove() }
     }
 
-    suspend fun agregarCliente(cliente: Cliente): String {
+    override suspend fun agregarCliente(cliente: Cliente): String {
         val ref = db.collection("clientes").document()
         val conId = cliente.copy(id = ref.id)
         ref.set(conId).await()
         return ref.id
     }
 
-    suspend fun actualizarCliente(cliente: Cliente) {
+    override suspend fun actualizarCliente(cliente: Cliente) {
         db.collection("clientes").document(cliente.id).update(
             mapOf(
                 "nombre" to cliente.nombre,
@@ -43,11 +43,11 @@ object ClienteRepository {
         ).await()
     }
 
-    suspend fun eliminarCliente(clienteId: String) {
+    override suspend fun eliminarCliente(clienteId: String) {
         db.collection("clientes").document(clienteId).delete().await()
     }
 
-    suspend fun tieneMovimientos(clienteId: String): Boolean {
+    override suspend fun tieneMovimientos(clienteId: String): Boolean {
         val snap = db.collection("movimientos")
             .whereEqualTo("clienteId", clienteId)
             .limit(1)

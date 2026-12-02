@@ -6,7 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -118,7 +118,7 @@ fun PantallaBloqueo(onDesbloqueado: () -> Unit) {
                                 "del" -> TeclaPin(
                                     onClick = { if (digitos.isNotEmpty()) digitos = digitos.dropLast(1); errorMsg = null }
                                 ) {
-                                    Icon(Icons.Default.Backspace, null, Modifier.size(22.dp))
+                                    Icon(Icons.AutoMirrored.Filled.Backspace, null, Modifier.size(22.dp))
                                 }
                                 "bio" -> if (biometricoHabilitado && biometricoDisponible) {
                                     TeclaPin(onClick = { lanzarBiometrico() }) {

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.StickyNote2
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -287,7 +288,7 @@ internal fun SeccionInfoCliente(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(
-                            if (esAlerta) Icons.Default.Warning else Icons.Default.StickyNote2,
+                            if (esAlerta) Icons.Default.Warning else Icons.AutoMirrored.Filled.StickyNote2,
                             null,
                             Modifier.size(16.dp).padding(top = 1.dp),
                             tint = if (esAlerta) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant

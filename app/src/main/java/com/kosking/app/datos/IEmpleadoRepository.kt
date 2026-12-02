@@ -1,0 +1,16 @@
+package com.kosking.app.datos
+
+import com.kosking.app.modelo.Empleado
+import kotlinx.coroutines.flow.Flow
+
+interface IEmpleadoRepository {
+    fun empleadoFlowPorUid(uid: String, localId: String): Flow<Empleado?>
+    fun empleadosFlow(localId: String): Flow<List<Empleado>>
+    suspend fun agregarEmpleado(empleado: Empleado)
+    suspend fun eliminarEmpleado(empleadoId: String)
+    suspend fun actualizarCampoEmpleado(empleadoId: String, campo: String, valor: Any)
+    suspend fun verificarYUsarCodigoEmpleado(codigo: String, uid: String): String?
+    suspend fun guardarCodigoEmpleado(localId: String, nombreLocal: String, codigo: String)
+    suspend fun actualizarNombreEmpleadoPorUid(uid: String, localId: String, nombre: String)
+    suspend fun eliminarEmpleadoPorUid(uid: String, localId: String)
+}

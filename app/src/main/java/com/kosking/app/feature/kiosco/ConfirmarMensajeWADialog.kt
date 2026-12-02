@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,7 +27,7 @@ fun ConfirmarMensajeWADialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.Chat, null, tint = ColorWhatsApp)
+                Icon(Icons.AutoMirrored.Filled.Chat, null, tint = ColorWhatsApp)
                 Text("Mensaje de WhatsApp")
             }
         },
@@ -51,7 +51,7 @@ fun ConfirmarMensajeWADialog(
                 onClick = onConfirmar,
                 colors = ButtonDefaults.buttonColors(containerColor = ColorWhatsApp)
             ) {
-                Icon(Icons.Default.Chat, null, Modifier.size(16.dp))
+                Icon(Icons.AutoMirrored.Filled.Chat, null, Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Enviar")
             }

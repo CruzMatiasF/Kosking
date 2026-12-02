@@ -1,9 +1,13 @@
-package com.kosking.app.dueno
+﻿package com.kosking.app.dueno
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.util.CrashLogger
+import com.kosking.app.datos.IMovimientoRepository
+import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.MovimientoRepository
 import com.kosking.app.datos.ProductoRepository
 import com.kosking.app.modelo.ItemAnotado
@@ -29,7 +33,10 @@ import com.kosking.app.util.UiEvent
 import java.util.Calendar
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class MovimientosViewModel : ViewModel() {
+class MovimientosViewModel(
+    private val movimientoRepo: IMovimientoRepository = MovimientoRepository,
+    private val productoRepo: IProductoRepository = ProductoRepository,
+) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
 
@@ -49,13 +56,13 @@ class MovimientosViewModel : ViewModel() {
 
     val movimientosLocal: StateFlow<List<Movimiento>> = _localId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) MovimientoRepository.movimientosLocalFlow(id) else flowOf(emptyList())
+            if (id.isNotBlank()) movimientoRepo.movimientosLocalFlow(id) else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val ventasLocal: StateFlow<List<Venta>> = _localId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) MovimientoRepository.ventasLocalFlow(id) else flowOf(emptyList())
+            if (id.isNotBlank()) movimientoRepo.ventasLocalFlow(id) else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -75,7 +82,7 @@ class MovimientosViewModel : ViewModel() {
 
     val movimientosDetalle: StateFlow<List<Movimiento>> = _detalleClienteId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) MovimientoRepository.movimientosClienteFlow(id)
+            if (id.isNotBlank()) movimientoRepo.movimientosClienteFlow(id)
             else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -87,7 +94,7 @@ class MovimientosViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 withTimeoutOrNull(8_000) {
-                    MovimientoRepository.movimientosClienteFlow(clienteId).first()
+                    movimientoRepo.movimientosClienteFlow(clienteId).first()
                 }
                 if (_detalleClienteId.value != clienteId) return@launch
                 _detalleLoaded.value = true
@@ -107,7 +114,7 @@ class MovimientosViewModel : ViewModel() {
         if (enCache == null) {
             viewModelScope.launch {
                 try {
-                    val mov = MovimientoRepository.obtenerMovimiento(id)
+                    val mov = movimientoRepo.obtenerMovimiento(id)
                     _movimientoSeleccionado.value = mov
                     if (mov == null) _uiEvents.trySend(UiEvent.Snackbar("No se encontró el movimiento"))
                 } catch (e: Exception) {
@@ -136,8 +143,8 @@ class MovimientosViewModel : ViewModel() {
                     registradoPorUid = uid,
                     registradoPorNombre = _nombreDueno.value
                 )
-                MovimientoRepository.registrarVenta(venta)
-                ProductoRepository.upsertProductosBatch(
+                movimientoRepo.registrarVenta(venta)
+                productoRepo.upsertProductosBatch(
                     _localId.value,
                     items.map { Triple(it.nombre, it.precio * it.cantidad, it.cantidad) },
                     productos
@@ -179,8 +186,8 @@ class MovimientosViewModel : ViewModel() {
                         grupoId = grupoId
                     )
                 }
-                MovimientoRepository.agregarMovimientos(movs)
-                ProductoRepository.upsertProductosBatch(_localId.value, items, productos)
+                movimientoRepo.agregarMovimientos(movs)
+                productoRepo.upsertProductosBatch(_localId.value, items, productos)
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "agregarMovimientos")
@@ -192,12 +199,11 @@ class MovimientosViewModel : ViewModel() {
         }
     }
 
-
     fun anularMovimiento(movimientoId: String, clienteId: String, monto: Double, tipo: String, motivo: String, onExito: () -> Unit = {}) {
         viewModelScope.launch {
             _cargando.value = true
             try {
-                MovimientoRepository.anularMovimiento(movimientoId, clienteId, monto, tipo, motivo)
+                movimientoRepo.anularMovimiento(movimientoId, clienteId, monto, tipo, motivo)
                 if (_movimientoSeleccionado.value?.id == movimientoId) {
                     _movimientoSeleccionado.value = _movimientoSeleccionado.value?.copy(anulado = true, motivoAnulacion = motivo)
                 }
@@ -215,7 +221,7 @@ class MovimientosViewModel : ViewModel() {
         viewModelScope.launch {
             _cargando.value = true
             try {
-                MovimientoRepository.corregirMontoMovimiento(movimientoId, clienteId, montoViejo, montoNuevo, tipo)
+                movimientoRepo.corregirMontoMovimiento(movimientoId, clienteId, montoViejo, montoNuevo, tipo)
                 if (_movimientoSeleccionado.value?.id == movimientoId) {
                     _movimientoSeleccionado.value = _movimientoSeleccionado.value?.copy(monto = montoNuevo)
                 }
@@ -232,7 +238,7 @@ class MovimientosViewModel : ViewModel() {
     fun marcarDisputado(movimientoId: String, disputado: Boolean) {
         viewModelScope.launch {
             try {
-                MovimientoRepository.marcarDisputado(movimientoId, disputado)
+                movimientoRepo.marcarDisputado(movimientoId, disputado)
                 if (_movimientoSeleccionado.value?.id == movimientoId) {
                     _movimientoSeleccionado.value = _movimientoSeleccionado.value?.copy(disputado = disputado)
                 }
@@ -240,6 +246,12 @@ class MovimientosViewModel : ViewModel() {
                 CrashLogger.log(e, "marcarDisputado")
                 _uiEvents.trySend(UiEvent.Snackbar("No se pudo actualizar el movimiento"))
             }
+        }
+    }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer { MovimientosViewModel() }
         }
     }
 }

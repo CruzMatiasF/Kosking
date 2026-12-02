@@ -1,10 +1,15 @@
-package com.kosking.app.dueno
+﻿package com.kosking.app.dueno
 
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.util.CrashLogger
+import com.kosking.app.datos.ILocalRepository
+import com.kosking.app.datos.IProductoRepository
+import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.LocalRepository
 import com.kosking.app.datos.ProductoRepository
 import com.kosking.app.datos.UsuarioRepository
@@ -30,7 +35,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import com.kosking.app.util.UiEvent
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ProductosViewModel : ViewModel() {
+class ProductosViewModel(
+    private val localRepo: ILocalRepository = LocalRepository,
+    private val productoRepo: IProductoRepository = ProductoRepository,
+    private val usuarioRepo: IUsuarioRepository = UsuarioRepository,
+) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
 
@@ -45,14 +54,14 @@ class ProductosViewModel : ViewModel() {
 
     val localData: StateFlow<Local?> = _localId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) LocalRepository.localFlow(id) else flowOf(null)
+            if (id.isNotBlank()) localRepo.localFlow(id) else flowOf(null)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val productos: StateFlow<List<Producto>> = _localId
         .flatMapLatest { id ->
             val effectiveId = id.ifBlank { auth.currentUser?.uid ?: "" }
-            if (effectiveId.isNotBlank()) ProductoRepository.productosFlow(effectiveId) else flowOf(emptyList())
+            if (effectiveId.isNotBlank()) productoRepo.productosFlow(effectiveId) else flowOf(emptyList())
         }
         .map { lista -> lista.sortedByDescending { it.vecesUsado } }
         .flowOn(Dispatchers.Default)
@@ -66,7 +75,7 @@ class ProductosViewModel : ViewModel() {
             if (!syncProductosHecho && lista != null) {
                 syncProductosHecho = true
                 launch(Dispatchers.Default) {
-                    try { ProductoRepository.syncProductosGlobales(lista.map { it.nombre }) }
+                    try { productoRepo.syncProductosGlobales(lista.map { it.nombre }) }
                     catch (e: Exception) { CrashLogger.log(e, "syncProductosGlobales") }
                 }
             }
@@ -74,13 +83,13 @@ class ProductosViewModel : ViewModel() {
     }
 
     suspend fun buscarProductosGlobales(query: String): List<String> =
-        ProductoRepository.buscarProductosGlobales(query)
+        productoRepo.buscarProductosGlobales(query)
 
     private suspend fun resolverLocalId(): String? {
         val existing = _localId.value
         if (existing.isNotBlank()) return existing
         val uid = auth.currentUser?.uid ?: run { _uiEvents.trySend(UiEvent.Snackbar("Sesión no válida. Cerrá y volvé a abrir la app.")); return null }
-        val usuario = try { UsuarioRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
+        val usuario = try { usuarioRepo.obtenerUsuario(uid) } catch (_: Exception) { null }
         if (usuario?.localId?.isNotBlank() == true) {
             _localId.value = usuario.localId
             return usuario.localId
@@ -93,18 +102,18 @@ class ProductosViewModel : ViewModel() {
             _cargando.value = true
             try {
                 val localId = resolverLocalId() ?: return@launch
-                val targetId = productoId ?: ProductoRepository.nuevoProductoId()
+                val targetId = productoId ?: productoRepo.nuevoProductoId()
                 val imagenUrl: String? = when {
                     imagenUri == Uri.EMPTY -> ""
-                    imagenUri != null -> try { ProductoRepository.subirImagenProducto(localId, targetId, imagenUri) }
+                    imagenUri != null -> try { productoRepo.subirImagenProducto(localId, targetId, imagenUri) }
                         catch (e: Exception) { CrashLogger.log(e, "subirImagenProducto"); null }
                     else -> null
                 }
                 if (productoId != null) {
-                    ProductoRepository.editarProducto(productoId, nombre, precio, categoria, imagenUrl, codigoBarras, detalle, unidadVenta)
+                    productoRepo.editarProducto(productoId, nombre, precio, categoria, imagenUrl, codigoBarras, detalle, unidadVenta)
                 } else {
-                    ProductoRepository.upsertProducto(localId, nombre, precio, categoria, imagenUrl ?: "", targetId, codigoBarras, detalle, unidadVenta)
-                    try { ProductoRepository.upsertProductoGlobal(nombre) }
+                    productoRepo.upsertProducto(localId, nombre, precio, categoria, imagenUrl ?: "", targetId, codigoBarras, detalle, unidadVenta)
+                    try { productoRepo.upsertProductoGlobal(nombre) }
                     catch (e: Exception) { CrashLogger.log(e, "upsertProductoGlobal") }
                 }
                 onExito()
@@ -130,7 +139,7 @@ class ProductosViewModel : ViewModel() {
                     if (lista.none { it.nombre.equals(nombre, ignoreCase = true) })
                         lista.add(CategoriaLocal(nombre))
                 }
-                LocalRepository.actualizarLocal(local.copy(categorias = lista))
+                localRepo.actualizarLocal(local.copy(categorias = lista))
             } catch (e: Exception) {
                 CrashLogger.log(e, "guardarCategoria")
                 _uiEvents.trySend(UiEvent.Snackbar("No se pudo guardar la categoría"))
@@ -142,7 +151,7 @@ class ProductosViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val local = localData.value ?: return@launch
-                LocalRepository.actualizarLocal(local.copy(categorias = local.categorias.filter { it.nombre != nombre }))
+                localRepo.actualizarLocal(local.copy(categorias = local.categorias.filter { it.nombre != nombre }))
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarCategoria")
                 _uiEvents.trySend(UiEvent.Snackbar("No se pudo eliminar la categoría"))
@@ -153,11 +162,17 @@ class ProductosViewModel : ViewModel() {
     fun eliminarProducto(producto: Producto) {
         viewModelScope.launch {
             try {
-                ProductoRepository.eliminarProducto(producto.id)
+                productoRepo.eliminarProducto(producto.id)
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarProducto")
                 _uiEvents.trySend(UiEvent.Snackbar("No se pudo eliminar el producto"))
             }
+        }
+    }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer { ProductosViewModel() }
         }
     }
 }

@@ -23,7 +23,6 @@ import com.kosking.app.feature.kiosco.detalle.PantallaDetalleMovimiento
 import com.kosking.app.empleado.EmpleadoViewModel
 import com.kosking.app.empleado.PantallaIngresarCodigo
 import com.kosking.app.home.PantallaHome
-import com.kosking.app.datos.ProductoRepository
 import com.kosking.app.datos.StartupUseCase
 import com.kosking.app.autenticacion.PantallaOnboarding
 import com.kosking.app.autenticacion.PantallaElegirRubro
@@ -243,20 +242,8 @@ fun KoskingNavHost(
         }
 
         composable(Rutas.CREAR_LOCAL) {
-            val scope = rememberCoroutineScope()
             PantallaCrearLocal(
-                onLocalCreado = {
-                    scope.launch {
-                        // Migrar productos personales (guardados bajo UID) al nuevo local
-                        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-                        val localId = duenoVm.localId.value
-                        if (uid != null && localId.isNotBlank()) {
-                            try { ProductoRepository.migrarProductosUsuario(uid, localId) }
-                            catch (_: Exception) {}
-                        }
-                        nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
-                    }
-                },
+                onLocalCreado = { nav.popBackStack(Rutas.EXPLORAR, inclusive = false) },
                 onVolver = { nav.popBackStack(Rutas.EXPLORAR, inclusive = false) },
                 vm = duenoVm
             )

@@ -9,9 +9,12 @@ import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.EmpleadoRepository
 import com.kosking.app.datos.IEmpleadoRepository
 import com.kosking.app.datos.ILocalRepository
+import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.LocalRepository
+import com.kosking.app.datos.ProductoRepository
 import com.kosking.app.datos.UsuarioRepository
+import kotlinx.coroutines.flow.first
 import com.kosking.app.modelo.Empleado
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -34,6 +37,7 @@ class EmpleadoViewModel(
     private val empleadoRepo: IEmpleadoRepository = EmpleadoRepository,
     private val localRepo: ILocalRepository = LocalRepository,
     private val usuarioRepo: IUsuarioRepository = UsuarioRepository,
+    private val productoRepo: IProductoRepository = ProductoRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -128,6 +132,11 @@ class EmpleadoViewModel(
                 _localId.value = localId
                 _nombreLocal.value = local?.nombre ?: ""
                 _nombreEmpleado.value = nombreEmpleado
+
+                try {
+                    val tieneProductos = productoRepo.productosFlow(uid).first().isNotEmpty()
+                    if (tieneProductos) productoRepo.migrarProductosUsuario(uid, localId)
+                } catch (_: Exception) {}
 
                 onExito()
             } catch (e: Exception) {

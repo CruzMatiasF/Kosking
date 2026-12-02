@@ -12,9 +12,11 @@ import com.kosking.app.datos.IClienteRepository
 import com.kosking.app.datos.IEmpleadoRepository
 import com.kosking.app.datos.ILocalRepository
 import com.kosking.app.datos.IMovimientoRepository
+import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.LocalRepository
 import com.kosking.app.datos.MovimientoRepository
+import com.kosking.app.datos.ProductoRepository
 import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.modelo.Empleado
@@ -44,6 +46,7 @@ class DuenoViewModel(
     private val localRepo: ILocalRepository = LocalRepository,
     private val movimientoRepo: IMovimientoRepository = MovimientoRepository,
     private val usuarioRepo: IUsuarioRepository = UsuarioRepository,
+    private val productoRepo: IProductoRepository = ProductoRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -114,6 +117,7 @@ class DuenoViewModel(
                     tipo = tipo, direccion = direccion)
                 localRepo.crearLocal(local)
                 usuarioRepo.actualizarLocalIdUsuario(uid, localId)
+                try { productoRepo.migrarProductosUsuario(uid, localId) } catch (_: Exception) {}
                 _localId.value = localId
                 _nombreLocal.value = nombre
                 onExito()

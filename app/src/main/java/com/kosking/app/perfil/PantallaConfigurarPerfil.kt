@@ -17,11 +17,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.userProfileChangeRequest
-import com.kosking.app.datos.UsuarioRepository
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kosking.app.modelo.Usuario
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,14 +26,17 @@ fun PantallaConfigurarPerfil(
     nombreActual: String,
     emailActual: String,
     usuario: Usuario? = null,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    vm: PerfilViewModel = viewModel(factory = PerfilViewModel.Factory)
 ) {
     var nombre by remember { mutableStateOf(nombreActual) }
     var telefono by remember { mutableStateOf(usuario?.telefono ?: "") }
     var dni by remember { mutableStateOf(usuario?.dni ?: "") }
-    var guardando by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
+    val guardando by vm.guardando.collectAsState()
+    val errorVm by vm.error.collectAsState()
+    var errorLocal by remember { mutableStateOf("") }
+
+    val error = errorVm ?: errorLocal
 
     val rolTexto = when (usuario?.rol) {
         "dueno" -> "Dueño de local"
@@ -65,7 +65,6 @@ fun PantallaConfigurarPerfil(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // Avatar
             Box(
                 modifier = Modifier
                     .size(88.dp)
@@ -89,7 +88,6 @@ fun PantallaConfigurarPerfil(
                 }
             }
 
-            // Campos editables
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -103,7 +101,7 @@ fun PantallaConfigurarPerfil(
 
                 OutlinedTextField(
                     value = nombre,
-                    onValueChange = { nombre = it; error = "" },
+                    onValueChange = { nombre = it; errorLocal = ""; vm.clearError() },
                     label = { Text("Nombre de usuario") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -157,25 +155,8 @@ fun PantallaConfigurarPerfil(
 
             Button(
                 onClick = {
-                    if (nombre.isBlank()) { error = "El nombre no puede estar vacío"; return@Button }
-                    guardando = true
-                    scope.launch {
-                        try {
-                            val auth = FirebaseAuth.getInstance()
-                            val uid = auth.currentUser?.uid
-                            if (uid != null) {
-                                UsuarioRepository.actualizarDatosPersonales(uid, nombre.trim(), telefono.trim(), dni.trim())
-                                auth.currentUser?.updateProfile(
-                                    userProfileChangeRequest { displayName = nombre.trim() }
-                                )
-                            }
-                            onVolver()
-                        } catch (e: Exception) {
-                            error = "No se pudo guardar. Intentá de nuevo."
-                        } finally {
-                            guardando = false
-                        }
-                    }
+                    if (nombre.isBlank()) { errorLocal = "El nombre no puede estar vacío"; return@Button }
+                    vm.actualizarDatosPersonales(nombre, telefono, dni, onVolver)
                 },
                 enabled = !guardando && nombre.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()

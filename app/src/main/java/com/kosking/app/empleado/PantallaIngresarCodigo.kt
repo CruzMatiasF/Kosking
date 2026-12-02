@@ -17,11 +17,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kosking.app.datos.ProductoRepository
 import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,53 +34,6 @@ fun PantallaIngresarCodigo(
         if (event is UiEvent.Snackbar) error = event.mensaje
     }
     var codigo by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
-    val localId by vm.localId.collectAsState()
-
-    // Después de verificar: migrar productos personales (UID) al local del dueño
-    var mostrarDialogSync by remember { mutableStateOf(false) }
-
-    fun onVerificadoConSync() {
-        scope.launch {
-            val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-            if (uid != null && localId.isNotBlank()) {
-                val tieneProductos = try {
-                    ProductoRepository.productosFlow(uid).first().isNotEmpty()
-                } catch (_: Exception) { false }
-                if (tieneProductos) {
-                    mostrarDialogSync = true
-                    return@launch
-                }
-            }
-            onEmpleadoVerificado()
-        }
-    }
-
-    if (mostrarDialogSync) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text("Importar productos al kiosco") },
-            text = { Text("Tenés productos cargados en tu cuenta. ¿Querés importarlos al kiosco del dueño?") },
-            confirmButton = {
-                Button(onClick = {
-                    mostrarDialogSync = false
-                    scope.launch {
-                        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-                        if (uid != null && localId.isNotBlank()) {
-                            try { ProductoRepository.migrarProductosUsuario(uid, localId) }
-                            catch (_: Exception) {}
-                        }
-                        onEmpleadoVerificado()
-                    }
-                }) { Text("Importar") }
-            },
-            dismissButton = {
-                TextButton(onClick = { mostrarDialogSync = false; onEmpleadoVerificado() }) {
-                    Text("No, descartar")
-                }
-            }
-        )
-    }
 
     Scaffold(
         topBar = {
@@ -168,7 +118,7 @@ fun PantallaIngresarCodigo(
             Spacer(Modifier.height(24.dp))
 
             Button(
-                onClick = { vm.verificarCodigo(codigo) { onVerificadoConSync() } },
+                onClick = { vm.verificarCodigo(codigo) { onEmpleadoVerificado() } },
                 enabled = !cargando && codigo.length == 6,
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {

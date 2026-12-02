@@ -1,13 +1,14 @@
 package com.kosking.app
 
+import app.cash.turbine.test
 import com.kosking.app.datos.IClienteRepository
 import com.kosking.app.datos.IEmpleadoRepository
 import com.kosking.app.datos.ILocalRepository
 import com.kosking.app.datos.IMovimientoRepository
+import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.dueno.DuenoViewModel
-import com.kosking.app.modelo.Local
-import com.kosking.app.modelo.Usuario
+import com.kosking.app.modelo.Cliente
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -34,6 +35,7 @@ class DuenoViewModelTest {
     private lateinit var empleadoRepo: IEmpleadoRepository
     private lateinit var localRepo: ILocalRepository
     private lateinit var movimientoRepo: IMovimientoRepository
+    private lateinit var productoRepo: IProductoRepository
     private lateinit var usuarioRepo: IUsuarioRepository
     private lateinit var vm: DuenoViewModel
 
@@ -44,8 +46,9 @@ class DuenoViewModelTest {
         empleadoRepo = mockk(relaxed = true)
         localRepo = mockk(relaxed = true)
         movimientoRepo = mockk(relaxed = true)
+        productoRepo = mockk(relaxed = true)
         usuarioRepo = mockk(relaxed = true)
-        vm = DuenoViewModel(clienteRepo, empleadoRepo, localRepo, movimientoRepo, usuarioRepo)
+        vm = DuenoViewModel(clienteRepo, empleadoRepo, localRepo, movimientoRepo, usuarioRepo, productoRepo)
     }
 
     @After
@@ -54,33 +57,55 @@ class DuenoViewModelTest {
     }
 
     @Test
-    fun `cargarDatosSiNecesario obtiene usuario y local`() = runTest {
-        val uid = "uid123"
+    fun `inicializarDesdeEmpleado setea localId`() = runTest {
         val localId = "local456"
-        val usuario = Usuario(uid = uid, nombre = "Matías", localId = localId)
-        val local = Local(id = localId, nombre = "Kiosco Test", propietarioUid = uid)
-
-        coEvery { usuarioRepo.obtenerUsuario(uid) } returns usuario
-        coEvery { localRepo.obtenerLocal(localId) } returns local
         every { clienteRepo.clientesFlow(localId) } returns flowOf(emptyList())
         every { empleadoRepo.empleadosFlow(localId) } returns flowOf(emptyList())
 
-        vm.cargarDatosSiNecesario(uid)
-        advanceUntilIdle()
+        vm.localId.test {
+            skipItems(1) // ""
+            vm.inicializarDesdeEmpleado(localId)
+            advanceUntilIdle()
+            assertEquals(localId, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 
-        coVerify { usuarioRepo.obtenerUsuario(uid) }
-        coVerify { localRepo.obtenerLocal(localId) }
-        assertEquals(localId, vm.localId.value)
+    @Test
+    fun `clientes expone lista del repo cuando se setea localId`() = runTest {
+        val localId = "local456"
+        val clientesList = listOf(Cliente(id = "c1", nombre = "Juan", localId = localId))
+
+        every { clienteRepo.clientesFlow(localId) } returns flowOf(clientesList)
+        every { empleadoRepo.empleadosFlow(localId) } returns flowOf(emptyList())
+
+        vm.clientes.test {
+            skipItems(1) // lista vacía inicial
+            vm.inicializarDesdeEmpleado(localId)
+            advanceUntilIdle()
+            assertEquals(clientesList, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
     fun `agregarCliente llama repo con cliente nuevo`() = runTest {
-        val localId = "local456"
         coEvery { clienteRepo.agregarCliente(any()) } returns "clienteNuevo"
 
         vm.agregarCliente("Juan", "1111", "", 0.0, 0.0) {}
         advanceUntilIdle()
 
         coVerify { clienteRepo.agregarCliente(any()) }
+    }
+
+    @Test
+    fun `agregarCliente pasa limiteCredito al repo`() = runTest {
+        val clienteCapturado = mutableListOf<com.kosking.app.modelo.Cliente>()
+        coEvery { clienteRepo.agregarCliente(capture(clienteCapturado)) } returns "c1"
+
+        vm.agregarCliente("María", "2222", "Av. Siempre Viva", limiteCredito = 500.0) {}
+        advanceUntilIdle()
+
+        assertEquals(500.0, clienteCapturado.first().limiteCredito, 0.001)
     }
 }

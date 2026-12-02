@@ -216,6 +216,11 @@ fun KoskingNavHost(
                     mostrarPanelDueno = false
                     nav.navigate(Rutas.EXPLORAR) { popUpTo(0) { inclusive = true } }
                 },
+                onCerrarSesionEmpleado = {
+                    empleadoVm.cerrarSesion()
+                    duenoVm.cerrarSesion()
+                    mostrarPanelDueno = false
+                },
                 onMiLocal = { nav.navigate(Rutas.CONFIGURAR_LOCAL) },
             )
         }

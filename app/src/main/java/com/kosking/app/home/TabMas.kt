@@ -45,64 +45,6 @@ internal fun TabMas(
     onAcercaDe: () -> Unit,
 ) {
     val context = LocalContext.current
-    var mostrarDialogRol by remember { mutableStateOf(false) }
-
-    if (mostrarDialogRol) {
-        AlertDialog(
-            onDismissRequest = { mostrarDialogRol = false },
-            title = { Text("¿Cómo querés usar Kosking?") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Card(
-                        onClick = { mostrarDialogRol = false; onSoyDueno() },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("🏪", style = MaterialTheme.typography.headlineSmall)
-                            Column {
-                                Text("Tengo un negocio", style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                Text("Creo y administro mi local",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f))
-                            }
-                        }
-                    }
-                    Card(
-                        onClick = { mostrarDialogRol = false; onSoyEmpleado() },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("👥", style = MaterialTheme.typography.headlineSmall)
-                            Column {
-                                Text("Soy empleado", style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("Me uno al local con un código",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f))
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { mostrarDialogRol = false }) { Text("Cancelar") }
-            }
-        )
-    }
 
     Column(
         modifier = Modifier
@@ -213,42 +155,12 @@ internal fun TabMas(
         if (estaLogueado && !esDueno && !esEmpleado) {
             Spacer(Modifier.height(4.dp))
             SeccionHeader("MI LOCAL")
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Todavía no tenés un local",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        "Creá tu propio negocio o unite al de tu empleador para acceder a todas las funciones.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Button(
-                        onClick = { mostrarDialogRol = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(Icons.Default.Store, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Crear mi local")
-                    }
-                    OutlinedButton(
-                        onClick = onSoyEmpleado,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(Icons.Default.Badge, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Unirme a un kiosco")
-                    }
-                }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                MasItem(Icons.Default.Store, "Crear mi local",
+                    "Administrá tu negocio con Kosking", onSoyDueno)
+                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                MasItem(Icons.Default.Badge, "Unirme a un kiosco",
+                    "Ingresá el código que te dio el dueño", onSoyEmpleado)
             }
         }
 

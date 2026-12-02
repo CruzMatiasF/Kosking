@@ -61,6 +61,7 @@ fun KoskingNavHost(
         factory = SesionViewModel.Factory(duenoVm, empleadoVm)
     )
     var destinoPostLogin by remember { mutableStateOf<DestinoPostLogin?>(null) }
+    var tipoRubroElegido by remember { mutableStateOf("Kiosco") }
 
     val sesion by sesionVm.sesion.collectAsState()
     val estaLogueado = sesion.estaLogueado
@@ -221,6 +222,7 @@ fun KoskingNavHost(
         composable(Rutas.ELEGIR_RUBRO) {
             PantallaElegirRubro(
                 onRubroElegido = { tipo ->
+                    tipoRubroElegido = tipo
                     nav.navigate(Rutas.descargandoRubro(tipo))
                 }
             )
@@ -245,6 +247,7 @@ fun KoskingNavHost(
             PantallaCrearLocal(
                 onLocalCreado = { nav.popBackStack(Rutas.EXPLORAR, inclusive = false) },
                 onVolver = { nav.popBackStack(Rutas.EXPLORAR, inclusive = false) },
+                tipoInicial = tipoRubroElegido,
                 vm = duenoVm
             )
         }

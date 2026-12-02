@@ -80,6 +80,7 @@ class DuenoViewModel(
         if (_localId.value.isNotBlank()) return
         viewModelScope.launch {
             val usuario = try { usuarioRepo.obtenerUsuario(uid) } catch (_: Exception) { null }
+            _nombreDueno.value = usuario?.nombre ?: ""
             if (usuario?.localId?.isNotBlank() == true) {
                 cargarDatos(usuario)
             } else {

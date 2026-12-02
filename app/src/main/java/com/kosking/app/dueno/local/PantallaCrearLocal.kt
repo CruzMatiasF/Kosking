@@ -27,6 +27,7 @@ private val tiposLocales = listOf(
 fun PantallaCrearLocal(
     onLocalCreado: () -> Unit,
     onVolver: (() -> Unit)? = null,
+    tipoInicial: String = "Kiosco",
     vm: DuenoViewModel = viewModel(factory = DuenoViewModel.Factory)
 ) {
     val cargando by vm.cargando.collectAsState()
@@ -36,7 +37,7 @@ fun PantallaCrearLocal(
     }
     var nombre by remember { mutableStateOf("") }
     var direccion by remember { mutableStateOf("") }
-    var tipo by remember { mutableStateOf("Kiosco") }
+    var tipo by remember { mutableStateOf(tipoInicial) }
 
     Scaffold(
         topBar = {

@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kosking.app.datos.SesionState
 import com.kosking.app.dueno.DuenoViewModel
 import com.kosking.app.feature.kiosco.NavDueno
 import com.kosking.app.feature.kiosco.PanelDuenoEmbedido
@@ -69,11 +70,7 @@ private enum class TabNav(val titulo: String) {
 fun PantallaHome(
     abrirEscaner: Boolean = false,
     onEscanerConsumido: () -> Unit = {},
-    estaLogueado: Boolean,
-    nombreUsuario: String,
-    esDueno: Boolean,
-    esEmpleado: Boolean,
-    puedeVerDeuda: Boolean = true,
+    sesion: SesionState,
     duenoVm: DuenoViewModel,
     mostrarPanelDueno: Boolean,
     onCerrarPanelDueno: () -> Unit,
@@ -86,6 +83,11 @@ fun PantallaHome(
     onMiLocal: () -> Unit = {},
     onTemaChanged: (String) -> Unit = {},
 ) {
+    val estaLogueado = sesion.estaLogueado
+    val nombreUsuario = sesion.nombre
+    val esDueno = sesion is SesionState.Dueno
+    val esEmpleado = sesion is SesionState.Empleado
+    val puedeVerDeuda = if (sesion is SesionState.Empleado) sesion.puedeVerDeuda else true
     var vistaDueno by remember { mutableStateOf<NavDueno>(NavDueno.Panel) }
     var tabNav by rememberSaveable { mutableStateOf(TabNav.MI_LOCAL) }
     var vistaExtra by remember { mutableStateOf<VistaExtra>(VistaExtra.Ninguna) }
@@ -153,10 +155,7 @@ fun PantallaHome(
 
     if (mostrarPerfilSheet) {
         PerfilSheet(
-            estaLogueado = estaLogueado,
-            nombreUsuario = nombreUsuario,
-            esDueno = esDueno,
-            esEmpleado = esEmpleado,
+            sesion = sesion,
             onDismiss = { mostrarPerfilSheet = false },
             onConfigurarPerfil = { mostrarPerfilSheet = false; vistaExtra = VistaExtra.Perfil }
         )
@@ -405,10 +404,7 @@ fun PantallaHome(
 
                 // Tab Más
                 else -> TabMas(
-                    estaLogueado = estaLogueado,
-                    nombreUsuario = nombreUsuario,
-                    esDueno = esDueno,
-                    esEmpleado = esEmpleado,
+                    sesion = sesion,
                     onSoyDueno = { onSoyDueno(); tabNav = TabNav.MI_LOCAL },
                     onSoyEmpleado = onSoyEmpleado,
                     onIniciarSesion = onIniciarSesion,
@@ -519,13 +515,14 @@ fun PantallaHome(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PerfilSheet(
-    estaLogueado: Boolean,
-    nombreUsuario: String,
-    esDueno: Boolean,
-    esEmpleado: Boolean,
+    sesion: SesionState,
     onDismiss: () -> Unit,
     onConfigurarPerfil: () -> Unit
 ) {
+    val estaLogueado = sesion.estaLogueado
+    val nombreUsuario = sesion.nombre
+    val esDueno = sesion is SesionState.Dueno
+    val esEmpleado = sesion is SesionState.Empleado
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier

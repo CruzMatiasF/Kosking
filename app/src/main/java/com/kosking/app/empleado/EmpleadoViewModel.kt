@@ -126,6 +126,7 @@ class EmpleadoViewModel : ViewModel() {
         }
     }
 
+    /** Solo limpia el rol de empleado — NO cierra la cuenta Firebase. */
     fun cerrarSesion() {
         viewModelScope.launch {
             try {
@@ -135,8 +136,13 @@ class EmpleadoViewModel : ViewModel() {
             _localId.value = ""
             _nombreLocal.value = ""
             _nombreEmpleado.value = ""
-            auth.signOut()
         }
+    }
+
+    /** Cierra la cuenta completa de Firebase. Solo llamar desde "Cerrar sesión" en TabMas. */
+    fun cerrarCuenta() {
+        cerrarSesion()
+        viewModelScope.launch { auth.signOut() }
     }
 
     fun actualizarMiNombre(nombre: String) {

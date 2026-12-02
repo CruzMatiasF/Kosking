@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kosking.app.datos.PreferenciasRepository
+import com.kosking.app.datos.SesionState
 
 private sealed class DestinoPostLogin {
     object CrearLocal : DestinoPostLogin()
@@ -81,15 +82,25 @@ fun KoskingNavHost(
         } catch (_: Exception) {}
     }
 
-    val esDueno by duenoVm.localId.collectAsState()
+    val duenoLocalId by duenoVm.localId.collectAsState()
     val esEmpleado by empleadoVm.tieneSession.collectAsState()
     val puedeVerDeuda by empleadoVm.puedeVerDeuda.collectAsState()
     val empleadoLocalId by empleadoVm.localId.collectAsState()
     val nombreEmpleado by empleadoVm.nombreEmpleado.collectAsState()
 
+    // ── Estado de sesión unificado ────────────────────────────────────────
+    val sesion: SesionState = when {
+        !estaLogueado -> SesionState.SinCuenta
+        esEmpleado && empleadoLocalId.isNotBlank() ->
+            SesionState.Empleado(nombreUsuario, empleadoLocalId, puedeVerDeuda)
+        duenoLocalId.isNotBlank() ->
+            SesionState.Dueno(nombreUsuario, duenoLocalId)
+        else -> SesionState.SinRol(nombreUsuario)
+    }
+
     // Si el timeout de startup disparó antes de que Firebase cargara, corregir aquí
-    LaunchedEffect(esDueno) {
-        if (esDueno.isNotBlank() && !mostrarPanelDueno) {
+    LaunchedEffect(duenoLocalId) {
+        if (duenoLocalId.isNotBlank() && !mostrarPanelDueno) {
             mostrarPanelDueno = true
         }
     }
@@ -160,6 +171,7 @@ fun KoskingNavHost(
                     duenoLocalIdFlow = duenoVm.localId,
                     duenoCargandoInicialFlow = duenoVm.cargandoInicial
                 )
+
                 when (destino) {
                     StartupDestino.PanelEmpleado -> mostrarPanelDueno = true
                     StartupDestino.PanelDueno -> mostrarPanelDueno = true
@@ -179,11 +191,7 @@ fun KoskingNavHost(
             PantallaHome(
                 abrirEscaner = abrirEscaner,
                 onEscanerConsumido = onEscanerConsumido,
-                estaLogueado = estaLogueado,
-                nombreUsuario = nombreUsuario,
-                esDueno = esDueno.isNotBlank() && !esEmpleado,
-                esEmpleado = esEmpleado,
-                puedeVerDeuda = puedeVerDeuda,
+                sesion = sesion,
                 duenoVm = duenoVm,
                 mostrarPanelDueno = mostrarPanelDueno,
                 onCerrarPanelDueno = { mostrarPanelDueno = false },
@@ -193,7 +201,7 @@ fun KoskingNavHost(
                             destinoPostLogin = DestinoPostLogin.CrearLocal
                             nav.navigate(Rutas.REGISTRO)
                         }
-                        esDueno.isNotBlank() -> mostrarPanelDueno = true
+                        duenoLocalId.isNotBlank() -> mostrarPanelDueno = true
                         else -> nav.navigate(Rutas.ELEGIR_RUBRO)
                     }
                 },
@@ -211,7 +219,7 @@ fun KoskingNavHost(
                 onIniciarSesion = { nav.navigate(Rutas.LOGIN) },
                 onRegistrarse = { nav.navigate(Rutas.REGISTRO) },
                 onCerrarSesionCuenta = {
-                    empleadoVm.cerrarSesion()
+                    empleadoVm.cerrarCuenta()
                     duenoVm.cerrarSesion()
                     mostrarPanelDueno = false
                     nav.navigate(Rutas.EXPLORAR) { popUpTo(0) { inclusive = true } }

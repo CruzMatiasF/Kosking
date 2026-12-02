@@ -2,6 +2,7 @@
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import com.kosking.app.datos.SesionState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,10 +26,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun TabMas(
-    estaLogueado: Boolean,
-    nombreUsuario: String,
-    esDueno: Boolean,
-    esEmpleado: Boolean,
+    sesion: SesionState,
     onSoyDueno: () -> Unit,
     onSoyEmpleado: () -> Unit,
     onIniciarSesion: () -> Unit,
@@ -44,6 +42,10 @@ internal fun TabMas(
     onSoporte: () -> Unit = {},
     onAcercaDe: () -> Unit,
 ) {
+    val estaLogueado = sesion.estaLogueado
+    val nombreUsuario = sesion.nombre
+    val esDueno = sesion is SesionState.Dueno
+    val esEmpleado = sesion is SesionState.Empleado
     val context = LocalContext.current
 
     Column(

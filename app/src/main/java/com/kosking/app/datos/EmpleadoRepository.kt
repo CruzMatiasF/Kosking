@@ -43,7 +43,11 @@ object EmpleadoRepository : IEmpleadoRepository {
         val snap = db.collection("codigosEmpleado")
             .whereEqualTo("codigo", codigo)
             .get().await()
-        val doc = snap.documents.firstOrNull { it.getBoolean("usado") == false } ?: return null
+        val expiryMs = 48L * 60 * 60 * 1000
+        val doc = snap.documents.firstOrNull { doc ->
+            doc.getBoolean("usado") == false &&
+            (doc.getLong("creadoEn")?.let { System.currentTimeMillis() - it < expiryMs } ?: true)
+        } ?: return null
         val localId = doc.getString("localId")?.takeIf { it.isNotBlank() } ?: return null
         return Pair(localId, doc.id)
     }
@@ -66,9 +70,24 @@ object EmpleadoRepository : IEmpleadoRepository {
         batch.commit().await()
     }
 
+    override suspend fun desvincularEmpleado(empleado: com.kosking.app.modelo.Empleado) {
+        val empleadoRef = db.collection("empleados").document(empleado.id)
+        val usuarioRef = db.collection("usuarios").document(empleado.uid)
+        val batch = db.batch()
+        batch.delete(empleadoRef)
+        batch.set(usuarioRef, mapOf("empleadoLocalId" to "", "empleadoNombreLocal" to ""), SetOptions.merge())
+        batch.commit().await()
+    }
+
     override suspend fun guardarCodigoEmpleado(localId: String, nombreLocal: String, codigo: String) {
         db.collection("codigosEmpleado").document().set(
-            mapOf("localId" to localId, "nombreLocal" to nombreLocal, "codigo" to codigo, "usado" to false)
+            mapOf(
+                "localId" to localId,
+                "nombreLocal" to nombreLocal,
+                "codigo" to codigo,
+                "usado" to false,
+                "creadoEn" to System.currentTimeMillis(),
+            )
         ).await()
     }
 
@@ -85,6 +104,10 @@ object EmpleadoRepository : IEmpleadoRepository {
             .whereEqualTo("uid", uid)
             .whereEqualTo("localId", localId)
             .get().await()
-        snap.documents.forEach { it.reference.delete().await() }
+        val usuarioRef = db.collection("usuarios").document(uid)
+        val batch = db.batch()
+        snap.documents.forEach { batch.delete(it.reference) }
+        batch.set(usuarioRef, mapOf("empleadoLocalId" to "", "empleadoNombreLocal" to ""), SetOptions.merge())
+        batch.commit().await()
     }
 }

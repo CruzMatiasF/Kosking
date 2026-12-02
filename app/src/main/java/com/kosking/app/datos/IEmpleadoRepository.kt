@@ -12,5 +12,6 @@ interface IEmpleadoRepository {
     suspend fun vincularEmpleado(uid: String, localId: String, codigoDocId: String, nombre: String, nombreLocal: String)
     suspend fun guardarCodigoEmpleado(localId: String, nombreLocal: String, codigo: String)
     suspend fun actualizarNombreEmpleadoPorUid(uid: String, localId: String, nombre: String)
+    suspend fun desvincularEmpleado(empleado: com.kosking.app.modelo.Empleado)
     suspend fun eliminarEmpleadoPorUid(uid: String, localId: String)
 }

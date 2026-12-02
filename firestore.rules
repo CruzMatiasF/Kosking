@@ -36,7 +36,16 @@ service cloud.firestore {
     match /usuarios/{userId} {
       allow read:   if isAuth() && uid() == userId;
       allow create: if isAuth() && uid() == userId;
-      allow update: if isAuth() && uid() == userId;
+      allow update: if isAuth() && (
+        uid() == userId ||
+        // El dueño puede limpiar solo los campos de empleo al desvincular un empleado
+        (resource.data.get('empleadoLocalId', '').size() > 0
+          && isDueno(resource.data.get('empleadoLocalId', ''))
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['empleadoLocalId', 'empleadoNombreLocal'])
+          && request.resource.data.empleadoLocalId == ''
+          && request.resource.data.get('empleadoNombreLocal', '') == '')
+      );
       allow delete: if false;
     }
 

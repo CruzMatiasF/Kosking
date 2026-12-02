@@ -33,7 +33,7 @@ import java.util.Locale
 fun TabEquipo(
     empleados: List<Empleado>,
     movimientos: List<Movimiento>,
-    onEliminarEmpleado: (String) -> Unit,
+    onEliminarEmpleado: (com.kosking.app.modelo.Empleado) -> Unit,
     vm: DuenoViewModel
 ) {
     val vmCargando by vm.cargando.collectAsState()
@@ -212,7 +212,7 @@ fun TabEquipo(
                 vm.generarCodigoEmpleado { codigo ->
                     mostrarDialogInvitar = false
                     val local = nombreLocal.ifBlank { "Kosking" }
-                    val mensaje = " Te invitan a unirte como empleado a *$local* en Kosking.\n\nSeguí estos pasos:\n1. Descargá la app Kosking desde Play Store\n2. Registrate o iniciá sesión\n3. Tocá \"Soy empleado\" e ingresá el código:\n\n*$codigo*\n\nEl código es de un solo uso."
+                    val mensaje = " Te invitan a unirte como empleado a *$local* en Kosking.\n\nSeguí estos pasos:\n1. Descargá la app Kosking desde Play Store\n2. Registrate o iniciá sesión\n3. Tocá \"Soy empleado\" e ingresá el código:\n\n*$codigo*\n\nEl código es de un solo uso y válido por 48 horas."
                     if (whatsapp.isNotBlank()) {
                         val numero = whatsapp.replace(Regex("[^0-9]"), "")
                         try {
@@ -244,7 +244,7 @@ fun TabEquipo(
             title = { Text("Eliminar empleado") },
             text = { Text("¿Eliminar a ${emp.nombre}? Se va a desconectar del local.") },
             confirmButton = {
-                TextButton(onClick = { onEliminarEmpleado(emp.id); empleadoAEliminar = null }) {
+                TextButton(onClick = { onEliminarEmpleado(emp); empleadoAEliminar = null }) {
                     Text("Eliminar", color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -263,7 +263,7 @@ fun TabEquipo(
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary)
-                    Text("El empleado lo ingresa en la app para conectarse al local.",
+                    Text("El empleado lo ingresa en la app para conectarse al local. Es de un solo uso y válido por 48 horas.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

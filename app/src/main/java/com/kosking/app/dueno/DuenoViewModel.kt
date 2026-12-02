@@ -262,10 +262,10 @@ class DuenoViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun eliminarEmpleado(empleadoId: String) {
+    fun eliminarEmpleado(empleado: Empleado) {
         viewModelScope.launch {
             try {
-                empleadoRepo.eliminarEmpleado(empleadoId)
+                empleadoRepo.desvincularEmpleado(empleado)
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarEmpleado")
                 _uiEvents.trySend(UiEvent.Snackbar("No se pudo eliminar el empleado"))
@@ -314,7 +314,8 @@ class DuenoViewModel(
             _localId.value = usuario.localId
             return usuario.localId
         }
-        return uid
+        _uiEvents.trySend(UiEvent.Snackbar("No se encontró el local. Cerrá y volvé a abrir la app."))
+        return null
     }
 
     val tieneSession: StateFlow<Boolean> = _localId

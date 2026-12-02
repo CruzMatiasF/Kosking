@@ -115,6 +115,12 @@ class EmpleadoViewModel(
                 }
                 val uid = user.uid
 
+                val empleoExistente = usuarioRepo.obtenerEmpleoDeUsuario(uid)
+                if (empleoExistente != null) {
+                    _uiEvents.trySend(UiEvent.Snackbar("Ya estás vinculado a un local. Desvincularte primero desde Perfil"))
+                    return@launch
+                }
+
                 val resultado = empleadoRepo.verificarCodigoEmpleado(codigo)
                 if (resultado == null) {
                     _uiEvents.trySend(UiEvent.Snackbar("Código incorrecto o ya usado"))

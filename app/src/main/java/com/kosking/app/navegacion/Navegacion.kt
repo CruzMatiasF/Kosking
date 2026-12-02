@@ -175,7 +175,6 @@ fun KoskingNavHost(
                     return@LaunchedEffect
                 }
                 val destino = StartupUseCase.resolver(
-                    context = ctx,
                     empleadoTieneSession = empleadoVm.tieneSession.value,
                     duenoLocalIdFlow = duenoVm.localId,
                     duenoCargandoInicialFlow = duenoVm.cargandoInicial

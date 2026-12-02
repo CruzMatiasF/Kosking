@@ -326,7 +326,6 @@ internal fun EscanerPanel(
                     )
                 }
             }
-        }
     }
 }
 

@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.Flow
 interface IEmpleadoRepository {
     fun empleadoFlowPorUid(uid: String, localId: String): Flow<Empleado?>
     fun empleadosFlow(localId: String): Flow<List<Empleado>>
-    suspend fun agregarEmpleado(empleado: Empleado)
     suspend fun eliminarEmpleado(empleadoId: String)
     suspend fun actualizarCampoEmpleado(empleadoId: String, campo: String, valor: Any)
     suspend fun verificarCodigoEmpleado(codigo: String): Pair<String, String>?

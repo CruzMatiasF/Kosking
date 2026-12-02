@@ -7,9 +7,12 @@ import com.kosking.app.dueno.DuenoViewModel
 import com.kosking.app.empleado.EmpleadoViewModel
 import com.kosking.app.modelo.Usuario
 import com.kosking.app.navegacion.SesionViewModel
+import com.google.firebase.auth.FirebaseAuth
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +39,10 @@ class SesionViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
+        mockkStatic(FirebaseAuth::class)
+        val mockAuth = mockk<FirebaseAuth>(relaxed = true)
+        every { mockAuth.currentUser } returns null
+        every { FirebaseAuth.getInstance() } returns mockAuth
         usuarioRepo = mockk(relaxed = true)
         duenoVm = mockk(relaxed = true)
         empleadoVm = mockk(relaxed = true)
@@ -50,36 +57,34 @@ class SesionViewModelTest {
 
     @After
     fun tearDown() {
+        unmockkAll()
         Dispatchers.resetMain()
     }
 
     @Test
-    fun `estado inicial es Cargando`() = runTest {
+    fun `estado inicial resuelve a SinCuenta con auth null`() = runTest {
         val vm = SesionViewModel(duenoVm, empleadoVm, usuarioRepo)
-        // Sin usuario de Firebase, el estado inicial es SinCuenta (auth null)
-        // No podemos inyectar FirebaseAuth, así que verificamos que el estado
-        // no quede bloqueado en Cargando indefinidamente.
-        advanceUntilIdle()
-        val estado = vm.sesion.value
-        assertTrue(estado !is SesionState.Cargando)
+        // Suscribir con test{} activa el upstream (WhileSubscribed); luego leer .value
+        vm.sesion.test {
+            advanceUntilIdle()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(vm.sesion.value !is SesionState.Cargando)
     }
 
     @Test
-    fun `con localId de dueno estado es Dueno`() = runTest {
+    fun `con localId de dueno y auth null estado es SinCuenta`() = runTest {
         val localId = "local123"
-        val nombreUsuario = "Matías"
-
         every { duenoVm.localId } returns MutableStateFlow(localId)
-        coEvery { usuarioRepo.obtenerUsuario(any()) } returns Usuario(uid = "u1", nombre = nombreUsuario)
+        coEvery { usuarioRepo.obtenerUsuario(any()) } returns Usuario(uid = "u1", nombre = "Matías")
 
         val vm = SesionViewModel(duenoVm, empleadoVm, usuarioRepo)
-        advanceUntilIdle()
-
-        // Sin Firebase Auth conectado, _authUser es null → estado SinCuenta.
-        // Este test documenta el comportamiento con auth=null.
-        // Para un test con usuario real se necesitaría mockear FirebaseAuth.
-        val estado = vm.sesion.value
-        assertTrue(estado is SesionState.SinCuenta || estado is SesionState.Dueno)
+        vm.sesion.test {
+            advanceUntilIdle()
+            val estado = expectMostRecentItem()
+            assertTrue(estado is SesionState.SinCuenta)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

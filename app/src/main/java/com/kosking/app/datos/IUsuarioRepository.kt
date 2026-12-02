@@ -8,7 +8,6 @@ interface IUsuarioRepository {
     suspend fun obtenerUsuario(uid: String): Usuario?
     suspend fun actualizarLocalIdUsuario(uid: String, localId: String)
     suspend fun actualizarDatosPersonales(uid: String, nombre: String, telefono: String, dni: String)
-    suspend fun guardarEmpleoEnUsuario(uid: String, localId: String, nombreLocal: String)
     suspend fun limpiarEmpleoEnUsuario(uid: String)
     suspend fun obtenerEmpleoDeUsuario(uid: String): Pair<String, String>?
 }

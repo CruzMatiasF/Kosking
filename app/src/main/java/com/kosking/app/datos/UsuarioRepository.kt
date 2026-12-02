@@ -30,11 +30,6 @@ object UsuarioRepository : IUsuarioRepository {
             .update("nombre", nombre, "telefono", telefono, "dni", dni).await()
     }
 
-    override suspend fun guardarEmpleoEnUsuario(uid: String, localId: String, nombreLocal: String) {
-        db.collection("usuarios").document(uid)
-            .set(mapOf("empleadoLocalId" to localId, "empleadoNombreLocal" to nombreLocal), SetOptions.merge()).await()
-    }
-
     override suspend fun limpiarEmpleoEnUsuario(uid: String) {
         db.collection("usuarios").document(uid)
             .set(mapOf("empleadoLocalId" to "", "empleadoNombreLocal" to ""), SetOptions.merge()).await()

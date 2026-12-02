@@ -5,10 +5,13 @@ import com.kosking.app.datos.IMovimientoRepository
 import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.modelo.Movimiento
+import com.google.firebase.auth.FirebaseAuth
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -32,12 +35,15 @@ class MovimientosViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
+        mockkStatic(FirebaseAuth::class)
+        every { FirebaseAuth.getInstance() } returns mockk(relaxed = true)
         movimientoRepo = mockk(relaxed = true)
         productoRepo = mockk(relaxed = true)
     }
 
     @After
     fun tearDown() {
+        unmockkAll()
         Dispatchers.resetMain()
     }
 

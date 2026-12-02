@@ -31,11 +31,6 @@ object EmpleadoRepository : IEmpleadoRepository {
         awaitClose { sub.remove() }
     }
 
-    override suspend fun agregarEmpleado(empleado: Empleado) {
-        val ref = db.collection("empleados").document()
-        ref.set(empleado.copy(id = ref.id)).await()
-    }
-
     override suspend fun eliminarEmpleado(empleadoId: String) {
         db.collection("empleados").document(empleadoId).delete().await()
     }

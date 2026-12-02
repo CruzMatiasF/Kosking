@@ -58,9 +58,7 @@ class ProductosViewModel : ViewModel() {
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    companion object {
-        private var syncProductosHecho = false
-    }
+    private var syncProductosHecho = false
 
     init {
         if (!syncProductosHecho) viewModelScope.launch {

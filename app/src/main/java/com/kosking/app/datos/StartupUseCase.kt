@@ -7,29 +7,21 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withTimeoutOrNull
 
-sealed class StartupDestino {
-    object PanelEmpleado : StartupDestino()
-    object PanelDueno : StartupDestino()
-}
-
+/** Bloquea hasta que los datos de startup estén disponibles. La navegación destino
+ *  la decide SesionState — este use case solo espera que cargue. */
 object StartupUseCase {
 
-    suspend fun resolver(
+    suspend fun esperar(
         empleadoTieneSession: Boolean,
         duenoLocalIdFlow: Flow<String>,
         duenoCargandoInicialFlow: Flow<Boolean> = flowOf(false),
         isLoggedIn: () -> Boolean = { FirebaseAuth.getInstance().currentUser != null }
-    ): StartupDestino? {
-        return when {
-            empleadoTieneSession -> StartupDestino.PanelEmpleado
-            else -> {
-                resolverLocalId(duenoLocalIdFlow, isLoggedIn) ?: return null
-                // Esperar que los datos iniciales lleguen antes de mostrar el panel
-                withTimeoutOrNull(8_000L) {
-                    duenoCargandoInicialFlow.filter { !it }.firstOrNull()
-                }
-                StartupDestino.PanelDueno
-            }
+    ) {
+        if (empleadoTieneSession) return
+        val localId = resolverLocalId(duenoLocalIdFlow, isLoggedIn) ?: return
+        // Esperar que los datos iniciales lleguen antes de mostrar el panel
+        withTimeoutOrNull(8_000L) {
+            duenoCargandoInicialFlow.filter { !it }.firstOrNull()
         }
     }
 

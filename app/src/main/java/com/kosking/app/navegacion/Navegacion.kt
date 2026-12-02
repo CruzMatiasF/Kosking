@@ -26,7 +26,6 @@ import com.kosking.app.empleado.PantallaIngresarCodigo
 import com.kosking.app.home.PantallaHome
 import com.kosking.app.datos.FiadoRepository
 import com.kosking.app.datos.StartupUseCase
-import com.kosking.app.datos.StartupDestino
 import com.kosking.app.autenticacion.PantallaOnboarding
 import com.kosking.app.autenticacion.PantallaElegirRubro
 import com.kosking.app.autenticacion.PantallaDescargandoRubro
@@ -174,13 +173,11 @@ fun KoskingNavHost(
                     onStartupCompleto()
                     return@LaunchedEffect
                 }
-                val destino = StartupUseCase.resolver(
+                StartupUseCase.esperar(
                     empleadoTieneSession = empleadoVm.tieneSession.value,
                     duenoLocalIdFlow = duenoVm.localId,
                     duenoCargandoInicialFlow = duenoVm.cargandoInicial
                 )
-
-                // SesionState ya refleja el rol correcto — no hace falta setear nada
                 startupResuelto = true
                 onStartupCompleto()
             }

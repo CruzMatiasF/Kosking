@@ -40,7 +40,6 @@ internal fun EscanerPanel(
     onClienteSelected: (Cliente) -> Unit,
     onBusquedaChange: (String) -> Unit,
     onLimpiarCliente: () -> Unit,
-    sinRol: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var categoriaSeleccionada by remember { mutableStateOf<String?>(null) }
@@ -259,28 +258,9 @@ internal fun EscanerPanel(
             }
         }
 
-        // ── Barra inferior fija ──
-        if (sinRol) {
-            // Sin rol: solo muestra el total, sin Cobrar/Anotar
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .background(MaterialTheme.colorScheme.surface),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    if (tieneItems) "Total  \$${total.toInt()}" else "Escaneá para sumar precios",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (tieneItems) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                )
-            }
-        } else {
-            // [cliente] [Continuar] [total] — tercios iguales
-            Row(
+        // ── Barra inferior fija — [cliente] [Continuar] [total] ──
+        // sinRol siempre entra en modo VENTA, así que el picker de cliente no se muestra
+        Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -349,8 +329,6 @@ internal fun EscanerPanel(
         }
     }
 }
-
-
 
 @Composable
 private fun PanelClientePicker(

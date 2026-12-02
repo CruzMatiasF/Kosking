@@ -7,6 +7,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +73,7 @@ fun PantallaHome(
     nombreUsuario: String,
     esDueno: Boolean,
     esEmpleado: Boolean,
+    puedeVerDeuda: Boolean = true,
     duenoVm: DuenoViewModel,
     mostrarPanelDueno: Boolean,
     onCerrarPanelDueno: () -> Unit,
@@ -86,6 +88,10 @@ fun PantallaHome(
     var vistaDueno by remember { mutableStateOf<NavDueno>(NavDueno.Panel) }
     var tabNav by rememberSaveable { mutableStateOf(TabNav.MI_LOCAL) }
     var vistaExtra by remember { mutableStateOf<VistaExtra>(VistaExtra.Ninguna) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    // Card de bienvenida sinRol — se oculta al tocar "Ahora no"
+    var mostrarCardBienvenidaSinRol by rememberSaveable { mutableStateOf(true) }
     var escanerModoInicial by remember { mutableStateOf(TipoMovimiento.VENTA) }
     // true = entró al escáner desde el widget (no hay pantalla anterior a la que volver)
     var escanerDesdeWidget by remember { mutableStateOf(false) }
@@ -156,12 +162,14 @@ fun PantallaHome(
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             val sinRol = estaLogueado && !esDueno && !esEmpleado
             when {
-                !enSubPantalla && esDueno && tabNav != TabNav.ESCANER -> {
+                !enSubPantalla && (esDueno || sinRol || esEmpleado) && tabNav != TabNav.ESCANER -> {
                     NavigationBar {
                         TabNav.entries.forEach { tab ->
+                            val deshabilitada = sinRol && (tab == TabNav.CLIENTES || tab == TabNav.HISTORIAL)
                             if (tab == TabNav.ESCANER) {
                                 NavigationBarItem(
                                     selected = false,
@@ -182,7 +190,16 @@ fun PantallaHome(
                             } else {
                                 NavigationBarItem(
                                     selected = tabNav == tab,
-                                    onClick = { tabNav = tab },
+                                    onClick = {
+                                        if (deshabilitada) {
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar("Primero creá tu local para acceder a esta sección")
+                                            }
+                                        } else {
+                                            tabNav = tab
+                                        }
+                                    },
+                                    enabled = !deshabilitada,
                                     icon = {
                                         Icon(
                                             when (tab) {
@@ -199,32 +216,6 @@ fun PantallaHome(
                                 )
                             }
                         }
-                    }
-                }
-                !enSubPantalla && sinRol && tabNav != TabNav.ESCANER -> {
-                    NavigationBar {
-                        NavigationBarItem(
-                            selected = tabNav == TabNav.MI_LOCAL,
-                            onClick = { tabNav = TabNav.MI_LOCAL },
-                            icon = { Icon(Icons.Default.Home, null) },
-                            label = { Text("Inicio") }
-                        )
-                        NavigationBarItem(
-                            selected = false,
-                            onClick = { tabNav = TabNav.ESCANER; escanerDesdeWidget = false },
-                            icon = {
-                                Surface(
-                                    shape = androidx.compose.foundation.shape.CircleShape,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                        Icon(Icons.Default.QrCodeScanner, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
-                                    }
-                                }
-                            },
-                            label = { Text("") }
-                        )
                     }
                 }
             }
@@ -247,14 +238,17 @@ fun PantallaHome(
                         onVerMovimiento = { movId ->
                             vistaDueno = NavDueno.DetalleMovimiento(movId, clienteId = vista.id)
                         },
-                        vm = duenoVm
+                        vm = duenoVm,
+                        esEmpleado = esEmpleado,
+                        puedeVerDeuda = puedeVerDeuda
                     )
                     is NavDueno.DetalleMovimiento -> PantallaDetalleMovimiento(
                         movimientoId = vista.id,
                         onVolver = {
                             vistaDueno = vista.clienteId?.let { NavDueno.DetalleCliente(it) } ?: NavDueno.Panel
                         },
-                        vm = duenoVm
+                        vm = duenoVm,
+                        esEmpleado = esEmpleado
                     )
                     is NavDueno.Clientes -> {
                         TabClientes(
@@ -262,11 +256,12 @@ fun PantallaHome(
                             movimientos = movimientos,
                             cargandoInicial = cargandoInicial,
                             onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
-                            onAgregarCliente = { vistaDueno = NavDueno.AgregarCliente },
+                            onAgregarCliente = if (esEmpleado) {{}} else { { vistaDueno = NavDueno.AgregarCliente } },
                             onWhatsAppCliente = onWhatsAppClienteDeuda,
                             nombreLocal = localData?.nombre ?: "",
                             onVolver = { vistaDueno = NavDueno.Panel },
-                            onEliminarCliente = { c -> duenoVm.eliminarCliente(c) {} }
+                            onEliminarCliente = { c -> duenoVm.eliminarCliente(c) {} },
+                            esEmpleado = esEmpleado
                         )
                     }
                     is NavDueno.HistorialVentas -> {
@@ -303,8 +298,11 @@ fun PantallaHome(
                     when {
                         mostrarPanelDueno -> PanelDuenoEmbedido(
                             vm = duenoVm,
+                            esEmpleado = esEmpleado,
+                            puedeVerDeuda = puedeVerDeuda,
+                            onCerrarSesionEmpleado = if (esEmpleado) onCerrarSesionCuenta else {},
                             onVerClientes = { vistaDueno = NavDueno.Clientes },
-                            onAbrirAgregarCliente = { vistaDueno = NavDueno.AgregarCliente },
+                            onAbrirAgregarCliente = if (esEmpleado) {{}} else { { vistaDueno = NavDueno.AgregarCliente } },
                             onAbrirDetalleCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
                             onAbrirDetalleMovimiento = { vistaDueno = NavDueno.DetalleMovimiento(it) },
                             onAbrirProductos = { vistaDueno = NavDueno.Productos },
@@ -313,31 +311,7 @@ fun PantallaHome(
                             onVerCuaderno = { tabNav = TabNav.HISTORIAL },
                             onVerTodasVentas = { vistaDueno = NavDueno.HistorialVentas }
                         )
-                        esEmpleado -> {
-                            // Empleado logueado — su panel se carga via PANEL_EMPLEADO en Navegacion
-                            // Este estado no debería ocurrir normalmente, pero por si acaso:
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.padding(32.dp)
-                                ) {
-                                    Text("👋", style = MaterialTheme.typography.displayMedium)
-                                    Text(
-                                        "Sos empleado",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        "Cerrá la app y volvé a abrirla para acceder a tu panel.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-                        !estaLogueado -> {
+!estaLogueado -> {
                             // No tiene sesión — invitar a registrarse
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(
@@ -368,42 +342,28 @@ fun PantallaHome(
                             }
                         }
                         else -> {
-                            // Logueado pero sin rol
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.padding(32.dp)
-                                ) {
-                                    Text("👋", style = MaterialTheme.typography.displayMedium)
-                                    Text(
-                                        if (nombreUsuario.isNotBlank()) "Hola, $nombreUsuario" else "Hola",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold
+                            // sinRol: mismo panel que dueño — clientes/historial muestran snackbar
+                            val sinRolMsg = "Primero creá tu local para acceder a esta sección"
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                if (mostrarCardBienvenidaSinRol) {
+                                    CardBienvenidaSinRol(
+                                        onCrearLocal = onSoyDueno,
+                                        onUnirme = onSoyEmpleado,
+                                        onAhoraNot = { mostrarCardBienvenidaSinRol = false }
                                     )
-                                    Text(
-                                        "¿Qué querés hacer?",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(Modifier.height(8.dp))
-                                    OutlinedButton(
-                                        onClick = onSoyDueno,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Icon(Icons.Default.Store, null, Modifier.size(18.dp))
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("Crear mi local")
-                                    }
-                                    OutlinedButton(
-                                        onClick = onSoyEmpleado,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Icon(Icons.Default.Groups, null, Modifier.size(18.dp))
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("Unirme a un kiosco")
-                                    }
                                 }
+                                PanelDuenoEmbedido(
+                                    vm = duenoVm,
+                                    onVerClientes = { scope.launch { snackbarHostState.showSnackbar(sinRolMsg) } },
+                                    onAbrirAgregarCliente = { scope.launch { snackbarHostState.showSnackbar(sinRolMsg) } },
+                                    onAbrirDetalleCliente = {},
+                                    onAbrirDetalleMovimiento = {},
+                                    onAbrirProductos = { vistaDueno = NavDueno.Productos },
+                                    onAbrirPerfil = { mostrarPerfilSheet = true },
+                                    onAbrirNotificaciones = { vistaExtra = VistaExtra.Alertas },
+                                    onVerCuaderno = { scope.launch { snackbarHostState.showSnackbar(sinRolMsg) } },
+                                    onVerTodasVentas = { scope.launch { snackbarHostState.showSnackbar(sinRolMsg) } }
+                                )
                             }
                         }
                     }
@@ -416,9 +376,10 @@ fun PantallaHome(
                         movimientos = movimientos,
                         cargandoInicial = cargandoInicial,
                         onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
-                        onAgregarCliente = { vistaDueno = NavDueno.AgregarCliente },
+                        onAgregarCliente = if (esEmpleado) {{}} else { { vistaDueno = NavDueno.AgregarCliente } },
                         onWhatsAppCliente = onWhatsAppClienteDeuda,
                         nombreLocal = localData?.nombre ?: "",
+                        esEmpleado = esEmpleado
                     )
                 }
 
@@ -427,8 +388,7 @@ fun PantallaHome(
                     PantallaEscaner(
                         vm = duenoVm,
                         onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = TipoMovimiento.VENTA },
-                        modoInicial = escanerModoInicial,
-                        sinRol = estaLogueado && !esDueno && !esEmpleado
+                        modoInicial = escanerModoInicial
                     )
                 }
 

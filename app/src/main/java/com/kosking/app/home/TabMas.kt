@@ -211,17 +211,44 @@ internal fun TabMas(
             }
         }
         if (estaLogueado && !esDueno && !esEmpleado) {
-            Button(onClick = { mostrarDialogRol = true }, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)) {
-                Icon(Icons.Default.Store, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Registrar mi negocio")
-            }
-            OutlinedButton(onClick = onSoyEmpleado, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)) {
-                Icon(Icons.Default.Badge, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Soy empleado")
+            Spacer(Modifier.height(4.dp))
+            SeccionHeader("MI LOCAL")
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Todavía no tenés un local",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        "Creá tu propio negocio o unite al de tu empleador para acceder a todas las funciones.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Button(
+                        onClick = { mostrarDialogRol = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.Store, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Crear mi local")
+                    }
+                    OutlinedButton(
+                        onClick = onSoyEmpleado,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.Badge, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Unirme a un kiosco")
+                    }
+                }
             }
         }
 

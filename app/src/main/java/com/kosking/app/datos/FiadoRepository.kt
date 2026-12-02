@@ -382,6 +382,15 @@ object FiadoRepository {
         db.collection("productos").document(productoId).delete().await()
     }
 
+    // Migra los productos personales (guardados bajo uid) al local definitivo
+    suspend fun migrarProductosUsuario(uid: String, nuevoLocalId: String) {
+        val snap = db.collection("productos").whereEqualTo("localId", uid).get().await()
+        if (snap.isEmpty) return
+        val batch = db.batch()
+        snap.documents.forEach { doc -> batch.update(doc.reference, "localId", nuevoLocalId) }
+        batch.commit().await()
+    }
+
     // ── Catálogo global de productos ─────────────────────────────────────────
 
     private var cacheGlobal: List<String>? = null

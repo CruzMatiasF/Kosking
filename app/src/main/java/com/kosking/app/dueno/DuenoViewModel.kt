@@ -493,7 +493,8 @@ class DuenoViewModel : ViewModel() {
 
     val productos: StateFlow<List<Producto>> = _localId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) FiadoRepository.productosFlow(id) else flowOf(emptyList())
+            val effectiveId = id.ifBlank { auth.currentUser?.uid ?: "" }
+            if (effectiveId.isNotBlank()) FiadoRepository.productosFlow(effectiveId) else flowOf(emptyList())
         }
         .map { lista -> lista.sortedByDescending { it.vecesUsado } }
         .flowOn(Dispatchers.Default)
@@ -520,10 +521,13 @@ class DuenoViewModel : ViewModel() {
         val existing = _localId.value
         if (existing.isNotBlank()) return existing
         val uid = auth.currentUser?.uid ?: run { _error.value = "Sesión no válida. Cerrá y volvé a abrir la app."; return null }
-        val usuario = FiadoRepository.obtenerUsuario(uid) ?: run { _error.value = "No se encontró el usuario. Cerrá y volvé a abrir la app."; return null }
-        if (usuario.localId.isBlank()) { _error.value = "No tenés un local configurado."; return null }
-        _localId.value = usuario.localId
-        return usuario.localId
+        val usuario = try { FiadoRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
+        if (usuario?.localId?.isNotBlank() == true) {
+            _localId.value = usuario.localId
+            return usuario.localId
+        }
+        // sinRol: usar UID como espacio personal de productos en Firestore
+        return uid
     }
 
     fun guardarProducto(nombre: String, precio: Double, productoId: String?, categoria: String = "", imagenUri: Uri? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "", onExito: () -> Unit = {}) {

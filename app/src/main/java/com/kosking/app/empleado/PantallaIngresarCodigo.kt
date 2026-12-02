@@ -17,8 +17,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kosking.app.local.LocalViewModel
 import com.kosking.app.datos.FiadoRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -26,30 +26,31 @@ import kotlinx.coroutines.launch
 fun PantallaIngresarCodigo(
     onEmpleadoVerificado: () -> Unit,
     onVolver: () -> Unit,
-    vm: EmpleadoViewModel = viewModel(),
-    localVm: LocalViewModel = viewModel()
+    vm: EmpleadoViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val cargando by vm.cargando.collectAsState()
     val error by vm.error.collectAsState()
     var codigo by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-
-    // Estado para el diálogo de sync de productos locales
-    var mostrarDialogSync by remember { mutableStateOf(false) }
-    var cantProductosLocal by remember { mutableStateOf(0) }
     val localId by vm.localId.collectAsState()
 
-    // Después de verificar exitosamente: check productos locales
+    // Después de verificar: migrar productos personales (UID) al local del dueño
+    var mostrarDialogSync by remember { mutableStateOf(false) }
+
     fun onVerificadoConSync() {
         scope.launch {
-            val cant = localVm.obtenerTodosParaSync().size
-            if (cant > 0) {
-                cantProductosLocal = cant
-                mostrarDialogSync = true
-            } else {
-                onEmpleadoVerificado()
+            val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null && localId.isNotBlank()) {
+                val tieneProductos = try {
+                    FiadoRepository.productosFlow(uid).first().isNotEmpty()
+                } catch (_: Exception) { false }
+                if (tieneProductos) {
+                    mostrarDialogSync = true
+                    return@launch
+                }
             }
+            onEmpleadoVerificado()
         }
     }
 
@@ -57,35 +58,24 @@ fun PantallaIngresarCodigo(
         AlertDialog(
             onDismissRequest = {},
             title = { Text("Importar productos al kiosco") },
-            text = {
-                Text("Tenés $cantProductosLocal producto${if (cantProductosLocal != 1) "s" else ""} cargado${if (cantProductosLocal != 1) "s" else ""} en modo local. ¿Querés importarlos al kiosco del dueño?")
-            },
+            text = { Text("Tenés productos cargados en tu cuenta. ¿Querés importarlos al kiosco del dueño?") },
             confirmButton = {
                 Button(onClick = {
                     mostrarDialogSync = false
                     scope.launch {
-                        val productos = localVm.obtenerTodosParaSync()
-                        try {
-                            productos.forEach { prod ->
-                                FiadoRepository.upsertProducto(
-                                    localId = localId,
-                                    nombre = prod.nombre,
-                                    precio = prod.precio,
-                                    detalle = prod.detalle,
-                                    codigoBarras = prod.codigoBarras
-                                )
-                            }
-                            localVm.eliminarTodosLocal()
-                        } catch (_: Exception) {}
+                        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                        if (uid != null && localId.isNotBlank()) {
+                            try { FiadoRepository.migrarProductosUsuario(uid, localId) }
+                            catch (_: Exception) {}
+                        }
                         onEmpleadoVerificado()
                     }
                 }) { Text("Importar") }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    mostrarDialogSync = false
-                    onEmpleadoVerificado()
-                }) { Text("No, descartar") }
+                TextButton(onClick = { mostrarDialogSync = false; onEmpleadoVerificado() }) {
+                    Text("No, descartar")
+                }
             }
         )
     }

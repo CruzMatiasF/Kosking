@@ -25,8 +25,6 @@ import com.kosking.app.home.PantallaHome
 import com.kosking.app.datos.FiadoRepository
 import com.kosking.app.datos.StartupUseCase
 import com.kosking.app.datos.StartupDestino
-import com.kosking.app.feature.kiosco.PanelDuenoEmbedido
-import com.kosking.app.feature.kiosco.detalle.PantallaDetalleCliente
 import com.kosking.app.autenticacion.PantallaOnboarding
 import com.kosking.app.autenticacion.PantallaElegirRubro
 import com.kosking.app.autenticacion.PantallaDescargandoRubro
@@ -40,8 +38,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kosking.app.datos.PreferenciasRepository
-import com.kosking.app.scanner.PantallaEscaner
-import com.kosking.app.scanner.TipoMovimiento
 
 private sealed class DestinoPostLogin {
     object CrearLocal : DestinoPostLogin()
@@ -87,10 +83,21 @@ fun KoskingNavHost(
 
     val esDueno by duenoVm.localId.collectAsState()
     val esEmpleado by empleadoVm.tieneSession.collectAsState()
+    val puedeVerDeuda by empleadoVm.puedeVerDeuda.collectAsState()
+    val empleadoLocalId by empleadoVm.localId.collectAsState()
+    val nombreEmpleado by empleadoVm.nombreEmpleado.collectAsState()
 
     // Si el timeout de startup disparó antes de que Firebase cargara, corregir aquí
     LaunchedEffect(esDueno) {
         if (esDueno.isNotBlank() && !mostrarPanelDueno) {
+            mostrarPanelDueno = true
+        }
+    }
+
+    // Inicializar duenoVm con datos del local del empleado y mostrar panel
+    LaunchedEffect(esEmpleado, empleadoLocalId) {
+        if (esEmpleado && empleadoLocalId.isNotBlank()) {
+            duenoVm.inicializarDesdeEmpleado(empleadoLocalId, nombreEmpleado)
             mostrarPanelDueno = true
         }
     }
@@ -154,8 +161,7 @@ fun KoskingNavHost(
                     duenoCargandoInicialFlow = duenoVm.cargandoInicial
                 )
                 when (destino) {
-                    StartupDestino.PanelEmpleado ->
-                        nav.navigate(Rutas.PANEL_EMPLEADO) { popUpTo(Rutas.EXPLORAR) }
+                    StartupDestino.PanelEmpleado -> mostrarPanelDueno = true
                     StartupDestino.PanelDueno -> mostrarPanelDueno = true
                     else -> {}
                 }
@@ -175,8 +181,9 @@ fun KoskingNavHost(
                 onEscanerConsumido = onEscanerConsumido,
                 estaLogueado = estaLogueado,
                 nombreUsuario = nombreUsuario,
-                esDueno = esDueno.isNotBlank(),
+                esDueno = esDueno.isNotBlank() && !esEmpleado,
                 esEmpleado = esEmpleado,
+                puedeVerDeuda = puedeVerDeuda,
                 duenoVm = duenoVm,
                 mostrarPanelDueno = mostrarPanelDueno,
                 onCerrarPanelDueno = { mostrarPanelDueno = false },
@@ -196,7 +203,7 @@ fun KoskingNavHost(
                             destinoPostLogin = DestinoPostLogin.IngresarCodigo
                             nav.navigate(Rutas.LOGIN)
                         }
-                        esEmpleado -> nav.navigate(Rutas.PANEL_EMPLEADO) { popUpTo(Rutas.EXPLORAR) }
+                        esEmpleado -> mostrarPanelDueno = true
                         else -> nav.navigate(Rutas.INGRESAR_CODIGO)
                     }
                 },
@@ -271,64 +278,19 @@ fun KoskingNavHost(
         }
 
         composable(Rutas.CREAR_LOCAL) {
-            val localVmCrear: com.kosking.app.local.LocalViewModel = viewModel()
             val scope = rememberCoroutineScope()
-            var mostrarSyncDueno by remember { mutableStateOf(false) }
-            var cantSyncDueno by remember { mutableStateOf(0) }
-
-            if (mostrarSyncDueno) {
-                val localIdDueno by duenoVm.localId.collectAsState()
-                androidx.compose.material3.AlertDialog(
-                    onDismissRequest = {},
-                    title = { androidx.compose.material3.Text("Importar productos al kiosco") },
-                    text = {
-                        androidx.compose.material3.Text(
-                            "Tenés $cantSyncDueno producto${if (cantSyncDueno != 1) "s" else ""} cargado${if (cantSyncDueno != 1) "s" else ""} en modo local. ¿Los importás a tu nuevo local?"
-                        )
-                    },
-                    confirmButton = {
-                        androidx.compose.material3.Button(onClick = {
-                            mostrarSyncDueno = false
-                            scope.launch {
-                                val productos = localVmCrear.obtenerTodosParaSync()
-                                try {
-                                    productos.forEach { prod ->
-                                        com.kosking.app.datos.FiadoRepository.upsertProducto(
-                                            localId = localIdDueno,
-                                            nombre = prod.nombre,
-                                            precio = prod.precio,
-                                            detalle = prod.detalle,
-                                            codigoBarras = prod.codigoBarras
-                                        )
-                                    }
-                                    localVmCrear.eliminarTodosLocal()
-                                } catch (_: Exception) {}
-                                nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
-                                mostrarPanelDueno = true
-                            }
-                        }) { androidx.compose.material3.Text("Importar") }
-                    },
-                    dismissButton = {
-                        androidx.compose.material3.TextButton(onClick = {
-                            mostrarSyncDueno = false
-                            nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
-                            mostrarPanelDueno = true
-                        }) { androidx.compose.material3.Text("No, descartar") }
-                    }
-                )
-            }
-
             PantallaCrearLocal(
                 onLocalCreado = {
                     scope.launch {
-                        val cant = localVmCrear.obtenerTodosParaSync().size
-                        if (cant > 0) {
-                            cantSyncDueno = cant
-                            mostrarSyncDueno = true
-                        } else {
-                            nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
-                            mostrarPanelDueno = true
+                        // Migrar productos personales (guardados bajo UID) al nuevo local
+                        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                        val localId = duenoVm.localId.value
+                        if (uid != null && localId.isNotBlank()) {
+                            try { com.kosking.app.datos.FiadoRepository.migrarProductosUsuario(uid, localId) }
+                            catch (_: Exception) {}
                         }
+                        nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
+                        mostrarPanelDueno = true
                     }
                 },
                 onVolver = { nav.popBackStack(Rutas.EXPLORAR, inclusive = false) },
@@ -339,188 +301,11 @@ fun KoskingNavHost(
         composable(Rutas.INGRESAR_CODIGO) {
             PantallaIngresarCodigo(
                 onEmpleadoVerificado = {
-                    nav.navigate(Rutas.PANEL_EMPLEADO) { popUpTo(Rutas.EXPLORAR) }
+                    nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
+                    mostrarPanelDueno = true
                 },
                 onVolver = { nav.popBackStack() },
                 vm = empleadoVm
-            )
-        }
-
-        composable(Rutas.PANEL_EMPLEADO) {
-            val empleadoLocalId by empleadoVm.localId.collectAsState()
-            val puedeVerDeuda by empleadoVm.puedeVerDeuda.collectAsState()
-            val nombreEmpleado by empleadoVm.nombreEmpleado.collectAsState()
-            val nombreLocalEmpleado by empleadoVm.nombreLocal.collectAsState()
-            LaunchedEffect(empleadoLocalId, nombreEmpleado) {
-                if (empleadoLocalId.isNotBlank()) duenoVm.inicializarDesdeEmpleado(empleadoLocalId, nombreEmpleado)
-            }
-
-            var tabEmpleado by rememberSaveable { mutableStateOf(0) } // 0=panel, 1=escaner, 2=clientes
-            var mostrarProductosEmpleado by rememberSaveable { mutableStateOf(false) }
-            var escanerModoInicialEmpleado by remember { mutableStateOf(TipoMovimiento.VENTA) }
-
-            BackHandler(enabled = tabEmpleado != 0) {
-                tabEmpleado = 0
-                escanerModoInicialEmpleado = TipoMovimiento.VENTA
-            }
-
-            when (tabEmpleado) {
-                1 -> Scaffold(
-                    bottomBar = {
-                        NavigationBar {
-                            NavigationBarItem(
-                                selected = false,
-                                onClick = { tabEmpleado = 0 },
-                                icon = { Icon(Icons.Default.Store, null) },
-                                label = { Text("Panel") }
-                            )
-                            NavigationBarItem(
-                                selected = true,
-                                onClick = {},
-                                icon = {
-                                    Surface(
-                                        shape = androidx.compose.foundation.shape.CircleShape,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(44.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                            Icon(Icons.Default.QrCodeScanner, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(22.dp))
-                                        }
-                                    }
-                                },
-                                label = { Text("Escáner") }
-                            )
-                            NavigationBarItem(
-                                selected = false,
-                                onClick = { tabEmpleado = 2 },
-                                icon = { Icon(Icons.Default.People, null) },
-                                label = { Text("Clientes") }
-                            )
-                        }
-                    }
-                ) { innerPadding ->
-                    Box(Modifier.padding(innerPadding)) {
-                        PantallaEscaner(
-                            vm = duenoVm,
-                            onCerrar = { tabEmpleado = 0; escanerModoInicialEmpleado = TipoMovimiento.VENTA },
-                            modoInicial = escanerModoInicialEmpleado
-                        )
-                    }
-                }
-                2 -> {
-                    val clientes by duenoVm.clientes.collectAsState()
-                    val movimientosEmpleado by duenoVm.movimientosLocal.collectAsState()
-                    val cargandoInicialEmpleado by duenoVm.cargandoInicial.collectAsState()
-                    Scaffold(
-                        bottomBar = {
-                            NavigationBar {
-                                NavigationBarItem(
-                                    selected = false,
-                                    onClick = { tabEmpleado = 0 },
-                                    icon = { Icon(Icons.Default.Store, null) },
-                                    label = { Text("Panel") }
-                                )
-                                NavigationBarItem(
-                                    selected = false,
-                                    onClick = { tabEmpleado = 1 },
-                                    icon = { Icon(Icons.Default.QrCodeScanner, null) },
-                                    label = { Text("Escáner") }
-                                )
-                                NavigationBarItem(
-                                    selected = true,
-                                    onClick = {},
-                                    icon = { Icon(Icons.Default.People, null) },
-                                    label = { Text("Clientes") }
-                                )
-                            }
-                        }
-                    ) { innerPadding ->
-                        Box(Modifier.padding(innerPadding)) {
-                            com.kosking.app.feature.kiosco.tabs.TabClientes(
-                                clientes = clientes,
-                                movimientos = movimientosEmpleado,
-                                cargandoInicial = cargandoInicialEmpleado,
-                                onVerCliente = { id -> nav.navigate(Rutas.detalleClienteEmpleado(id)) },
-                                onAgregarCliente = {},
-                                esEmpleado = true,
-                                onVolver = { tabEmpleado = 0 }
-                            )
-                        }
-                    }
-                }
-                else -> if (mostrarProductosEmpleado) {
-                    val productosEmpleado by duenoVm.productos.collectAsState()
-                    val cargandoEmpleado by duenoVm.cargando.collectAsState()
-                    com.kosking.app.feature.kiosco.tabs.TabProductos(
-                        productos = productosEmpleado,
-                        cargando = cargandoEmpleado,
-                        esEmpleado = true,
-                        onGuardar = { _, _, _, _, _, _, _, _, _ -> },
-                        onEliminar = {},
-                        onVolver = { mostrarProductosEmpleado = false }
-                    )
-                } else PanelDuenoEmbedido(
-                    vm = duenoVm,
-                    esEmpleado = true,
-                    puedeVerDeuda = puedeVerDeuda,
-                    onCerrarSesionEmpleado = {
-                        empleadoVm.cerrarSesion()
-                        duenoVm.cerrarSesion()
-                        nav.navigate(Rutas.EXPLORAR) { popUpTo(0) { inclusive = true } }
-                    },
-                    onVerClientes = { tabEmpleado = 2 },
-                    onAbrirDetalleCliente = { id -> nav.navigate(Rutas.detalleClienteEmpleado(id)) },
-                    onAbrirDetalleMovimiento = { id -> nav.navigate(Rutas.detalleMovimiento(id)) },
-                    onAbrirProductos = { mostrarProductosEmpleado = true },
-                    bottomBar = {
-                        NavigationBar {
-                            NavigationBarItem(
-                                selected = true,
-                                onClick = {},
-                                icon = { Icon(Icons.Default.Store, null) },
-                                label = { Text("Panel") }
-                            )
-                            NavigationBarItem(
-                                selected = false,
-                                onClick = { tabEmpleado = 1 },
-                                icon = {
-                                    Surface(
-                                        shape = androidx.compose.foundation.shape.CircleShape,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(44.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                            Icon(Icons.Default.QrCodeScanner, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(22.dp))
-                                        }
-                                    }
-                                },
-                                label = { Text("Escáner") }
-                            )
-                            NavigationBarItem(
-                                selected = false,
-                                onClick = { tabEmpleado = 2 },
-                                icon = { Icon(Icons.Default.People, null) },
-                                label = { Text("Clientes") }
-                            )
-                        }
-                    }
-                )
-            }
-        }
-
-        composable(
-            Rutas.DETALLE_CLIENTE_EMPLEADO,
-            arguments = listOf(navArgument("clienteId") { type = NavType.StringType })
-        ) { back ->
-            val clienteId = back.arguments?.getString("clienteId") ?: return@composable
-            val puedeVerDeuda by empleadoVm.puedeVerDeuda.collectAsState()
-            PantallaDetalleCliente(
-                clienteId = clienteId,
-                onVolver = { nav.popBackStack() },
-                onVerMovimiento = { id -> nav.navigate(Rutas.detalleMovimiento(id)) },
-                vm = duenoVm,
-                esEmpleado = true,
-                puedeVerDeuda = puedeVerDeuda
             )
         }
 

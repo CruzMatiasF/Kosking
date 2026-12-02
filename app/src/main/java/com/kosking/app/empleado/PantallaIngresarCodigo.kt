@@ -18,6 +18,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kosking.app.datos.FiadoRepository
+import com.kosking.app.util.UiEvent
+import com.kosking.app.util.collectAsEffect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -30,7 +32,10 @@ fun PantallaIngresarCodigo(
 ) {
     val context = LocalContext.current
     val cargando by vm.cargando.collectAsState()
-    val error by vm.error.collectAsState()
+    var error by remember { mutableStateOf<String?>(null) }
+    vm.uiEvents.collectAsEffect { event ->
+        if (event is UiEvent.Snackbar) error = event.mensaje
+    }
     var codigo by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val localId by vm.localId.collectAsState()
@@ -137,7 +142,7 @@ fun PantallaIngresarCodigo(
 
             OutlinedTextField(
                 value = codigo,
-                onValueChange = { if (it.length <= 6) codigo = it.uppercase() },
+                onValueChange = { if (it.length <= 6) { codigo = it.uppercase(); error = null } },
                 label = { Text("Código de invitación") },
                 placeholder = { Text("Ej: AB3X7K") },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),

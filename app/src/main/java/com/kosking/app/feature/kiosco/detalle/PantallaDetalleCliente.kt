@@ -4,6 +4,8 @@ import android.content.Intent
 import com.kosking.app.dueno.DuenoViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
+import com.kosking.app.util.UiEvent
+import com.kosking.app.util.collectAsEffect
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -45,9 +47,13 @@ fun PantallaDetalleCliente(
     val movimientos by movimientosVm.movimientosDetalle.collectAsState()
     val clientes by vm.clientes.collectAsState()
     val cliente = clientes.find { it.id == clienteId }
-    val movError by movimientosVm.error.collectAsState()
-    val duenoError by vm.error.collectAsState()
-    val error = movError ?: duenoError
+    var error by remember { mutableStateOf<String?>(null) }
+    movimientosVm.uiEvents.collectAsEffect { event ->
+        if (event is UiEvent.Snackbar) error = event.mensaje
+    }
+    vm.uiEvents.collectAsEffect { event ->
+        if (event is UiEvent.Snackbar) error = event.mensaje
+    }
     val localData by vm.localData.collectAsState()
     val context = LocalContext.current
 
@@ -112,11 +118,11 @@ fun PantallaDetalleCliente(
     error?.let {
         if (it.isNotBlank()) {
             AlertDialog(
-                onDismissRequest = { movimientosVm.clearError(); vm.clearError() },
+                onDismissRequest = { error = null },
                 title = { Text("No se puede eliminar") },
                 text = { Text(it) },
                 confirmButton = {
-                    TextButton(onClick = { movimientosVm.clearError(); vm.clearError() }) { Text("Entendido") }
+                    TextButton(onClick = { error = null }) { Text("Entendido") }
                 }
             )
         }

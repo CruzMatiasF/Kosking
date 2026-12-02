@@ -1,6 +1,8 @@
 ﻿package com.kosking.app.feature.kiosco.tabs
 
 import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.util.UiEvent
+import com.kosking.app.util.collectAsEffect
 import com.kosking.app.feature.kiosco.DialogInvitarEmpleado
 import android.content.Intent
 import android.net.Uri
@@ -35,7 +37,10 @@ fun TabEquipo(
     vm: DuenoViewModel
 ) {
     val vmCargando by vm.cargando.collectAsState()
-    val vmError by vm.error.collectAsState()
+    var vmError by remember { mutableStateOf<String?>(null) }
+    vm.uiEvents.collectAsEffect { event ->
+        if (event is UiEvent.Snackbar) vmError = event.mensaje
+    }
     val nombreLocal by vm.nombreLocal.collectAsState()
     var mostrarDialogInvitar by remember { mutableStateOf(false) }
     var codigoGenerado by remember { mutableStateOf<String?>(null) }

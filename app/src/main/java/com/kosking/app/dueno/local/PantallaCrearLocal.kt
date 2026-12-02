@@ -1,6 +1,8 @@
 ﻿package com.kosking.app.dueno.local
 
 import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.util.UiEvent
+import com.kosking.app.util.collectAsEffect
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +30,10 @@ fun PantallaCrearLocal(
     vm: DuenoViewModel = viewModel()
 ) {
     val cargando by vm.cargando.collectAsState()
-    val error by vm.error.collectAsState()
+    var error by remember { mutableStateOf<String?>(null) }
+    vm.uiEvents.collectAsEffect { event ->
+        if (event is UiEvent.Snackbar) error = event.mensaje
+    }
     var nombre by remember { mutableStateOf("") }
     var direccion by remember { mutableStateOf("") }
     var tipo by remember { mutableStateOf("Kiosco") }

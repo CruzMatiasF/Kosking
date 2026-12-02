@@ -11,6 +11,8 @@ import com.kosking.app.modelo.Movimiento
 import com.kosking.app.modelo.Producto
 import com.kosking.app.modelo.Venta
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,10 +20,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import com.kosking.app.util.UiEvent
 import java.util.Calendar
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,9 +41,8 @@ class MovimientosViewModel : ViewModel() {
         if (nombreDueno.isNotBlank()) _nombreDueno.value = nombreDueno
     }
 
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error
-    fun clearError() { _error.value = null }
+    private val _uiEvents = Channel<UiEvent>(Channel.BUFFERED)
+    val uiEvents: Flow<UiEvent> = _uiEvents.receiveAsFlow()
 
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando
@@ -106,10 +109,10 @@ class MovimientosViewModel : ViewModel() {
                 try {
                     val mov = MovimientoRepository.obtenerMovimiento(id)
                     _movimientoSeleccionado.value = mov
-                    if (mov == null) _error.value = "No se encontró el movimiento"
+                    if (mov == null) _uiEvents.trySend(UiEvent.Snackbar("No se encontró el movimiento"))
                 } catch (e: Exception) {
                     CrashLogger.log(e, "seleccionarMovimiento")
-                    _error.value = "No se pudo cargar el movimiento"
+                    _uiEvents.trySend(UiEvent.Snackbar("No se pudo cargar el movimiento"))
                 }
             }
         }
@@ -142,7 +145,7 @@ class MovimientosViewModel : ViewModel() {
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "registrarVenta")
-                _error.value = "No se pudo registrar la venta"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo registrar la venta"))
                 onError()
             } finally {
                 _cargando.value = false
@@ -160,7 +163,6 @@ class MovimientosViewModel : ViewModel() {
     ) {
         viewModelScope.launch {
             _cargando.value = true
-            _error.value = null
             try {
                 val uid = auth.currentUser?.uid ?: run { onError(); return@launch }
                 val grupoId = java.util.UUID.randomUUID().toString()
@@ -182,7 +184,7 @@ class MovimientosViewModel : ViewModel() {
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "agregarMovimientos")
-                _error.value = "No se pudo guardar"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo guardar"))
                 onError()
             } finally {
                 _cargando.value = false
@@ -193,13 +195,12 @@ class MovimientosViewModel : ViewModel() {
     fun recalcularDeuda(clienteId: String, onExito: () -> Unit = {}) {
         viewModelScope.launch {
             _cargando.value = true
-            _error.value = null
             try {
                 MovimientoRepository.recalcularDeuda(clienteId)
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "recalcularDeuda")
-                _error.value = "No se pudo recalcular la deuda"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo recalcular la deuda"))
             } finally {
                 _cargando.value = false
             }
@@ -209,7 +210,6 @@ class MovimientosViewModel : ViewModel() {
     fun anularMovimiento(movimientoId: String, clienteId: String, monto: Double, tipo: String, motivo: String, onExito: () -> Unit = {}) {
         viewModelScope.launch {
             _cargando.value = true
-            _error.value = null
             try {
                 MovimientoRepository.anularMovimiento(movimientoId, clienteId, monto, tipo, motivo)
                 if (_movimientoSeleccionado.value?.id == movimientoId) {
@@ -218,7 +218,7 @@ class MovimientosViewModel : ViewModel() {
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "anularMovimiento")
-                _error.value = "No se pudo anular el movimiento"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo anular el movimiento"))
             } finally {
                 _cargando.value = false
             }
@@ -228,7 +228,6 @@ class MovimientosViewModel : ViewModel() {
     fun corregirMontoMovimiento(movimientoId: String, clienteId: String, montoViejo: Double, montoNuevo: Double, tipo: String, onExito: () -> Unit = {}) {
         viewModelScope.launch {
             _cargando.value = true
-            _error.value = null
             try {
                 MovimientoRepository.corregirMontoMovimiento(movimientoId, clienteId, montoViejo, montoNuevo, tipo)
                 if (_movimientoSeleccionado.value?.id == movimientoId) {
@@ -237,7 +236,7 @@ class MovimientosViewModel : ViewModel() {
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "corregirMontoMovimiento")
-                _error.value = "No se pudo corregir el monto"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo corregir el monto"))
             } finally {
                 _cargando.value = false
             }
@@ -253,7 +252,7 @@ class MovimientosViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 CrashLogger.log(e, "marcarDisputado")
-                _error.value = "No se pudo actualizar el movimiento"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo actualizar el movimiento"))
             }
         }
     }

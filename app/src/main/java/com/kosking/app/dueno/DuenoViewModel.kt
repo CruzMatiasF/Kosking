@@ -14,26 +14,29 @@ import com.kosking.app.modelo.Empleado
 import com.kosking.app.modelo.Local
 import com.kosking.app.modelo.Movimiento
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
+import com.kosking.app.util.UiEvent
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DuenoViewModel : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
 
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error
-    fun clearError() { _error.value = null }
+    private val _uiEvents = Channel<UiEvent>(Channel.BUFFERED)
+    val uiEvents: Flow<UiEvent> = _uiEvents.receiveAsFlow()
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando
 
@@ -91,7 +94,6 @@ class DuenoViewModel : ViewModel() {
     ) {
         viewModelScope.launch {
             _cargando.value = true
-            _error.value = null
             try {
                 val uid = auth.currentUser?.uid ?: return@launch
                 val localId = LocalRepository.nuevoLocalId()
@@ -104,7 +106,7 @@ class DuenoViewModel : ViewModel() {
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "crearLocal")
-                _error.value = "No se pudo crear el local"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo crear el local"))
             } finally {
                 _cargando.value = false
             }
@@ -120,7 +122,6 @@ class DuenoViewModel : ViewModel() {
     ) {
         viewModelScope.launch {
             _cargando.value = true
-            _error.value = null
             try {
                 val local = localData.value?.copy(
                     nombre = nombre,
@@ -133,7 +134,7 @@ class DuenoViewModel : ViewModel() {
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "actualizarLocalCompleto")
-                _error.value = "No se pudo guardar"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo guardar"))
             } finally {
                 _cargando.value = false
             }
@@ -153,10 +154,9 @@ class DuenoViewModel : ViewModel() {
     fun agregarCliente(nombre: String, telefono: String, domicilio: String, limiteCredito: Double = 0.0, deudaInicial: Double = 0.0, onExito: () -> Unit) {
         viewModelScope.launch {
             _cargando.value = true
-            _error.value = null
             try {
                 if (clientes.value.size >= LIMITE_CLIENTES_GRATIS) {
-                    _error.value = "Límite de $LIMITE_CLIENTES_GRATIS clientes alcanzado."
+                    _uiEvents.trySend(UiEvent.Snackbar("Límite de $LIMITE_CLIENTES_GRATIS clientes alcanzado."))
                     return@launch
                 }
                 val cliente = Cliente(
@@ -184,7 +184,7 @@ class DuenoViewModel : ViewModel() {
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "agregarCliente")
-                _error.value = "No se pudo agregar el cliente"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo agregar el cliente"))
             } finally {
                 _cargando.value = false
             }
@@ -201,18 +201,17 @@ class DuenoViewModel : ViewModel() {
     fun eliminarCliente(cliente: Cliente, onExito: () -> Unit) {
         viewModelScope.launch {
             _cargando.value = true
-            _error.value = null
             try {
                 val tieneMov = ClienteRepository.tieneMovimientos(cliente.id)
                 if (tieneMov) {
-                    _error.value = "No se puede eliminar: el cliente tiene movimientos registrados"
+                    _uiEvents.trySend(UiEvent.Snackbar("No se puede eliminar: el cliente tiene movimientos registrados"))
                     return@launch
                 }
                 ClienteRepository.eliminarCliente(cliente.id)
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarCliente")
-                _error.value = "No se pudo eliminar el cliente"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo eliminar el cliente"))
             } finally {
                 _cargando.value = false
             }
@@ -248,7 +247,7 @@ class DuenoViewModel : ViewModel() {
                 EmpleadoRepository.eliminarEmpleado(empleadoId)
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarEmpleado")
-                _error.value = "No se pudo eliminar el empleado"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo eliminar el empleado"))
             }
         }
     }
@@ -266,7 +265,6 @@ class DuenoViewModel : ViewModel() {
     fun generarCodigoEmpleado(onExito: (String) -> Unit) {
         viewModelScope.launch {
             _cargando.value = true
-            _error.value = null
             try {
                 val localId = resolverLocalId() ?: return@launch
                 if (_nombreLocal.value.isBlank()) {
@@ -279,7 +277,7 @@ class DuenoViewModel : ViewModel() {
                 onExito(codigo)
             } catch (e: Exception) {
                 CrashLogger.log(e, "generarCodigoEmpleado")
-                _error.value = "No se pudo generar el código"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo generar el código"))
             } finally {
                 _cargando.value = false
             }
@@ -289,7 +287,7 @@ class DuenoViewModel : ViewModel() {
     private suspend fun resolverLocalId(): String? {
         val existing = _localId.value
         if (existing.isNotBlank()) return existing
-        val uid = auth.currentUser?.uid ?: run { _error.value = "Sesión no válida. Cerrá y volvé a abrir la app."; return null }
+        val uid = auth.currentUser?.uid ?: run { _uiEvents.trySend(UiEvent.Snackbar("Sesión no válida. Cerrá y volvé a abrir la app.")); return null }
         val usuario = try { UsuarioRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
         if (usuario?.localId?.isNotBlank() == true) {
             _localId.value = usuario.localId

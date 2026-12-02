@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.kosking.app.dueno.DuenoViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
+import com.kosking.app.util.UiEvent
+import com.kosking.app.util.collectAsEffect
 import com.kosking.app.feature.kiosco.tabs.TabPanelDueno
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.ui.components.BannerOffline
@@ -97,11 +99,8 @@ fun PanelDuenoEmbedido(
     data class UltimoAnotado(val cliente: Cliente, val monto: Double, val descripcion: String, val tipo: String, val items: List<Triple<String, Double, Int>> = emptyList())
     var ultimoAnotado by remember { mutableStateOf<UltimoAnotado?>(null) }
 
-    val vmError by vm.error.collectAsState()
-    LaunchedEffect(vmError) {
-        val msg = vmError ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(msg)
-        vm.clearError()
+    vm.uiEvents.collectAsEffect { event ->
+        if (event is UiEvent.Snackbar) snackbarHostState.showSnackbar(event.mensaje)
     }
 
     var mensajeExito by remember { mutableStateOf<String?>(null) }

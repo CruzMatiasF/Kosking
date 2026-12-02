@@ -7,6 +7,8 @@ import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.FiadoRepository
 import com.kosking.app.modelo.Empleado
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,8 +16,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.kosking.app.util.UiEvent
 
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -23,9 +27,8 @@ class EmpleadoViewModel : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
 
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error
-    fun clearError() { _error.value = null }
+    private val _uiEvents = Channel<UiEvent>(Channel.BUFFERED)
+    val uiEvents: Flow<UiEvent> = _uiEvents.receiveAsFlow()
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando
 
@@ -89,18 +92,17 @@ class EmpleadoViewModel : ViewModel() {
     fun verificarCodigo(codigo: String, onExito: () -> Unit) {
         viewModelScope.launch {
             _cargando.value = true
-            _error.value = null
             try {
                 val user = auth.currentUser
                 if (user == null || user.isAnonymous) {
-                    _error.value = "Necesitás iniciar sesión para ser empleado"
+                    _uiEvents.trySend(UiEvent.Snackbar("Necesitás iniciar sesión para ser empleado"))
                     return@launch
                 }
                 val uid = user.uid
 
                 val localId = FiadoRepository.verificarYUsarCodigoEmpleado(codigo, uid)
                 if (localId == null) {
-                    _error.value = "Código incorrecto o ya usado"
+                    _uiEvents.trySend(UiEvent.Snackbar("Código incorrecto o ya usado"))
                     return@launch
                 }
 
@@ -119,7 +121,7 @@ class EmpleadoViewModel : ViewModel() {
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "verificarCodigo empleado")
-                _error.value = "No se pudo verificar el código. Intentá de nuevo"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo verificar el código. Intentá de nuevo"))
             } finally {
                 _cargando.value = false
             }
@@ -153,7 +155,7 @@ class EmpleadoViewModel : ViewModel() {
                 _nombreEmpleado.value = nombre
             } catch (e: Exception) {
                 CrashLogger.log(e, "actualizarMiNombre")
-                _error.value = "No se pudo actualizar el nombre"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo actualizar el nombre"))
             }
         }
     }
@@ -161,7 +163,6 @@ class EmpleadoViewModel : ViewModel() {
     fun desvincularme(onExito: () -> Unit) {
         viewModelScope.launch {
             _cargando.value = true
-            _error.value = null
             try {
                 val uid = auth.currentUser?.uid ?: return@launch
                 val localId = _localId.value
@@ -173,7 +174,7 @@ class EmpleadoViewModel : ViewModel() {
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "desvincularme")
-                _error.value = "No se pudo desvincular"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo desvincular"))
             } finally {
                 _cargando.value = false
             }

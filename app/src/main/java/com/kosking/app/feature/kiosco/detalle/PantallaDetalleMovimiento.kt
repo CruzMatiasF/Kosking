@@ -2,6 +2,8 @@
 
 import com.kosking.app.dueno.DuenoViewModel
 import com.kosking.app.dueno.MovimientosViewModel
+import com.kosking.app.util.UiEvent
+import com.kosking.app.util.collectAsEffect
 import com.kosking.app.ui.theme.Verde
 
 import androidx.compose.foundation.layout.*
@@ -36,7 +38,10 @@ fun PantallaDetalleMovimiento(
     val cliente = clientes.find { it.id == mov?.clienteId }
 
     val cargando by movimientosVm.cargando.collectAsState()
-    val vmError by movimientosVm.error.collectAsState()
+    var vmError by remember { mutableStateOf<String?>(null) }
+    movimientosVm.uiEvents.collectAsEffect { event ->
+        if (event is UiEvent.Snackbar) vmError = event.mensaje
+    }
     var mostrarDialogAnular by remember { mutableStateOf(false) }
     var motivoAnulacion by remember { mutableStateOf("") }
     var mostrarDialogCorregir by remember { mutableStateOf(false) }
@@ -184,10 +189,10 @@ fun PantallaDetalleMovimiento(
 
     vmError?.let { msg ->
         AlertDialog(
-            onDismissRequest = { movimientosVm.clearError() },
+            onDismissRequest = { vmError = null },
             title = { Text("Error") },
             text = { Text(msg) },
-            confirmButton = { TextButton(onClick = { movimientosVm.clearError() }) { Text("Cerrar") } }
+            confirmButton = { TextButton(onClick = { vmError = null }) { Text("Cerrar") } }
         )
     }
 

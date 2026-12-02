@@ -13,6 +13,8 @@ import com.kosking.app.modelo.Local
 import com.kosking.app.modelo.Producto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,10 +22,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import com.kosking.app.util.UiEvent
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProductosViewModel : ViewModel() {
@@ -33,9 +37,8 @@ class ProductosViewModel : ViewModel() {
     private val _localId = MutableStateFlow("")
     fun setLocalId(id: String) { _localId.value = id }
 
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error
-    fun clearError() { _error.value = null }
+    private val _uiEvents = Channel<UiEvent>(Channel.BUFFERED)
+    val uiEvents: Flow<UiEvent> = _uiEvents.receiveAsFlow()
 
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando
@@ -78,7 +81,7 @@ class ProductosViewModel : ViewModel() {
     private suspend fun resolverLocalId(): String? {
         val existing = _localId.value
         if (existing.isNotBlank()) return existing
-        val uid = auth.currentUser?.uid ?: run { _error.value = "Sesión no válida. Cerrá y volvé a abrir la app."; return null }
+        val uid = auth.currentUser?.uid ?: run { _uiEvents.trySend(UiEvent.Snackbar("Sesión no válida. Cerrá y volvé a abrir la app.")); return null }
         val usuario = try { UsuarioRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
         if (usuario?.localId?.isNotBlank() == true) {
             _localId.value = usuario.localId
@@ -90,7 +93,6 @@ class ProductosViewModel : ViewModel() {
     fun guardarProducto(nombre: String, precio: Double, productoId: String?, categoria: String = "", imagenUri: Uri? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "", onExito: () -> Unit = {}) {
         viewModelScope.launch {
             _cargando.value = true
-            _error.value = null
             try {
                 val localId = resolverLocalId() ?: return@launch
                 val targetId = productoId ?: ProductoRepository.nuevoProductoId()
@@ -110,7 +112,7 @@ class ProductosViewModel : ViewModel() {
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "guardarProducto")
-                _error.value = "No se pudo guardar el producto"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo guardar el producto"))
             } finally {
                 _cargando.value = false
             }
@@ -133,7 +135,7 @@ class ProductosViewModel : ViewModel() {
                 LocalRepository.actualizarLocal(local.copy(categorias = lista))
             } catch (e: Exception) {
                 CrashLogger.log(e, "guardarCategoria")
-                _error.value = "No se pudo guardar la categoría"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo guardar la categoría"))
             }
         }
     }
@@ -145,7 +147,7 @@ class ProductosViewModel : ViewModel() {
                 LocalRepository.actualizarLocal(local.copy(categorias = local.categorias.filter { it.nombre != nombre }))
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarCategoria")
-                _error.value = "No se pudo eliminar la categoría"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo eliminar la categoría"))
             }
         }
     }
@@ -156,7 +158,7 @@ class ProductosViewModel : ViewModel() {
                 ProductoRepository.eliminarProducto(producto.id)
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarProducto")
-                _error.value = "No se pudo eliminar el producto"
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo eliminar el producto"))
             }
         }
     }

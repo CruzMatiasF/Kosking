@@ -16,6 +16,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.util.UiEvent
+import com.kosking.app.util.collectAsEffect
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -24,7 +26,6 @@ fun PantallaAgregarCliente(
     vm: DuenoViewModel = viewModel()
 ) {
     val cargando by vm.cargando.collectAsState()
-    val error by vm.error.collectAsState()
     val context = LocalContext.current
 
     var nombre by remember { mutableStateOf("") }
@@ -34,9 +35,13 @@ fun PantallaAgregarCliente(
     var deudaInicialTexto by remember { mutableStateOf("") }
     var mostrarUpgrade by remember { mutableStateOf(false) }
 
+    vm.uiEvents.collectAsEffect { event ->
+        if (event is UiEvent.Snackbar && event.mensaje.contains("Límite")) mostrarUpgrade = true
+    }
+
     if (mostrarUpgrade) {
         AlertDialog(
-            onDismissRequest = { mostrarUpgrade = false; vm.clearError() },
+            onDismissRequest = { mostrarUpgrade = false },
             icon = { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text("Límite del plan gratuito") },
             text = {
@@ -50,7 +55,7 @@ fun PantallaAgregarCliente(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { mostrarUpgrade = false; vm.clearError() }) { Text("Entendido") }
+                TextButton(onClick = { mostrarUpgrade = false }) { Text("Entendido") }
             }
         )
     }
@@ -165,11 +170,6 @@ fun PantallaAgregarCliente(
                 singleLine = true,
                 supportingText = { Text("Se registra como cargo inicial en el historial") }
             )
-
-            // El error de límite se muestra como dialog; otros errores como texto
-            LaunchedEffect(error) {
-                if (error?.contains("Límite") == true) mostrarUpgrade = true
-            }
 
             Spacer(Modifier.height(4.dp))
 

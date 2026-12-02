@@ -11,7 +11,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
 import com.kosking.app.autenticacion.PantallaLogin
 import com.kosking.app.autenticacion.PantallaRegistro
 import com.kosking.app.autenticacion.AuthViewModel
@@ -26,7 +25,6 @@ import com.kosking.app.empleado.PantallaIngresarCodigo
 import com.kosking.app.home.PantallaHome
 import com.kosking.app.datos.ProductoRepository
 import com.kosking.app.datos.StartupUseCase
-import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.autenticacion.PantallaOnboarding
 import com.kosking.app.autenticacion.PantallaElegirRubro
 import com.kosking.app.autenticacion.PantallaDescargandoRubro
@@ -60,59 +58,15 @@ fun KoskingNavHost(
     val movimientosVm: MovimientosViewModel = viewModel()
     val productosVm: ProductosViewModel = viewModel()
     val empleadoVm: EmpleadoViewModel = viewModel()
+    val sesionVm: SesionViewModel = viewModel(
+        factory = SesionViewModel.Factory(duenoVm, empleadoVm)
+    )
     var destinoPostLogin by remember { mutableStateOf<DestinoPostLogin?>(null) }
 
-    val authUser by produceState<FirebaseUser?>(
-        initialValue = FirebaseAuth.getInstance().currentUser?.takeIf { !it.isAnonymous }
-    ) {
-        val listener = FirebaseAuth.AuthStateListener { fa ->
-            value = fa.currentUser?.takeIf { !it.isAnonymous }
-        }
-        FirebaseAuth.getInstance().addAuthStateListener(listener)
-        awaitDispose { FirebaseAuth.getInstance().removeAuthStateListener(listener) }
-    }
-
-    val estaLogueado = authUser != null
-
-    var nombreUsuario by remember { mutableStateOf("") }
-    var usuarioCompleto by remember { mutableStateOf<com.kosking.app.modelo.Usuario?>(null) }
-    LaunchedEffect(authUser?.uid) {
-        val uid = authUser?.uid ?: run {
-            nombreUsuario = ""
-            usuarioCompleto = null
-            duenoVm.cerrarSesion()
-            return@LaunchedEffect
-        }
-        try {
-            val u = UsuarioRepository.obtenerUsuario(uid)
-            usuarioCompleto = u
-            nombreUsuario = u?.nombre ?: authUser?.displayName ?: ""
-        } catch (_: Exception) {}
-        duenoVm.cargarDatosSiNecesario(uid)
-    }
-
+    val sesion by sesionVm.sesion.collectAsState()
+    val estaLogueado = sesion.estaLogueado
+    val nombreUsuario by sesionVm.nombreUsuario.collectAsState()
     val duenoLocalId by duenoVm.localId.collectAsState()
-    val esEmpleado by empleadoVm.tieneSession.collectAsState()
-    val puedeVerDeuda by empleadoVm.puedeVerDeuda.collectAsState()
-    val empleadoLocalId by empleadoVm.localId.collectAsState()
-    val nombreEmpleado by empleadoVm.nombreEmpleado.collectAsState()
-
-    // ── Estado de sesión unificado ────────────────────────────────────────
-    val sesion: SesionState = when {
-        !estaLogueado -> SesionState.SinCuenta
-        esEmpleado && empleadoLocalId.isNotBlank() ->
-            SesionState.Empleado(nombreUsuario, empleadoLocalId, puedeVerDeuda)
-        duenoLocalId.isNotBlank() ->
-            SesionState.Dueno(nombreUsuario, duenoLocalId)
-        else -> SesionState.SinRol(nombreUsuario)
-    }
-
-    // Inicializar duenoVm con el localId del empleado para que cargue los datos del local
-    LaunchedEffect(esEmpleado, empleadoLocalId) {
-        if (esEmpleado && empleadoLocalId.isNotBlank()) {
-            duenoVm.inicializarDesdeEmpleado(empleadoLocalId, nombreEmpleado)
-        }
-    }
 
     // Sincronizar MovimientosViewModel y ProductosViewModel cuando el localId esté disponible
     LaunchedEffect(duenoLocalId) {

@@ -72,8 +72,6 @@ fun PantallaHome(
     onEscanerConsumido: () -> Unit = {},
     sesion: SesionState,
     duenoVm: DuenoViewModel,
-    mostrarPanelDueno: Boolean,
-    onCerrarPanelDueno: () -> Unit,
     onSoyDueno: () -> Unit,
     onSoyEmpleado: () -> Unit,
     onIniciarSesion: () -> Unit,
@@ -106,8 +104,9 @@ fun PantallaHome(
         }
     }
 
-    LaunchedEffect(mostrarPanelDueno) {
-        if (mostrarPanelDueno) vistaDueno = NavDueno.Panel
+    // Cuando el rol cambia a uno con panel, resetear la sub-navegación interna al Panel
+    LaunchedEffect(sesion.tienePanel) {
+        if (sesion.tienePanel) vistaDueno = NavDueno.Panel
     }
 
     BackHandler(enabled = vistaDueno !is NavDueno.Panel) {
@@ -296,7 +295,7 @@ fun PantallaHome(
                 // Tab Mi Local
                 tabNav == TabNav.MI_LOCAL -> {
                     when {
-                        mostrarPanelDueno -> PanelDuenoEmbedido(
+                        sesion.tienePanel -> PanelDuenoEmbedido(
                             vm = duenoVm,
                             esEmpleado = esEmpleado,
                             puedeVerDeuda = puedeVerDeuda,

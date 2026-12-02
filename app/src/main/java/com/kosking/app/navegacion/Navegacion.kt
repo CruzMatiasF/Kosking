@@ -56,7 +56,6 @@ fun KoskingNavHost(
     val authVm: AuthViewModel = viewModel()
     val duenoVm: DuenoViewModel = viewModel()
     val empleadoVm: EmpleadoViewModel = viewModel()
-    var mostrarPanelDueno by remember { mutableStateOf(false) }
     var destinoPostLogin by remember { mutableStateOf<DestinoPostLogin?>(null) }
 
     val authUser by produceState<FirebaseUser?>(
@@ -98,18 +97,10 @@ fun KoskingNavHost(
         else -> SesionState.SinRol(nombreUsuario)
     }
 
-    // Si el timeout de startup disparó antes de que Firebase cargara, corregir aquí
-    LaunchedEffect(duenoLocalId) {
-        if (duenoLocalId.isNotBlank() && !mostrarPanelDueno) {
-            mostrarPanelDueno = true
-        }
-    }
-
-    // Inicializar duenoVm con datos del local del empleado y mostrar panel
+    // Inicializar duenoVm con el localId del empleado para que cargue los datos del local
     LaunchedEffect(esEmpleado, empleadoLocalId) {
         if (esEmpleado && empleadoLocalId.isNotBlank()) {
             duenoVm.inicializarDesdeEmpleado(empleadoLocalId, nombreEmpleado)
-            mostrarPanelDueno = true
         }
     }
 
@@ -172,11 +163,7 @@ fun KoskingNavHost(
                     duenoCargandoInicialFlow = duenoVm.cargandoInicial
                 )
 
-                when (destino) {
-                    StartupDestino.PanelEmpleado -> mostrarPanelDueno = true
-                    StartupDestino.PanelDueno -> mostrarPanelDueno = true
-                    else -> {}
-                }
+                // SesionState ya refleja el rol correcto — no hace falta setear nada
                 startupResuelto = true
                 onStartupCompleto()
             }
@@ -193,15 +180,12 @@ fun KoskingNavHost(
                 onEscanerConsumido = onEscanerConsumido,
                 sesion = sesion,
                 duenoVm = duenoVm,
-                mostrarPanelDueno = mostrarPanelDueno,
-                onCerrarPanelDueno = { mostrarPanelDueno = false },
                 onSoyDueno = {
                     when {
                         !estaLogueado -> {
                             destinoPostLogin = DestinoPostLogin.CrearLocal
                             nav.navigate(Rutas.REGISTRO)
                         }
-                        duenoLocalId.isNotBlank() -> mostrarPanelDueno = true
                         else -> nav.navigate(Rutas.ELEGIR_RUBRO)
                     }
                 },
@@ -211,7 +195,6 @@ fun KoskingNavHost(
                             destinoPostLogin = DestinoPostLogin.IngresarCodigo
                             nav.navigate(Rutas.LOGIN)
                         }
-                        esEmpleado -> mostrarPanelDueno = true
                         else -> nav.navigate(Rutas.INGRESAR_CODIGO)
                     }
                 },
@@ -221,13 +204,11 @@ fun KoskingNavHost(
                 onCerrarSesionCuenta = {
                     empleadoVm.cerrarCuenta()
                     duenoVm.cerrarSesion()
-                    mostrarPanelDueno = false
                     nav.navigate(Rutas.EXPLORAR) { popUpTo(0) { inclusive = true } }
                 },
                 onCerrarSesionEmpleado = {
                     empleadoVm.cerrarSesion()
                     duenoVm.cerrarSesion()
-                    mostrarPanelDueno = false
                 },
                 onMiLocal = { nav.navigate(Rutas.CONFIGURAR_LOCAL) },
             )
@@ -303,7 +284,6 @@ fun KoskingNavHost(
                             catch (_: Exception) {}
                         }
                         nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
-                        mostrarPanelDueno = true
                     }
                 },
                 onVolver = { nav.popBackStack(Rutas.EXPLORAR, inclusive = false) },
@@ -315,7 +295,6 @@ fun KoskingNavHost(
             PantallaIngresarCodigo(
                 onEmpleadoVerificado = {
                     nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
-                    mostrarPanelDueno = true
                 },
                 onVolver = { nav.popBackStack() },
                 vm = empleadoVm

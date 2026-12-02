@@ -43,14 +43,29 @@ object EmpleadoRepository : IEmpleadoRepository {
         db.collection("empleados").document(empleadoId).update(campo, valor).await()
     }
 
-    override suspend fun verificarYUsarCodigoEmpleado(codigo: String, uid: String): String? {
+    override suspend fun verificarCodigoEmpleado(codigo: String): Pair<String, String>? {
         val snap = db.collection("codigosEmpleado")
             .whereEqualTo("codigo", codigo)
             .get().await()
         val doc = snap.documents.firstOrNull { it.getBoolean("usado") == false } ?: return null
         val localId = doc.getString("localId")?.takeIf { it.isNotBlank() } ?: return null
-        doc.reference.update("usado", true, "usadoPorUid", uid).await()
-        return localId
+        return Pair(localId, doc.id)
+    }
+
+    override suspend fun vincularEmpleado(uid: String, localId: String, codigoDocId: String, nombre: String) {
+        val empleadoRef = db.collection("empleados").document()
+        val codigoRef = db.collection("codigosEmpleado").document(codigoDocId)
+        val empleado = Empleado(
+            id = empleadoRef.id,
+            localId = localId,
+            uid = uid,
+            nombre = nombre,
+            codigoId = codigoDocId,
+        )
+        db.runBatch { batch ->
+            batch.set(empleadoRef, empleado)
+            batch.update(codigoRef, mapOf("usado" to true, "usadoPorUid" to uid))
+        }.await()
     }
 
     override suspend fun guardarCodigoEmpleado(localId: String, nombreLocal: String, codigo: String) {

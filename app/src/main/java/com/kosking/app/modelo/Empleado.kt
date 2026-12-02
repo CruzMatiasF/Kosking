@@ -8,5 +8,6 @@ data class Empleado(
     val localId: String = "",
     val uid: String = "",
     val nombre: String = "",
-    val puedeVerDeuda: Boolean = false
+    val puedeVerDeuda: Boolean = false,
+    val codigoId: String = "",
 )

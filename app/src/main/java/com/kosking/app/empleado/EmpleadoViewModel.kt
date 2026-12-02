@@ -115,18 +115,24 @@ class EmpleadoViewModel(
                 }
                 val uid = user.uid
 
-                val localId = empleadoRepo.verificarYUsarCodigoEmpleado(codigo, uid)
-                if (localId == null) {
+                val resultado = empleadoRepo.verificarCodigoEmpleado(codigo)
+                if (resultado == null) {
                     _uiEvents.trySend(UiEvent.Snackbar("Código incorrecto o ya usado"))
                     return@launch
                 }
+                val (localId, codigoDocId) = resultado
 
                 val local = localRepo.obtenerLocal(localId)
                 val usuario = usuarioRepo.obtenerUsuario(uid)
                 val nombreEmpleado = listOf(usuario?.nombre, user.displayName)
                     .firstOrNull { !it.isNullOrBlank() } ?: "Empleado"
 
-                empleadoRepo.agregarEmpleado(Empleado(localId = localId, uid = uid, nombre = nombreEmpleado))
+                empleadoRepo.vincularEmpleado(
+                    uid = uid,
+                    localId = localId,
+                    codigoDocId = codigoDocId,
+                    nombre = nombreEmpleado,
+                )
                 usuarioRepo.guardarEmpleoEnUsuario(uid, localId, local?.nombre ?: "")
 
                 _localId.value = localId

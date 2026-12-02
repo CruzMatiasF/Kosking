@@ -299,7 +299,7 @@ fun PantallaHome(
                             vm = duenoVm,
                             esEmpleado = esEmpleado,
                             puedeVerDeuda = puedeVerDeuda,
-                            onCerrarSesionEmpleado = if (esEmpleado) onCerrarSesionEmpleado else {},
+                            onCerrarSesionEmpleado = if (esEmpleado) onCerrarSesionEmpleado else { {} },
                             onVerClientes = { vistaDueno = NavDueno.Clientes },
                             onAbrirAgregarCliente = if (esEmpleado) {{}} else { { vistaDueno = NavDueno.AgregarCliente } },
                             onAbrirDetalleCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
@@ -310,7 +310,7 @@ fun PantallaHome(
                             onVerCuaderno = { tabNav = TabNav.HISTORIAL },
                             onVerTodasVentas = { vistaDueno = NavDueno.HistorialVentas }
                         )
-                        else !estaLogueado -> {
+                        !estaLogueado -> {
                             // No tiene sesión — invitar a registrarse
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(

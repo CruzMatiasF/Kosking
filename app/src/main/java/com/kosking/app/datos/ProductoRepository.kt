@@ -1,0 +1,152 @@
+package com.kosking.app.datos
+
+import android.net.Uri
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.storage.FirebaseStorage
+import com.kosking.app.modelo.Producto
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+
+object ProductoRepository {
+
+    private val db = FirebaseFirestore.getInstance()
+    private var cacheGlobal: List<String>? = null
+
+    fun productosFlow(localId: String): Flow<List<Producto>> = callbackFlow {
+        val sub = db.collection("productos")
+            .whereEqualTo("localId", localId)
+            .addSnapshotListener { snap, error ->
+                if (error != null) return@addSnapshotListener
+                trySend(snap?.toObjects(Producto::class.java) ?: emptyList())
+            }
+        awaitClose { sub.remove() }
+    }
+
+    fun nuevoProductoId(): String = db.collection("productos").document().id
+
+    suspend fun subirImagenProducto(localId: String, productoId: String, uri: Uri): String {
+        val ref = FirebaseStorage.getInstance()
+            .reference.child("locales/$localId/productos/$productoId.jpg")
+        ref.putFile(uri).await()
+        return ref.downloadUrl.await().toString()
+    }
+
+    suspend fun upsertProductosBatch(localId: String, items: List<Triple<String, Double, Int>>, productosEnMemoria: List<Producto>) {
+        if (items.isEmpty()) return
+        val batch = db.batch()
+        items.filter { it.first.isNotBlank() }.forEach { (nombre, precio, cantidad) ->
+            val precioUnit = if (cantidad > 0) precio / cantidad else precio
+            val existente = productosEnMemoria.firstOrNull { it.nombre.equals(nombre, ignoreCase = true) }
+            if (existente != null) {
+                batch.set(
+                    db.collection("productos").document(existente.id),
+                    mapOf("ultimoPrecio" to precioUnit, "vecesUsado" to FieldValue.increment(1)),
+                    SetOptions.merge()
+                )
+            } else {
+                val ref = db.collection("productos").document()
+                batch.set(ref, Producto(id = ref.id, localId = localId, nombre = nombre, ultimoPrecio = precioUnit, vecesUsado = 1))
+            }
+        }
+        batch.commit().await()
+    }
+
+    suspend fun upsertProducto(localId: String, nombre: String, precio: Double, categoria: String = "", imagenUrl: String = "", productoId: String? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "") {
+        if (nombre.isBlank()) return
+        val snap = db.collection("productos")
+            .whereEqualTo("localId", localId)
+            .whereEqualTo("nombre", nombre)
+            .limit(1)
+            .get().await()
+        if (snap.isEmpty) {
+            val ref = if (productoId != null) db.collection("productos").document(productoId)
+                      else db.collection("productos").document()
+            ref.set(Producto(id = ref.id, localId = localId, nombre = nombre, ultimoPrecio = precio, vecesUsado = 1, categoria = categoria, imagenUrl = imagenUrl, codigoBarras = codigoBarras, detalle = detalle, unidadVenta = unidadVenta)).await()
+        } else {
+            val updates = mutableMapOf<String, Any>(
+                "ultimoPrecio" to precio,
+                "vecesUsado" to FieldValue.increment(1),
+                "detalle" to detalle,
+                "unidadVenta" to unidadVenta
+            )
+            if (categoria.isNotBlank()) updates["categoria"] = categoria
+            if (imagenUrl.isNotBlank()) updates["imagenUrl"] = imagenUrl
+            if (codigoBarras.isNotBlank()) updates["codigoBarras"] = codigoBarras
+            snap.documents.first().reference.update(updates).await()
+        }
+    }
+
+    suspend fun editarProducto(productoId: String, nombre: String, precio: Double, categoria: String = "", imagenUrl: String? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "") {
+        val updates = mutableMapOf<String, Any>("nombre" to nombre, "ultimoPrecio" to precio, "categoria" to categoria, "detalle" to detalle, "unidadVenta" to unidadVenta)
+        if (imagenUrl != null) updates["imagenUrl"] = imagenUrl
+        if (codigoBarras.isNotBlank()) updates["codigoBarras"] = codigoBarras
+        db.collection("productos").document(productoId).update(updates).await()
+    }
+
+    suspend fun eliminarProducto(productoId: String) {
+        db.collection("productos").document(productoId).delete().await()
+    }
+
+    suspend fun migrarProductosUsuario(uid: String, nuevoLocalId: String) {
+        val snap = db.collection("productos").whereEqualTo("localId", uid).get().await()
+        if (snap.isEmpty) return
+        val batch = db.batch()
+        snap.documents.forEach { doc -> batch.update(doc.reference, "localId", nuevoLocalId) }
+        batch.commit().await()
+    }
+
+    suspend fun buscarProductosGlobales(query: String): List<String> {
+        if (query.length < 2) return emptyList()
+        val catalogo = cacheGlobal ?: run {
+            val snap = db.collection("productos_globales")
+                .orderBy("vecesUsado", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .limit(200)
+                .get().await()
+            snap.documents.mapNotNull { it.getString("nombre") }.also { cacheGlobal = it }
+        }
+        val q = query.trim().lowercase()
+        return catalogo.filter { nombre ->
+            nombre.lowercase().split(" ").any { it.startsWith(q) }
+        }.take(10)
+    }
+
+    suspend fun upsertProductoGlobal(nombre: String) {
+        val normalizado = normalizarNombre(nombre)
+        if (normalizado.isBlank()) return
+        val id = normalizado.lowercase().replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
+        db.collection("productos_globales").document(id)
+            .set(mapOf("nombre" to normalizado, "tokens" to tokenizar(normalizado), "vecesUsado" to FieldValue.increment(1)), SetOptions.merge())
+            .await()
+        cacheGlobal = null
+    }
+
+    suspend fun syncProductosGlobales(nombres: List<String>) {
+        if (nombres.isEmpty()) return
+        nombres.filter { it.isNotBlank() }
+            .map { normalizarNombre(it) }
+            .distinct()
+            .chunked(500).forEach { lote ->
+                val batch = db.batch()
+                lote.forEach { normalizado ->
+                    val id = normalizado.lowercase().replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
+                    batch.set(
+                        db.collection("productos_globales").document(id),
+                        mapOf("nombre" to normalizado, "tokens" to tokenizar(normalizado), "vecesUsado" to FieldValue.increment(1)),
+                        SetOptions.merge()
+                    )
+                }
+                batch.commit().await()
+            }
+    }
+
+    private fun tokenizar(nombre: String): List<String> =
+        nombre.lowercase().split(" ").filter { it.isNotBlank() }.distinct()
+
+    private fun normalizarNombre(nombre: String): String =
+        nombre.trim().lowercase().split(" ")
+            .joinToString(" ") { it.replaceFirstChar { c -> c.uppercaseChar() } }
+}

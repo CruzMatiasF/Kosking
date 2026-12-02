@@ -1,0 +1,77 @@
+package com.kosking.app.datos
+
+import com.google.firebase.firestore.FirebaseFirestore
+import com.kosking.app.modelo.Empleado
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+
+object EmpleadoRepository {
+
+    private val db = FirebaseFirestore.getInstance()
+
+    fun empleadoFlowPorUid(uid: String, localId: String): Flow<Empleado?> = callbackFlow {
+        val sub = db.collection("empleados")
+            .whereEqualTo("uid", uid)
+            .whereEqualTo("localId", localId)
+            .addSnapshotListener { snap, _ ->
+                trySend(snap?.toObjects(Empleado::class.java)?.firstOrNull())
+            }
+        awaitClose { sub.remove() }
+    }
+
+    fun empleadosFlow(localId: String): Flow<List<Empleado>> = callbackFlow {
+        val sub = db.collection("empleados")
+            .whereEqualTo("localId", localId)
+            .addSnapshotListener { snap, _ ->
+                trySend(snap?.toObjects(Empleado::class.java) ?: emptyList())
+            }
+        awaitClose { sub.remove() }
+    }
+
+    suspend fun agregarEmpleado(empleado: Empleado) {
+        val ref = db.collection("empleados").document()
+        ref.set(empleado.copy(id = ref.id)).await()
+    }
+
+    suspend fun eliminarEmpleado(empleadoId: String) {
+        db.collection("empleados").document(empleadoId).delete().await()
+    }
+
+    suspend fun actualizarCampoEmpleado(empleadoId: String, campo: String, valor: Any) {
+        db.collection("empleados").document(empleadoId).update(campo, valor).await()
+    }
+
+    suspend fun verificarYUsarCodigoEmpleado(codigo: String, uid: String): String? {
+        val snap = db.collection("codigosEmpleado")
+            .whereEqualTo("codigo", codigo)
+            .get().await()
+        val doc = snap.documents.firstOrNull { it.getBoolean("usado") == false } ?: return null
+        val localId = doc.getString("localId")?.takeIf { it.isNotBlank() } ?: return null
+        doc.reference.update("usado", true, "usadoPorUid", uid).await()
+        return localId
+    }
+
+    suspend fun guardarCodigoEmpleado(localId: String, nombreLocal: String, codigo: String) {
+        db.collection("codigosEmpleado").document().set(
+            mapOf("localId" to localId, "nombreLocal" to nombreLocal, "codigo" to codigo, "usado" to false)
+        ).await()
+    }
+
+    suspend fun actualizarNombreEmpleadoPorUid(uid: String, localId: String, nombre: String) {
+        val snap = db.collection("empleados")
+            .whereEqualTo("uid", uid)
+            .whereEqualTo("localId", localId)
+            .get().await()
+        snap.documents.forEach { it.reference.update("nombre", nombre).await() }
+    }
+
+    suspend fun eliminarEmpleadoPorUid(uid: String, localId: String) {
+        val snap = db.collection("empleados")
+            .whereEqualTo("uid", uid)
+            .whereEqualTo("localId", localId)
+            .get().await()
+        snap.documents.forEach { it.reference.delete().await() }
+    }
+}

@@ -10,6 +10,10 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.messaging.FirebaseMessaging
 import com.kosking.app.util.CrashLogger
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.modelo.Usuario
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +21,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
-class AuthViewModel(app: Application) : AndroidViewModel(app) {
+class AuthViewModel(
+    app: Application,
+    private val usuarioRepo: IUsuarioRepository = UsuarioRepository,
+) : AndroidViewModel(app) {
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!
+                AuthViewModel(app)
+            }
+        }
+    }
 
     private val auth = FirebaseAuth.getInstance()
     private val prefs = app.getSharedPreferences("kosking_auth", android.content.Context.MODE_PRIVATE)
@@ -66,7 +82,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
                 val result = auth.createUserWithEmailAndPassword(email, password).await()
                 val uid = result.user?.uid ?: return@launch
                 val usuario = Usuario(uid = uid, nombre = nombre, rol = "")
-                UsuarioRepository.guardarUsuario(usuario)
+                usuarioRepo.guardarUsuario(usuario)
                 guardarTokenFcm(uid)
                 onExito()
             } catch (e: Exception) {
@@ -98,7 +114,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun guardarTokenFcm(uid: String) {
         try {
             val token = FirebaseMessaging.getInstance().token.await()
-            UsuarioRepository.guardarFcmToken(uid, token)
+            usuarioRepo.guardarFcmToken(uid, token)
         } catch (e: Exception) { CrashLogger.log(e, "guardarTokenFcm") }
     }
 }

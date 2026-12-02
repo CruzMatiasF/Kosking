@@ -1,6 +1,7 @@
 ﻿package com.kosking.app.datos
 
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import com.kosking.app.modelo.Usuario
 import kotlinx.coroutines.tasks.await
 
@@ -31,12 +32,12 @@ object UsuarioRepository : IUsuarioRepository {
 
     override suspend fun guardarEmpleoEnUsuario(uid: String, localId: String, nombreLocal: String) {
         db.collection("usuarios").document(uid)
-            .update("empleadoLocalId", localId, "empleadoNombreLocal", nombreLocal).await()
+            .set(mapOf("empleadoLocalId" to localId, "empleadoNombreLocal" to nombreLocal), SetOptions.merge()).await()
     }
 
     override suspend fun limpiarEmpleoEnUsuario(uid: String) {
         db.collection("usuarios").document(uid)
-            .update("empleadoLocalId", "", "empleadoNombreLocal", "").await()
+            .set(mapOf("empleadoLocalId" to "", "empleadoNombreLocal" to ""), SetOptions.merge()).await()
     }
 
     override suspend fun obtenerEmpleoDeUsuario(uid: String): Pair<String, String>? {

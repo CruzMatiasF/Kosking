@@ -25,7 +25,7 @@ import com.kosking.app.util.collectAsEffect
 fun PantallaIngresarCodigo(
     onEmpleadoVerificado: () -> Unit,
     onVolver: () -> Unit,
-    vm: EmpleadoViewModel = viewModel()
+    vm: EmpleadoViewModel = viewModel(factory = EmpleadoViewModel.Factory)
 ) {
     val context = LocalContext.current
     val cargando by vm.cargando.collectAsState()

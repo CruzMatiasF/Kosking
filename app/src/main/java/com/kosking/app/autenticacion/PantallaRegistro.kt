@@ -25,7 +25,7 @@ fun PantallaRegistro(
     onRegistroExitoso: () -> Unit,
     onVolver: () -> Unit,
     onIrALogin: (() -> Unit)? = null,
-    vm: AuthViewModel = viewModel()
+    vm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
 ) {
     val error by vm.error.collectAsState()
     val cargando by vm.cargando.collectAsState()

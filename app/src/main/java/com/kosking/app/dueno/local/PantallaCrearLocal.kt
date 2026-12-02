@@ -27,7 +27,7 @@ private val tiposLocales = listOf(
 fun PantallaCrearLocal(
     onLocalCreado: () -> Unit,
     onVolver: (() -> Unit)? = null,
-    vm: DuenoViewModel = viewModel()
+    vm: DuenoViewModel = viewModel(factory = DuenoViewModel.Factory)
 ) {
     val cargando by vm.cargando.collectAsState()
     var error by remember { mutableStateOf<String?>(null) }

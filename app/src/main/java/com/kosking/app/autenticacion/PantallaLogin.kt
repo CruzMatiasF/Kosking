@@ -23,7 +23,7 @@ fun PantallaLogin(
     onLoginExitoso: () -> Unit,
     onIrARegistro: () -> Unit,
     onVolver: (() -> Unit)? = null,
-    vm: AuthViewModel = viewModel()
+    vm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
 ) {
     val error by vm.error.collectAsState()
     val cargando by vm.cargando.collectAsState()

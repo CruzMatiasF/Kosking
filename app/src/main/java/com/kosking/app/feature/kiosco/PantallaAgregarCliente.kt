@@ -23,7 +23,7 @@ import com.kosking.app.util.collectAsEffect
 @Composable
 fun PantallaAgregarCliente(
     onVolver: () -> Unit,
-    vm: DuenoViewModel = viewModel()
+    vm: DuenoViewModel = viewModel(factory = DuenoViewModel.Factory)
 ) {
     val cargando by vm.cargando.collectAsState()
     val context = LocalContext.current

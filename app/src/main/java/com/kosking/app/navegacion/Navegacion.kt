@@ -52,7 +52,7 @@ fun KoskingNavHost(
     onStartupCompleto: () -> Unit = {}
 ) {
     val nav = rememberNavController()
-    val authVm: AuthViewModel = viewModel()
+    val authVm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
     val duenoVm: DuenoViewModel = viewModel(factory = DuenoViewModel.Factory)
     val movimientosVm: MovimientosViewModel = viewModel(factory = MovimientosViewModel.Factory)
     val productosVm: ProductosViewModel = viewModel(factory = ProductosViewModel.Factory)

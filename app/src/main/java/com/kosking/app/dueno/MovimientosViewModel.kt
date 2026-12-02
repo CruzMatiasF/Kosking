@@ -192,20 +192,6 @@ class MovimientosViewModel : ViewModel() {
         }
     }
 
-    fun recalcularDeuda(clienteId: String, onExito: () -> Unit = {}) {
-        viewModelScope.launch {
-            _cargando.value = true
-            try {
-                MovimientoRepository.recalcularDeuda(clienteId)
-                onExito()
-            } catch (e: Exception) {
-                CrashLogger.log(e, "recalcularDeuda")
-                _uiEvents.trySend(UiEvent.Snackbar("No se pudo recalcular la deuda"))
-            } finally {
-                _cargando.value = false
-            }
-        }
-    }
 
     fun anularMovimiento(movimientoId: String, clienteId: String, monto: Double, tipo: String, motivo: String, onExito: () -> Unit = {}) {
         viewModelScope.launch {

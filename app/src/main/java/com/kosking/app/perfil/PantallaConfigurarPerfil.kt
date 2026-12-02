@@ -19,7 +19,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.userProfileChangeRequest
-import com.kosking.app.datos.FiadoRepository
+import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.modelo.Usuario
 import kotlinx.coroutines.launch
 
@@ -164,7 +164,7 @@ fun PantallaConfigurarPerfil(
                             val auth = FirebaseAuth.getInstance()
                             val uid = auth.currentUser?.uid
                             if (uid != null) {
-                                FiadoRepository.actualizarDatosPersonales(uid, nombre.trim(), telefono.trim(), dni.trim())
+                                UsuarioRepository.actualizarDatosPersonales(uid, nombre.trim(), telefono.trim(), dni.trim())
                                 auth.currentUser?.updateProfile(
                                     userProfileChangeRequest { displayName = nombre.trim() }
                                 )

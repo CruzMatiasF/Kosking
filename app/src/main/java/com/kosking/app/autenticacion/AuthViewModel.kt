@@ -10,7 +10,7 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.messaging.FirebaseMessaging
 import com.kosking.app.util.CrashLogger
-import com.kosking.app.datos.FiadoRepository
+import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.modelo.Usuario
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,7 +66,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
                 val result = auth.createUserWithEmailAndPassword(email, password).await()
                 val uid = result.user?.uid ?: return@launch
                 val usuario = Usuario(uid = uid, nombre = nombre, rol = "")
-                FiadoRepository.guardarUsuario(usuario)
+                UsuarioRepository.guardarUsuario(usuario)
                 guardarTokenFcm(uid)
                 onExito()
             } catch (e: Exception) {
@@ -98,7 +98,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun guardarTokenFcm(uid: String) {
         try {
             val token = FirebaseMessaging.getInstance().token.await()
-            FiadoRepository.guardarFcmToken(uid, token)
+            UsuarioRepository.guardarFcmToken(uid, token)
         } catch (e: Exception) { CrashLogger.log(e, "guardarTokenFcm") }
     }
 }

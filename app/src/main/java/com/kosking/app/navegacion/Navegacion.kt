@@ -24,8 +24,9 @@ import com.kosking.app.feature.kiosco.detalle.PantallaDetalleMovimiento
 import com.kosking.app.empleado.EmpleadoViewModel
 import com.kosking.app.empleado.PantallaIngresarCodigo
 import com.kosking.app.home.PantallaHome
-import com.kosking.app.datos.FiadoRepository
+import com.kosking.app.datos.ProductoRepository
 import com.kosking.app.datos.StartupUseCase
+import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.autenticacion.PantallaOnboarding
 import com.kosking.app.autenticacion.PantallaElegirRubro
 import com.kosking.app.autenticacion.PantallaDescargandoRubro
@@ -83,7 +84,7 @@ fun KoskingNavHost(
             return@LaunchedEffect
         }
         try {
-            val u = FiadoRepository.obtenerUsuario(uid)
+            val u = UsuarioRepository.obtenerUsuario(uid)
             usuarioCompleto = u
             nombreUsuario = u?.nombre ?: authUser?.displayName ?: ""
         } catch (_: Exception) {}
@@ -296,7 +297,7 @@ fun KoskingNavHost(
                         val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
                         val localId = duenoVm.localId.value
                         if (uid != null && localId.isNotBlank()) {
-                            try { com.kosking.app.datos.FiadoRepository.migrarProductosUsuario(uid, localId) }
+                            try { ProductoRepository.migrarProductosUsuario(uid, localId) }
                             catch (_: Exception) {}
                         }
                         nav.popBackStack(Rutas.EXPLORAR, inclusive = false)

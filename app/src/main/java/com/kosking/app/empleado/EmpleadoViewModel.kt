@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.util.CrashLogger
-import com.kosking.app.datos.FiadoRepository
+import com.kosking.app.datos.EmpleadoRepository
+import com.kosking.app.datos.LocalRepository
+import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.modelo.Empleado
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -51,7 +53,7 @@ class EmpleadoViewModel : ViewModel() {
         Pair(uid, localId)
     }.flatMapLatest { (uid, localId) ->
         if (uid.isNotBlank() && localId.isNotBlank())
-            FiadoRepository.empleadoFlowPorUid(uid, localId).map { it?.puedeVerDeuda ?: false }
+            EmpleadoRepository.empleadoFlowPorUid(uid, localId).map { it?.puedeVerDeuda ?: false }
         else flowOf(false)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
@@ -79,12 +81,12 @@ class EmpleadoViewModel : ViewModel() {
     private suspend fun cargarEmpleoDeFirestore(uid: String) {
         try {
             _uid.value = uid
-            val empleo = FiadoRepository.obtenerEmpleoDeUsuario(uid)
+            val empleo = UsuarioRepository.obtenerEmpleoDeUsuario(uid)
             if (empleo != null) {
                 _localId.value = empleo.first
                 _nombreLocal.value = empleo.second
             }
-            val usuario = FiadoRepository.obtenerUsuario(uid)
+            val usuario = UsuarioRepository.obtenerUsuario(uid)
             _nombreEmpleado.value = usuario?.nombre ?: auth.currentUser?.displayName ?: ""
         } catch (e: Exception) { CrashLogger.log(e, "cargarEmpleoDeFirestore") }
     }
@@ -100,19 +102,19 @@ class EmpleadoViewModel : ViewModel() {
                 }
                 val uid = user.uid
 
-                val localId = FiadoRepository.verificarYUsarCodigoEmpleado(codigo, uid)
+                val localId = EmpleadoRepository.verificarYUsarCodigoEmpleado(codigo, uid)
                 if (localId == null) {
                     _uiEvents.trySend(UiEvent.Snackbar("Código incorrecto o ya usado"))
                     return@launch
                 }
 
-                val local = FiadoRepository.obtenerLocal(localId)
-                val usuario = FiadoRepository.obtenerUsuario(uid)
+                val local = LocalRepository.obtenerLocal(localId)
+                val usuario = UsuarioRepository.obtenerUsuario(uid)
                 val nombreEmpleado = listOf(usuario?.nombre, user.displayName)
                     .firstOrNull { !it.isNullOrBlank() } ?: "Empleado"
 
-                FiadoRepository.agregarEmpleado(Empleado(localId = localId, uid = uid, nombre = nombreEmpleado))
-                FiadoRepository.guardarEmpleoEnUsuario(uid, localId, local?.nombre ?: "")
+                EmpleadoRepository.agregarEmpleado(Empleado(localId = localId, uid = uid, nombre = nombreEmpleado))
+                UsuarioRepository.guardarEmpleoEnUsuario(uid, localId, local?.nombre ?: "")
 
                 _localId.value = localId
                 _nombreLocal.value = local?.nombre ?: ""
@@ -133,7 +135,7 @@ class EmpleadoViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val uid = auth.currentUser?.uid
-                if (uid != null) FiadoRepository.limpiarEmpleoEnUsuario(uid)
+                if (uid != null) UsuarioRepository.limpiarEmpleoEnUsuario(uid)
             } catch (e: Exception) { CrashLogger.log(e, "cerrarSesion") }
             _localId.value = ""
             _nombreLocal.value = ""
@@ -151,7 +153,7 @@ class EmpleadoViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val uid = auth.currentUser?.uid ?: return@launch
-                FiadoRepository.actualizarNombreEmpleadoPorUid(uid, _localId.value, nombre)
+                EmpleadoRepository.actualizarNombreEmpleadoPorUid(uid, _localId.value, nombre)
                 _nombreEmpleado.value = nombre
             } catch (e: Exception) {
                 CrashLogger.log(e, "actualizarMiNombre")
@@ -166,8 +168,8 @@ class EmpleadoViewModel : ViewModel() {
             try {
                 val uid = auth.currentUser?.uid ?: return@launch
                 val localId = _localId.value
-                FiadoRepository.eliminarEmpleadoPorUid(uid, localId)
-                FiadoRepository.limpiarEmpleoEnUsuario(uid)
+                EmpleadoRepository.eliminarEmpleadoPorUid(uid, localId)
+                UsuarioRepository.limpiarEmpleoEnUsuario(uid)
                 _localId.value = ""
                 _nombreLocal.value = ""
                 _nombreEmpleado.value = ""

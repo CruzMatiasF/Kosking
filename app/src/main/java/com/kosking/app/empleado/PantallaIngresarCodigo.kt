@@ -17,7 +17,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kosking.app.datos.FiadoRepository
+import com.kosking.app.datos.ProductoRepository
 import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
 import kotlinx.coroutines.flow.first
@@ -48,7 +48,7 @@ fun PantallaIngresarCodigo(
             val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
             if (uid != null && localId.isNotBlank()) {
                 val tieneProductos = try {
-                    FiadoRepository.productosFlow(uid).first().isNotEmpty()
+                    ProductoRepository.productosFlow(uid).first().isNotEmpty()
                 } catch (_: Exception) { false }
                 if (tieneProductos) {
                     mostrarDialogSync = true
@@ -70,7 +70,7 @@ fun PantallaIngresarCodigo(
                     scope.launch {
                         val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
                         if (uid != null && localId.isNotBlank()) {
-                            try { FiadoRepository.migrarProductosUsuario(uid, localId) }
+                            try { ProductoRepository.migrarProductosUsuario(uid, localId) }
                             catch (_: Exception) {}
                         }
                         onEmpleadoVerificado()

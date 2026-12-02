@@ -5,7 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.util.CrashLogger
-import com.kosking.app.datos.FiadoRepository
+import com.kosking.app.datos.ClienteRepository
+import com.kosking.app.datos.EmpleadoRepository
+import com.kosking.app.datos.LocalRepository
+import com.kosking.app.datos.MovimientoRepository
+import com.kosking.app.datos.ProductoRepository
+import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.modelo.Empleado
 import com.kosking.app.modelo.ItemAnotado
@@ -56,7 +61,7 @@ class DuenoViewModel : ViewModel() {
 
     val localData: StateFlow<Local?> = _localId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) FiadoRepository.localFlow(id) else flowOf(null)
+            if (id.isNotBlank()) LocalRepository.localFlow(id) else flowOf(null)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
@@ -68,7 +73,7 @@ class DuenoViewModel : ViewModel() {
             cerrarSesion()
         } else if (_localId.value.isBlank()) {
             viewModelScope.launch {
-                val usuario = try { FiadoRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
+                val usuario = try { UsuarioRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
                 if (usuario?.localId?.isNotBlank() == true) {
                     cargarDatos(usuario)
                 } else {
@@ -91,14 +96,14 @@ class DuenoViewModel : ViewModel() {
         _nombreDueno.value = usuario.nombre
         if (usuario.localId.isNotBlank()) {
             _localId.value = usuario.localId
-            val local = FiadoRepository.obtenerLocal(usuario.localId)
+            val local = LocalRepository.obtenerLocal(usuario.localId)
             _nombreLocal.value = local?.nombre ?: ""
             // Espera la primera respuesta de Firestore para clientes y movimientos.
             // .first() en el flow directo del Repository siempre dispara (no tiene el problema de deduplicación del StateFlow).
             // Timeout de 8s por si no hay internet — el panel se muestra igual aunque esté vacío.
             withTimeoutOrNull(8_000) {
-                val a = async { FiadoRepository.clientesFlow(usuario.localId).first() }
-                val b = async { FiadoRepository.movimientosLocalFlow(usuario.localId).first() }
+                val a = async { ClienteRepository.clientesFlow(usuario.localId).first() }
+                val b = async { MovimientoRepository.movimientosLocalFlow(usuario.localId).first() }
                 a.await(); b.await()
             }
             _cargandoInicial.value = false
@@ -118,11 +123,11 @@ class DuenoViewModel : ViewModel() {
             _error.value = null
             try {
                 val uid = auth.currentUser?.uid ?: return@launch
-                val localId = FiadoRepository.nuevoLocalId()
+                val localId = LocalRepository.nuevoLocalId()
                 val local = Local(id = localId, nombre = nombre, duenoUid = uid,
                     tipo = tipo, direccion = direccion)
-                FiadoRepository.crearLocal(local)
-                FiadoRepository.actualizarLocalIdUsuario(uid, localId)
+                LocalRepository.crearLocal(local)
+                UsuarioRepository.actualizarLocalIdUsuario(uid, localId)
                 _localId.value = localId
                 _nombreLocal.value = nombre
                 onExito()
@@ -152,7 +157,7 @@ class DuenoViewModel : ViewModel() {
                     telefono = telefono,
                     horarios = horarios
                 ) ?: return@launch
-                FiadoRepository.actualizarLocal(local)
+                LocalRepository.actualizarLocal(local)
                 _nombreLocal.value = nombre
                 onExito()
             } catch (e: Exception) {
@@ -166,7 +171,7 @@ class DuenoViewModel : ViewModel() {
 
     val clientes: StateFlow<List<Cliente>> = _localId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) FiadoRepository.clientesFlow(id) else flowOf(emptyList())
+            if (id.isNotBlank()) ClienteRepository.clientesFlow(id) else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -191,7 +196,7 @@ class DuenoViewModel : ViewModel() {
                     domicilio = domicilio,
                     limiteCredito = limiteCredito
                 )
-                val clienteId = FiadoRepository.agregarCliente(cliente)
+                val clienteId = ClienteRepository.agregarCliente(cliente)
                 if (deudaInicial > 0) {
                     val uid = auth.currentUser?.uid ?: ""
                     val mov = Movimiento(
@@ -204,7 +209,7 @@ class DuenoViewModel : ViewModel() {
                         anotadoPorUid = uid,
                         anotadoPorNombre = _nombreDueno.value
                     )
-                    FiadoRepository.agregarMovimientos(listOf(mov))
+                    MovimientoRepository.agregarMovimientos(listOf(mov))
                 }
                 onExito()
             } catch (e: Exception) {
@@ -218,7 +223,7 @@ class DuenoViewModel : ViewModel() {
 
     fun actualizarCliente(cliente: Cliente) {
         viewModelScope.launch {
-            try { FiadoRepository.actualizarCliente(cliente) }
+            try { ClienteRepository.actualizarCliente(cliente) }
             catch (e: Exception) { CrashLogger.log(e, "actualizarCliente") }
         }
     }
@@ -235,7 +240,7 @@ class DuenoViewModel : ViewModel() {
         if (enCache == null) {
             viewModelScope.launch {
                 try {
-                    val mov = FiadoRepository.obtenerMovimiento(id)
+                    val mov = MovimientoRepository.obtenerMovimiento(id)
                     _movimientoSeleccionado.value = mov
                     if (mov == null) _error.value = "No se encontró el movimiento"
                 } catch (e: Exception) {
@@ -251,12 +256,12 @@ class DuenoViewModel : ViewModel() {
             _cargando.value = true
             _error.value = null
             try {
-                val tieneMov = FiadoRepository.tieneMovimientos(cliente.id)
+                val tieneMov = ClienteRepository.tieneMovimientos(cliente.id)
                 if (tieneMov) {
                     _error.value = "No se puede eliminar: el cliente tiene movimientos registrados"
                     return@launch
                 }
-                FiadoRepository.eliminarCliente(cliente.id)
+                ClienteRepository.eliminarCliente(cliente.id)
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarCliente")
@@ -275,7 +280,7 @@ class DuenoViewModel : ViewModel() {
 
     val movimientosDetalle: StateFlow<List<Movimiento>> = _detalleClienteId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) FiadoRepository.movimientosClienteFlow(id)
+            if (id.isNotBlank()) MovimientoRepository.movimientosClienteFlow(id)
             else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -287,7 +292,7 @@ class DuenoViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 withTimeoutOrNull(8_000) {
-                    FiadoRepository.movimientosClienteFlow(clienteId).first()
+                    MovimientoRepository.movimientosClienteFlow(clienteId).first()
                 }
                 if (_detalleClienteId.value != clienteId) return@launch
                 _detalleLoaded.value = true
@@ -323,8 +328,8 @@ class DuenoViewModel : ViewModel() {
                     registradoPorUid = uid,
                     registradoPorNombre = _nombreDueno.value
                 )
-                FiadoRepository.registrarVenta(venta)
-                FiadoRepository.upsertProductosBatch(
+                MovimientoRepository.registrarVenta(venta)
+                ProductoRepository.upsertProductosBatch(
                     _localId.value,
                     items.map { Triple(it.nombre, it.precio * it.cantidad, it.cantidad) },
                     productos.value
@@ -366,8 +371,8 @@ class DuenoViewModel : ViewModel() {
                         grupoId = grupoId
                     )
                 }
-                FiadoRepository.agregarMovimientos(movs)
-                FiadoRepository.upsertProductosBatch(_localId.value, items, productos.value)
+                MovimientoRepository.agregarMovimientos(movs)
+                ProductoRepository.upsertProductosBatch(_localId.value, items, productos.value)
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "agregarMovimientos dueno")
@@ -381,13 +386,13 @@ class DuenoViewModel : ViewModel() {
 
     val movimientosLocal: StateFlow<List<Movimiento>> = _localId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) FiadoRepository.movimientosLocalFlow(id) else flowOf(emptyList())
+            if (id.isNotBlank()) MovimientoRepository.movimientosLocalFlow(id) else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val ventasLocal: StateFlow<List<Venta>> = _localId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) FiadoRepository.ventasLocalFlow(id) else flowOf(emptyList())
+            if (id.isNotBlank()) MovimientoRepository.ventasLocalFlow(id) else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -416,7 +421,7 @@ class DuenoViewModel : ViewModel() {
             _cargando.value = true
             _error.value = null
             try {
-                FiadoRepository.recalcularDeuda(clienteId)
+                MovimientoRepository.recalcularDeuda(clienteId)
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "recalcularDeuda")
@@ -432,7 +437,7 @@ class DuenoViewModel : ViewModel() {
             _cargando.value = true
             _error.value = null
             try {
-                FiadoRepository.anularMovimiento(movimientoId, clienteId, monto, tipo, motivo)
+                MovimientoRepository.anularMovimiento(movimientoId, clienteId, monto, tipo, motivo)
                 if (_movimientoSeleccionado.value?.id == movimientoId) {
                     _movimientoSeleccionado.value = _movimientoSeleccionado.value?.copy(anulado = true, motivoAnulacion = motivo)
                 }
@@ -451,7 +456,7 @@ class DuenoViewModel : ViewModel() {
             _cargando.value = true
             _error.value = null
             try {
-                FiadoRepository.corregirMontoMovimiento(movimientoId, clienteId, montoViejo, montoNuevo, tipo)
+                MovimientoRepository.corregirMontoMovimiento(movimientoId, clienteId, montoViejo, montoNuevo, tipo)
                 if (_movimientoSeleccionado.value?.id == movimientoId) {
                     _movimientoSeleccionado.value = _movimientoSeleccionado.value?.copy(monto = montoNuevo)
                 }
@@ -468,7 +473,7 @@ class DuenoViewModel : ViewModel() {
     fun marcarDisputado(movimientoId: String, disputado: Boolean) {
         viewModelScope.launch {
             try {
-                FiadoRepository.marcarDisputado(movimientoId, disputado)
+                MovimientoRepository.marcarDisputado(movimientoId, disputado)
                 if (_movimientoSeleccionado.value?.id == movimientoId) {
                     _movimientoSeleccionado.value = _movimientoSeleccionado.value?.copy(disputado = disputado)
                 }
@@ -482,7 +487,7 @@ class DuenoViewModel : ViewModel() {
     val productos: StateFlow<List<Producto>> = _localId
         .flatMapLatest { id ->
             val effectiveId = id.ifBlank { auth.currentUser?.uid ?: "" }
-            if (effectiveId.isNotBlank()) FiadoRepository.productosFlow(effectiveId) else flowOf(emptyList())
+            if (effectiveId.isNotBlank()) ProductoRepository.productosFlow(effectiveId) else flowOf(emptyList())
         }
         .map { lista -> lista.sortedByDescending { it.vecesUsado } }
         .flowOn(Dispatchers.Default)
@@ -495,7 +500,7 @@ class DuenoViewModel : ViewModel() {
             if (!syncProductosHecho && lista != null) {
                 syncProductosHecho = true
                 launch(Dispatchers.Default) {
-                    try { FiadoRepository.syncProductosGlobales(lista.map { it.nombre }) }
+                    try { ProductoRepository.syncProductosGlobales(lista.map { it.nombre }) }
                     catch (e: Exception) { CrashLogger.log(e, "syncProductosGlobales") }
                 }
             }
@@ -503,13 +508,13 @@ class DuenoViewModel : ViewModel() {
     }
 
     suspend fun buscarProductosGlobales(query: String): List<String> =
-        FiadoRepository.buscarProductosGlobales(query)
+        ProductoRepository.buscarProductosGlobales(query)
 
     private suspend fun resolverLocalId(): String? {
         val existing = _localId.value
         if (existing.isNotBlank()) return existing
         val uid = auth.currentUser?.uid ?: run { _error.value = "Sesión no válida. Cerrá y volvé a abrir la app."; return null }
-        val usuario = try { FiadoRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
+        val usuario = try { UsuarioRepository.obtenerUsuario(uid) } catch (_: Exception) { null }
         if (usuario?.localId?.isNotBlank() == true) {
             _localId.value = usuario.localId
             return usuario.localId
@@ -524,21 +529,21 @@ class DuenoViewModel : ViewModel() {
             _error.value = null
             try {
                 val localId = resolverLocalId() ?: return@launch
-                val targetId = productoId ?: FiadoRepository.nuevoProductoId()
+                val targetId = productoId ?: ProductoRepository.nuevoProductoId()
                 // null = no cambió imagen (no tocar Firestore)
                 // ""   = quitar imagen (Uri.EMPTY)
                 // url  = nueva imagen subida
                 val imagenUrl: String? = when {
                     imagenUri == Uri.EMPTY -> ""
-                    imagenUri != null -> try { FiadoRepository.subirImagenProducto(localId, targetId, imagenUri) }
+                    imagenUri != null -> try { ProductoRepository.subirImagenProducto(localId, targetId, imagenUri) }
                         catch (e: Exception) { CrashLogger.log(e, "subirImagenProducto"); null }
                     else -> null
                 }
                 if (productoId != null) {
-                    FiadoRepository.editarProducto(productoId, nombre, precio, categoria, imagenUrl, codigoBarras, detalle, unidadVenta)
+                    ProductoRepository.editarProducto(productoId, nombre, precio, categoria, imagenUrl, codigoBarras, detalle, unidadVenta)
                 } else {
-                    FiadoRepository.upsertProducto(localId, nombre, precio, categoria, imagenUrl ?: "", targetId, codigoBarras, detalle, unidadVenta)
-                    try { FiadoRepository.upsertProductoGlobal(nombre) }
+                    ProductoRepository.upsertProducto(localId, nombre, precio, categoria, imagenUrl ?: "", targetId, codigoBarras, detalle, unidadVenta)
+                    try { ProductoRepository.upsertProductoGlobal(nombre) }
                     catch (e: Exception) { CrashLogger.log(e, "upsertProductoGlobal") }
                 }
                 onExito()
@@ -564,7 +569,7 @@ class DuenoViewModel : ViewModel() {
                     if (lista.none { it.nombre.equals(nombre, ignoreCase = true) })
                         lista.add(CategoriaLocal(nombre))
                 }
-                FiadoRepository.actualizarLocal(local.copy(categorias = lista))
+                LocalRepository.actualizarLocal(local.copy(categorias = lista))
             } catch (e: Exception) {
                 CrashLogger.log(e, "guardarCategoria")
                 _error.value = "No se pudo guardar la categoría"
@@ -576,7 +581,7 @@ class DuenoViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val local = localData.value ?: return@launch
-                FiadoRepository.actualizarLocal(local.copy(categorias = local.categorias.filter { it.nombre != nombre }))
+                LocalRepository.actualizarLocal(local.copy(categorias = local.categorias.filter { it.nombre != nombre }))
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarCategoria")
                 _error.value = "No se pudo eliminar la categoría"
@@ -587,7 +592,7 @@ class DuenoViewModel : ViewModel() {
     fun eliminarProducto(producto: Producto) {
         viewModelScope.launch {
             try {
-                FiadoRepository.eliminarProducto(producto.id)
+                ProductoRepository.eliminarProducto(producto.id)
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarProducto")
                 _error.value = "No se pudo eliminar el producto"
@@ -597,14 +602,14 @@ class DuenoViewModel : ViewModel() {
 
     val empleados: StateFlow<List<Empleado>> = _localId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) FiadoRepository.empleadosFlow(id) else flowOf(emptyList())
+            if (id.isNotBlank()) EmpleadoRepository.empleadosFlow(id) else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun eliminarEmpleado(empleadoId: String) {
         viewModelScope.launch {
             try {
-                FiadoRepository.eliminarEmpleado(empleadoId)
+                EmpleadoRepository.eliminarEmpleado(empleadoId)
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarEmpleado")
                 _error.value = "No se pudo eliminar el empleado"
@@ -615,7 +620,7 @@ class DuenoViewModel : ViewModel() {
     fun actualizarPermisoVerDeuda(empleadoId: String, puede: Boolean) {
         viewModelScope.launch {
             try {
-                FiadoRepository.actualizarCampoEmpleado(empleadoId, "puedeVerDeuda", puede)
+                EmpleadoRepository.actualizarCampoEmpleado(empleadoId, "puedeVerDeuda", puede)
             } catch (e: Exception) {
                 CrashLogger.log(e, "actualizarPermisoVerDeuda")
             }
@@ -629,12 +634,12 @@ class DuenoViewModel : ViewModel() {
             try {
                 val localId = resolverLocalId() ?: return@launch
                 if (_nombreLocal.value.isBlank()) {
-                    val local = FiadoRepository.obtenerLocal(localId)
+                    val local = LocalRepository.obtenerLocal(localId)
                     _nombreLocal.value = local?.nombre ?: ""
                 }
                 val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
                 val codigo = (1..6).map { chars.random() }.joinToString("")
-                FiadoRepository.guardarCodigoEmpleado(localId, _nombreLocal.value, codigo)
+                EmpleadoRepository.guardarCodigoEmpleado(localId, _nombreLocal.value, codigo)
                 onExito(codigo)
             } catch (e: Exception) {
                 CrashLogger.log(e, "generarCodigoEmpleado")

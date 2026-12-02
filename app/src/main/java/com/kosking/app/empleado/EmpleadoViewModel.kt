@@ -17,6 +17,7 @@ import com.kosking.app.datos.UsuarioRepository
 import kotlinx.coroutines.flow.first
 import com.kosking.app.modelo.Empleado
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,15 +71,36 @@ class EmpleadoViewModel(
         else flowOf(false)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    private var vinculacionJob: Job? = null
+    private var desvinculandoYo = false
+
     private val authListener = FirebaseAuth.AuthStateListener { fa ->
         val user = fa.currentUser
         if (user != null && !user.isAnonymous) {
             viewModelScope.launch { cargarEmpleoDeFirestore(user.uid) }
+            escucharVinculacion(user.uid)
         } else {
+            vinculacionJob?.cancel()
+            vinculacionJob = null
             _uid.value = ""
             _localId.value = ""
             _nombreLocal.value = ""
             _nombreEmpleado.value = ""
+        }
+    }
+
+    private fun escucharVinculacion(uid: String) {
+        vinculacionJob?.cancel()
+        vinculacionJob = viewModelScope.launch {
+            usuarioRepo.empleadoLocalIdFlow(uid).collect { remoteLocalId ->
+                // Si el dueño nos desvinculó remotamente, limpiar estado
+                if (remoteLocalId.isBlank() && _localId.value.isNotBlank() && !desvinculandoYo) {
+                    _localId.value = ""
+                    _nombreLocal.value = ""
+                    _nombreEmpleado.value = ""
+                    _uiEvents.trySend(UiEvent.Snackbar("Te desvincularon del local"))
+                }
+            }
         }
     }
 
@@ -88,6 +110,7 @@ class EmpleadoViewModel(
 
     override fun onCleared() {
         auth.removeAuthStateListener(authListener)
+        vinculacionJob?.cancel()
         super.onCleared()
     }
 
@@ -195,11 +218,11 @@ class EmpleadoViewModel(
     fun desvincularme(onExito: () -> Unit) {
         viewModelScope.launch {
             _cargando.value = true
+            desvinculandoYo = true
             try {
                 val uid = auth.currentUser?.uid ?: return@launch
                 val localId = _localId.value
                 empleadoRepo.eliminarEmpleadoPorUid(uid, localId)
-                usuarioRepo.limpiarEmpleoEnUsuario(uid)
                 _localId.value = ""
                 _nombreLocal.value = ""
                 _nombreEmpleado.value = ""
@@ -208,6 +231,7 @@ class EmpleadoViewModel(
                 CrashLogger.log(e, "desvincularme")
                 _uiEvents.trySend(UiEvent.Snackbar("No se pudo desvincular"))
             } finally {
+                desvinculandoYo = false
                 _cargando.value = false
             }
         }

@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.tasks.await
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.ClienteRepository
 import com.kosking.app.datos.EmpleadoRepository
@@ -115,8 +118,15 @@ class DuenoViewModel(
                 val localId = localRepo.nuevoLocalId()
                 val local = Local(id = localId, nombre = nombre, duenoUid = uid,
                     tipo = tipo, direccion = direccion)
-                localRepo.crearLocal(local)
-                usuarioRepo.actualizarLocalIdUsuario(uid, localId)
+                val db = FirebaseFirestore.getInstance()
+                val batch = db.batch()
+                batch.set(db.collection("locales").document(localId), local)
+                batch.set(
+                    db.collection("usuarios").document(uid),
+                    mapOf("localId" to localId),
+                    SetOptions.merge()
+                )
+                batch.commit().await()
                 try { productoRepo.migrarProductosUsuario(uid, localId) } catch (_: Exception) {}
                 _localId.value = localId
                 _nombreLocal.value = nombre

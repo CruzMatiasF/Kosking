@@ -3,11 +3,22 @@
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.kosking.app.modelo.Usuario
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
 object UsuarioRepository : IUsuarioRepository {
 
     private val db = FirebaseFirestore.getInstance()
+
+    override fun empleadoLocalIdFlow(uid: String): Flow<String> = callbackFlow {
+        val sub = db.collection("usuarios").document(uid)
+            .addSnapshotListener { snap, _ ->
+                trySend(snap?.getString("empleadoLocalId") ?: "")
+            }
+        awaitClose { sub.remove() }
+    }
 
     override suspend fun guardarUsuario(usuario: Usuario) {
         db.collection("usuarios").document(usuario.uid).set(usuario).await()

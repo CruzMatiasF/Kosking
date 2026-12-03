@@ -72,7 +72,7 @@ class MovimientosViewModel(
                 set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
                 set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
             }.timeInMillis
-            ventas.filter { it.fecha.toDate().time >= inicioDia }.sumOf { it.total }
+            ventasDesde(ventas, inicioDia)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 

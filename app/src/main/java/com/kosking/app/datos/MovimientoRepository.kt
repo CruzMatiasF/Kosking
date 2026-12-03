@@ -49,7 +49,7 @@ object MovimientoRepository : IMovimientoRepository {
         val clienteId = movimientos.first().clienteId
         val tipo = movimientos.first().tipo
         val total = movimientos.sumOf { it.monto }
-        val delta = if (tipo == "cargo") total else -total
+        val delta = deltaAgregado(tipo, total)
         val batch = db.batch()
         movimientos.forEach { mov ->
             val ref = db.collection("movimientos").document()
@@ -80,7 +80,7 @@ object MovimientoRepository : IMovimientoRepository {
     }
 
     override suspend fun anularMovimiento(movimientoId: String, clienteId: String, monto: Double, tipo: String, motivo: String) {
-        val delta = if (tipo == "cargo") -monto else monto
+        val delta = deltaAnulacion(tipo, monto)
         val batch = db.batch()
         batch.update(db.collection("movimientos").document(movimientoId), "anulado", true, "motivoAnulacion", motivo)
         batch.update(db.collection("clientes").document(clienteId), "deudaTotal", FieldValue.increment(delta))
@@ -88,7 +88,7 @@ object MovimientoRepository : IMovimientoRepository {
     }
 
     override suspend fun corregirMontoMovimiento(movimientoId: String, clienteId: String, montoViejo: Double, montoNuevo: Double, tipo: String) {
-        val delta = if (tipo == "cargo") montoNuevo - montoViejo else montoViejo - montoNuevo
+        val delta = deltaCorreccion(tipo, montoViejo, montoNuevo)
         val batch = db.batch()
         batch.update(db.collection("movimientos").document(movimientoId), "monto", montoNuevo)
         batch.update(db.collection("clientes").document(clienteId), "deudaTotal", FieldValue.increment(delta))

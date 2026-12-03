@@ -62,6 +62,7 @@ fun TabProductos(
     onDismissDialogExterno: () -> Unit = {},
     onBuscarGlobal: suspend (String) -> List<String> = { emptyList() },
     esEmpleado: Boolean = false,
+    tieneLocal: Boolean = true,
     vm: ProductosViewModel? = null,
     onGuardar: (nombre: String, precio: Double, categoria: String, productoId: String?, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String, onExito: () -> Unit) -> Unit,
     onEliminar: (Producto) -> Unit,
@@ -252,8 +253,10 @@ fun TabProductos(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    TextButton(onClick = { mostrarCategorias = true }) {
-                        Text("Categorías", style = MaterialTheme.typography.labelLarge)
+                    if (tieneLocal) {
+                        TextButton(onClick = { mostrarCategorias = true }) {
+                            Text("Categorías", style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                     OutlinedIconButton(
                         onClick = { mostrarEscanerProducto = true },
@@ -326,13 +329,20 @@ fun TabProductos(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            if (esEmpleado) "Sin productos cargados" else "Cargá los productos de tu local",
+                            when {
+                                esEmpleado -> "Sin productos cargados"
+                                tieneLocal -> "Cargá los productos de tu local"
+                                else -> "Cargá tu lista de productos"
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            if (esEmpleado) "El dueño todavía no cargó productos al catálogo."
-                            else "Al anotar vas a ver los productos acá y solo tenés que tocarlos. No hace falta escribir ni el precio.",
+                            when {
+                                esEmpleado -> "El dueño todavía no cargó productos al catálogo."
+                                tieneLocal -> "Al anotar vas a ver los productos acá y solo tenés que tocarlos. No hace falta escribir ni el precio."
+                                else -> "Guardá productos con sus precios. Cuando crees o te unas a un local, se importan solos."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center

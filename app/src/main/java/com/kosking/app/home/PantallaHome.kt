@@ -288,6 +288,8 @@ fun PantallaHome(
                         TabProductos(
                             productos = productos,
                             cargando = cargando,
+                            tieneLocal = esDueno || esEmpleado,
+                            esEmpleado = esEmpleado,
                             vm = productosVm,
                             onBuscarGlobal = { query -> productosVm.buscarProductosGlobales(query) },
                             onGuardar = { nombre, precio, _, productoId, uri, codigoBarras, detalle, unidadVenta, onExito ->

@@ -284,9 +284,10 @@ internal fun EscanerPanel(
                         )
                     }
                 }
-                Box(
+                Column(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
-                    contentAlignment = Alignment.Center
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
                 ) {
                     Button(
                         onClick = {
@@ -311,6 +312,14 @@ internal fun EscanerPanel(
                         } else {
                             Text("Continuar", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
+                    }
+                    if (tipoMovimiento == com.kosking.app.scanner.TipoMovimiento.ANOTAR && !tieneCliente) {
+                        Text(
+                            "Elegí un cliente",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
                     }
                 }
                 Box(

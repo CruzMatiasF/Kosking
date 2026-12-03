@@ -122,6 +122,29 @@ fun KoskingNavHost(
         composable(Rutas.EXPLORAR) {
             val ctx = LocalContext.current
             var startupResuelto by rememberSaveable { mutableStateOf(false) }
+            val pendingMigracion by empleadoVm.pendingMigracion.collectAsState()
+
+            pendingMigracion?.let { pending ->
+                AlertDialog(
+                    onDismissRequest = { empleadoVm.descartarProductosPersonales() },
+                    title = { Text("Importar productos") },
+                    text = {
+                        Text(
+                            "Tenés ${pending.cantidadProductos} producto${if (pending.cantidadProductos == 1) "" else "s"} guardado${if (pending.cantidadProductos == 1) "" else "s"}. ¿Los importás al local? Los que ya existan no se duplican."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { empleadoVm.confirmarMigracion() }) {
+                            Text("Importar")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { empleadoVm.descartarProductosPersonales() }) {
+                            Text("No, descartar")
+                        }
+                    }
+                )
+            }
 
             LaunchedEffect(Unit) {
                 if (startupResuelto) {

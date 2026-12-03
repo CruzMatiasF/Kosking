@@ -125,9 +125,12 @@ class DuenoViewModel(
                     SetOptions.merge()
                 )
                 batch.commit().await()
-                try { productoRepo.migrarProductosUsuario(uid, localId) } catch (_: Exception) {}
+                val migrados = try { productoRepo.migrarProductosUsuario(uid, localId) } catch (_: Exception) { 0 }
                 _localId.value = localId
                 _nombreLocal.value = nombre
+                if (migrados > 0) {
+                    _uiEvents.trySend(UiEvent.Snackbar("Se importaron $migrados producto${if (migrados == 1) "" else "s"} al local"))
+                }
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "crearLocal")

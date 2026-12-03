@@ -56,6 +56,7 @@ import com.kosking.app.scanner.components.ScannerDialog
 fun TabProductos(
     productos: List<Producto>,
     cargando: Boolean,
+    productosListos: Boolean = true,
     modifier: Modifier = Modifier,
     mostrarHeader: Boolean = true,
     mostrarDialogExterno: Boolean = false,
@@ -312,6 +313,11 @@ fun TabProductos(
         HorizontalDivider()
 
         when {
+            !productosListos -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
             productos.isEmpty() -> {
                 Box(
                     modifier = Modifier.fillMaxSize(),

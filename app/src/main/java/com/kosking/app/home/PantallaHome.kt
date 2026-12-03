@@ -283,9 +283,11 @@ fun PantallaHome(
                     is NavDueno.Productos -> {
                         val productos by productosVm.productos.collectAsState()
                         val cargando by productosVm.cargando.collectAsState()
+                        val productosListos by productosVm.productosListos.collectAsState()
                         TabProductos(
                             productos = productos,
                             cargando = cargando,
+                            productosListos = productosListos,
                             tieneLocal = esDueno || esEmpleado,
                             esEmpleado = esEmpleado,
                             vm = productosVm,

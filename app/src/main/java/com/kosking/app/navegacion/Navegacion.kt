@@ -69,7 +69,7 @@ fun KoskingNavHost(
     val duenoLocalId by duenoVm.localId.collectAsState()
 
     // Sincronizar MovimientosViewModel y ProductosViewModel cuando el localId esté disponible
-    LaunchedEffect(duenoLocalId) {
+    LaunchedEffect(duenoLocalId, nombreUsuario) {
         if (duenoLocalId.isNotBlank()) {
             movimientosVm.inicializar(duenoLocalId, nombreUsuario)
             productosVm.setLocalId(duenoLocalId)
@@ -303,7 +303,12 @@ fun KoskingNavHost(
         composable(Rutas.CONFIGURAR_LOCAL) {
             val localData by duenoVm.localData.collectAsState()
             val cargando by duenoVm.cargando.collectAsState()
-            val local = localData ?: return@composable
+            val local = localData ?: run {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                return@composable
+            }
             PantallaConfigurarLocal(
                 localData = local,
                 cargando = cargando,

@@ -44,7 +44,13 @@ class ProductosViewModel(
     private val auth = FirebaseAuth.getInstance()
 
     private val _localId = MutableStateFlow("")
-    fun setLocalId(id: String) { _localId.value = id }
+    private val _productosListos = MutableStateFlow(false)
+    val productosListos: StateFlow<Boolean> = _productosListos
+
+    fun setLocalId(id: String) {
+        if (id != _localId.value) _productosListos.value = false
+        _localId.value = id
+    }
 
     private val _uiEvents = Channel<UiEvent>(Channel.BUFFERED)
     val uiEvents: Flow<UiEvent> = _uiEvents.receiveAsFlow()
@@ -63,7 +69,10 @@ class ProductosViewModel(
             val effectiveId = id.ifBlank { auth.currentUser?.uid ?: "" }
             if (effectiveId.isNotBlank()) productoRepo.productosFlow(effectiveId) else flowOf(emptyList())
         }
-        .map { lista -> lista.sortedByDescending { it.vecesUsado } }
+        .map { lista ->
+            _productosListos.value = true
+            lista.sortedByDescending { it.vecesUsado }
+        }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 

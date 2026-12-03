@@ -17,7 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.kosking.app.modelo.Usuario
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -27,7 +27,7 @@ fun PantallaConfigurarPerfil(
     emailActual: String,
     usuario: Usuario? = null,
     onVolver: () -> Unit,
-    vm: PerfilViewModel = viewModel(factory = PerfilViewModel.Factory)
+    vm: PerfilViewModel = hiltViewModel()
 ) {
     var nombre by remember { mutableStateOf(nombreActual) }
     var telefono by remember { mutableStateOf(usuario?.telefono ?: "") }

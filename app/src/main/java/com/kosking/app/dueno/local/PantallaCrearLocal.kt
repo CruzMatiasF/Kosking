@@ -16,7 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.items
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 
 private val tiposLocales = listOf(
     "Kiosco", "Almacén", "Maxikiosco", "Peluquería", "Farmacia", "Verdulería", "Ropa", "Ferretería", "Corralón", "Otro"
@@ -28,7 +28,7 @@ fun PantallaCrearLocal(
     onLocalCreado: () -> Unit,
     onVolver: (() -> Unit)? = null,
     tipoInicial: String = "Kiosco",
-    vm: LocalViewModel = viewModel(factory = LocalViewModel.Factory)
+    vm: LocalViewModel = hiltViewModel()
 ) {
     val cargando by vm.cargando.collectAsState()
     var error by remember { mutableStateOf<String?>(null) }

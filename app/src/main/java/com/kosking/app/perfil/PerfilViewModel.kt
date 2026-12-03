@@ -2,19 +2,19 @@ package com.kosking.app.perfil
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.userProfileChangeRequest
 import com.kosking.app.datos.IUsuarioRepository
-import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.util.CrashLogger
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-class PerfilViewModel(
-    private val usuarioRepo: IUsuarioRepository = UsuarioRepository,
+@HiltViewModel
+class PerfilViewModel @Inject constructor(
+    private val usuarioRepo: IUsuarioRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -51,7 +51,4 @@ class PerfilViewModel(
         }
     }
 
-    companion object {
-        val Factory = viewModelFactory { initializer { PerfilViewModel() } }
-    }
 }

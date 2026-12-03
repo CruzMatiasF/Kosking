@@ -1,10 +1,9 @@
 package com.kosking.app.autenticacion
 
-import android.app.Application
 import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -16,33 +15,24 @@ import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.messaging.FirebaseMessaging
 import com.kosking.app.util.CrashLogger
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kosking.app.datos.IUsuarioRepository
-import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.modelo.Usuario
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
-class AuthViewModel(
-    app: Application,
-    private val usuarioRepo: IUsuarioRepository = UsuarioRepository,
-) : AndroidViewModel(app) {
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!
-                AuthViewModel(app)
-            }
-        }
-    }
+@HiltViewModel
+class AuthViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val usuarioRepo: IUsuarioRepository,
+) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
-    private val prefs = app.getSharedPreferences("kosking_auth", android.content.Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("kosking_auth", Context.MODE_PRIVATE)
 
     val ultimoEmail: String get() = prefs.getString("ultimo_email", "") ?: ""
 

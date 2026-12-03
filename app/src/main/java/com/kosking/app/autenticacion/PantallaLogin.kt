@@ -16,7 +16,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -24,7 +24,7 @@ fun PantallaLogin(
     onLoginExitoso: () -> Unit,
     onIrARegistro: () -> Unit,
     onVolver: (() -> Unit)? = null,
-    vm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
+    vm: AuthViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val error by vm.error.collectAsState()

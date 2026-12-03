@@ -3,16 +3,13 @@
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.ILocalRepository
 import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.IUsuarioRepository
-import com.kosking.app.datos.LocalRepository
-import com.kosking.app.datos.ProductoRepository
-import com.kosking.app.datos.UsuarioRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Local
 import com.kosking.app.modelo.Producto
@@ -34,11 +31,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import com.kosking.app.util.UiEvent
 
+@HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
-class ProductosViewModel(
-    private val localRepo: ILocalRepository = LocalRepository,
-    private val productoRepo: IProductoRepository = ProductoRepository,
-    private val usuarioRepo: IUsuarioRepository = UsuarioRepository,
+class ProductosViewModel @Inject constructor(
+    private val localRepo: ILocalRepository,
+    private val productoRepo: IProductoRepository,
+    private val usuarioRepo: IUsuarioRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -179,9 +177,4 @@ class ProductosViewModel(
         }
     }
 
-    companion object {
-        val Factory = viewModelFactory {
-            initializer { ProductosViewModel() }
-        }
-    }
 }

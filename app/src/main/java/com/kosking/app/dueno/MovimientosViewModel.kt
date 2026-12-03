@@ -2,14 +2,12 @@
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.IMovimientoRepository
 import com.kosking.app.datos.IProductoRepository
-import com.kosking.app.datos.MovimientoRepository
-import com.kosking.app.datos.ProductoRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import com.kosking.app.modelo.ItemAnotado
 import com.kosking.app.modelo.Movimiento
 import com.kosking.app.modelo.Producto
@@ -32,10 +30,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import com.kosking.app.util.UiEvent
 import java.util.Calendar
 
+@HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
-class MovimientosViewModel(
-    private val movimientoRepo: IMovimientoRepository = MovimientoRepository,
-    private val productoRepo: IProductoRepository = ProductoRepository,
+class MovimientosViewModel @Inject constructor(
+    private val movimientoRepo: IMovimientoRepository,
+    private val productoRepo: IProductoRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -249,9 +248,4 @@ class MovimientosViewModel(
         }
     }
 
-    companion object {
-        val Factory = viewModelFactory {
-            initializer { MovimientosViewModel() }
-        }
-    }
 }

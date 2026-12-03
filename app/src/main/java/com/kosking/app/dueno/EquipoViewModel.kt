@@ -2,13 +2,11 @@ package com.kosking.app.dueno
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kosking.app.util.CrashLogger
-import com.kosking.app.datos.EmpleadoRepository
 import com.kosking.app.datos.IEmpleadoRepository
 import com.kosking.app.datos.ILocalRepository
-import com.kosking.app.datos.LocalRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import com.kosking.app.modelo.Empleado
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -23,10 +21,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.kosking.app.util.UiEvent
 
+@HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
-class EquipoViewModel(
-    private val empleadoRepo: IEmpleadoRepository = EmpleadoRepository,
-    private val localRepo: ILocalRepository = LocalRepository,
+class EquipoViewModel @Inject constructor(
+    private val empleadoRepo: IEmpleadoRepository,
+    private val localRepo: ILocalRepository,
 ) : ViewModel() {
 
     private val _uiEvents = Channel<UiEvent>(Channel.BUFFERED)
@@ -90,9 +89,4 @@ class EquipoViewModel(
         }
     }
 
-    companion object {
-        val Factory = viewModelFactory {
-            initializer { EquipoViewModel() }
-        }
-    }
 }

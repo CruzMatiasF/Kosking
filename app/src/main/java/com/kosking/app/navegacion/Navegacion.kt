@@ -3,6 +3,7 @@ package com.kosking.app.navegacion
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -12,7 +13,6 @@ import androidx.navigation.navArgument
 import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.autenticacion.PantallaLogin
 import com.kosking.app.autenticacion.PantallaRegistro
-import com.kosking.app.autenticacion.AuthViewModel
 import com.kosking.app.dueno.local.PantallaCrearLocal
 import com.kosking.app.dueno.local.PantallaConfigurarLocal
 import com.kosking.app.dueno.ClientesViewModel
@@ -52,13 +52,12 @@ fun KoskingNavHost(
     onStartupCompleto: () -> Unit = {}
 ) {
     val nav = rememberNavController()
-    val authVm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
-    val localVm: LocalViewModel = viewModel(factory = LocalViewModel.Factory)
-    val clientesVm: ClientesViewModel = viewModel(factory = ClientesViewModel.Factory)
-    val equipoVm: EquipoViewModel = viewModel(factory = EquipoViewModel.Factory)
-    val movimientosVm: MovimientosViewModel = viewModel(factory = MovimientosViewModel.Factory)
-    val productosVm: ProductosViewModel = viewModel(factory = ProductosViewModel.Factory)
-    val empleadoVm: EmpleadoViewModel = viewModel(factory = EmpleadoViewModel.Factory)
+    val localVm: LocalViewModel = hiltViewModel()
+    val clientesVm: ClientesViewModel = hiltViewModel()
+    val equipoVm: EquipoViewModel = hiltViewModel()
+    val movimientosVm: MovimientosViewModel = hiltViewModel()
+    val productosVm: ProductosViewModel = hiltViewModel()
+    val empleadoVm: EmpleadoViewModel = hiltViewModel()
     val sesionVm: SesionViewModel = viewModel(
         factory = SesionViewModel.Factory(localVm, empleadoVm)
     )

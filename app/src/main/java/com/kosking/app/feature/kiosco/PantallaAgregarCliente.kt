@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
@@ -23,7 +23,7 @@ import com.kosking.app.util.collectAsEffect
 @Composable
 fun PantallaAgregarCliente(
     onVolver: () -> Unit,
-    vm: ClientesViewModel = viewModel(factory = ClientesViewModel.Factory)
+    vm: ClientesViewModel = hiltViewModel()
 ) {
     val cargando by vm.cargando.collectAsState()
     val context = LocalContext.current

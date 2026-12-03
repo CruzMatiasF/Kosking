@@ -2,14 +2,12 @@ package com.kosking.app.dueno
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.util.CrashLogger
-import com.kosking.app.datos.ClienteRepository
 import com.kosking.app.datos.IClienteRepository
 import com.kosking.app.datos.IMovimientoRepository
-import com.kosking.app.datos.MovimientoRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.modelo.Movimiento
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,10 +24,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.kosking.app.util.UiEvent
 
+@HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
-class ClientesViewModel(
-    private val clienteRepo: IClienteRepository = ClienteRepository,
-    private val movimientoRepo: IMovimientoRepository = MovimientoRepository,
+class ClientesViewModel @Inject constructor(
+    private val clienteRepo: IClienteRepository,
+    private val movimientoRepo: IMovimientoRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -138,9 +137,5 @@ class ClientesViewModel(
 
     companion object {
         const val LIMITE_CLIENTES_GRATIS = 150
-
-        val Factory = viewModelFactory {
-            initializer { ClientesViewModel() }
-        }
     }
 }

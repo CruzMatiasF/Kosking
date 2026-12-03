@@ -16,7 +16,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 
 private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
@@ -26,7 +26,7 @@ fun PantallaRegistro(
     onRegistroExitoso: () -> Unit,
     onVolver: () -> Unit,
     onIrALogin: (() -> Unit)? = null,
-    vm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
+    vm: AuthViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val error by vm.error.collectAsState()

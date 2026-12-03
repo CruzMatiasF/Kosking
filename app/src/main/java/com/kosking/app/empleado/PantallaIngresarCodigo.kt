@@ -16,7 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
 
@@ -25,7 +25,7 @@ import com.kosking.app.util.collectAsEffect
 fun PantallaIngresarCodigo(
     onEmpleadoVerificado: () -> Unit,
     onVolver: () -> Unit,
-    vm: EmpleadoViewModel = viewModel(factory = EmpleadoViewModel.Factory)
+    vm: EmpleadoViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val cargando by vm.cargando.collectAsState()

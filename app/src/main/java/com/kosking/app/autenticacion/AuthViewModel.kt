@@ -63,7 +63,7 @@ class AuthViewModel(
             try {
                 val result = auth.signInWithEmailAndPassword(email, password).await()
                 val user = result.user ?: return@launch
-                if (!user.isEmailVerified) {
+                if (!user.isEmailVerified && !com.kosking.app.BuildConfig.DEBUG) {
                     auth.signOut()
                     _emailSinVerificar.value = email.trim()
                     _error.value = "Verificá tu email antes de entrar. Revisá tu bandeja de entrada."

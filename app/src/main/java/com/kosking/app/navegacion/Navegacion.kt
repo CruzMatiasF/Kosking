@@ -15,7 +15,9 @@ import com.kosking.app.autenticacion.PantallaRegistro
 import com.kosking.app.autenticacion.AuthViewModel
 import com.kosking.app.dueno.local.PantallaCrearLocal
 import com.kosking.app.dueno.local.PantallaConfigurarLocal
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.ClientesViewModel
+import com.kosking.app.dueno.EquipoViewModel
+import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.feature.kiosco.detalle.PantallaDetalleMovimiento
@@ -51,12 +53,14 @@ fun KoskingNavHost(
 ) {
     val nav = rememberNavController()
     val authVm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
-    val duenoVm: DuenoViewModel = viewModel(factory = DuenoViewModel.Factory)
+    val localVm: LocalViewModel = viewModel(factory = LocalViewModel.Factory)
+    val clientesVm: ClientesViewModel = viewModel(factory = ClientesViewModel.Factory)
+    val equipoVm: EquipoViewModel = viewModel(factory = EquipoViewModel.Factory)
     val movimientosVm: MovimientosViewModel = viewModel(factory = MovimientosViewModel.Factory)
     val productosVm: ProductosViewModel = viewModel(factory = ProductosViewModel.Factory)
     val empleadoVm: EmpleadoViewModel = viewModel(factory = EmpleadoViewModel.Factory)
     val sesionVm: SesionViewModel = viewModel(
-        factory = SesionViewModel.Factory(duenoVm, empleadoVm)
+        factory = SesionViewModel.Factory(localVm, empleadoVm)
     )
     var destinoPostLogin by remember { mutableStateOf<DestinoPostLogin?>(null) }
     var tipoRubroElegido by remember { mutableStateOf("Kiosco") }
@@ -64,13 +68,16 @@ fun KoskingNavHost(
     val sesion by sesionVm.sesion.collectAsState()
     val estaLogueado = sesion.estaLogueado
     val nombreUsuario by sesionVm.nombreUsuario.collectAsState()
-    val duenoLocalId by duenoVm.localId.collectAsState()
+    val localId by localVm.localId.collectAsState()
+    val nombreLocal by localVm.nombreLocal.collectAsState()
 
-    // Sincronizar MovimientosViewModel y ProductosViewModel cuando el localId esté disponible
-    LaunchedEffect(duenoLocalId, nombreUsuario) {
-        if (duenoLocalId.isNotBlank()) {
-            movimientosVm.inicializar(duenoLocalId, nombreUsuario)
-            productosVm.setLocalId(duenoLocalId)
+    // Inicializar ViewModels dependientes cuando el localId esté disponible
+    LaunchedEffect(localId, nombreUsuario) {
+        if (localId.isNotBlank()) {
+            movimientosVm.inicializar(localId, nombreUsuario)
+            productosVm.setLocalId(localId)
+            clientesVm.inicializar(localId, nombreUsuario)
+            equipoVm.inicializar(localId, nombreLocal)
         }
     }
 
@@ -102,7 +109,6 @@ fun KoskingNavHost(
             PantallaOnboarding(
                 onEmpezar = {
                     PreferenciasRepository.marcarOnboardingVisto(context)
-                    // Pone EXPLORAR en el stack y abre REGISTRO encima
                     nav.navigate(Rutas.EXPLORAR) {
                         popUpTo(Rutas.ONBOARDING) { inclusive = true }
                     }
@@ -121,7 +127,6 @@ fun KoskingNavHost(
             val pendingMigracion by empleadoVm.pendingMigracion.collectAsState()
 
             // Cerrar el splash de inmediato — Firebase Auth persiste localmente (síncrono).
-            // PantallaHome maneja sus propios estados de carga mientras Firestore carga desde caché.
             LaunchedEffect(Unit) {
                 onStartupCompleto()
             }
@@ -152,7 +157,9 @@ fun KoskingNavHost(
                 abrirEscaner = abrirEscaner,
                 onEscanerConsumido = onEscanerConsumido,
                 sesion = sesion,
-                duenoVm = duenoVm,
+                localVm = localVm,
+                clientesVm = clientesVm,
+                equipoVm = equipoVm,
                 movimientosVm = movimientosVm,
                 productosVm = productosVm,
                 onSoyDueno = {
@@ -178,12 +185,12 @@ fun KoskingNavHost(
                 onRegistrarse = { nav.navigate(Rutas.REGISTRO) },
                 onCerrarSesionCuenta = {
                     empleadoVm.cerrarCuenta()
-                    duenoVm.cerrarSesion()
+                    localVm.cerrarSesion()
                     nav.navigate(Rutas.EXPLORAR) { popUpTo(0) { inclusive = true } }
                 },
                 onCerrarSesionEmpleado = {
                     empleadoVm.cerrarSesion()
-                    duenoVm.cerrarSesion()
+                    localVm.cerrarSesion()
                 },
                 onMiLocal = { nav.navigate(Rutas.CONFIGURAR_LOCAL) },
             )
@@ -252,7 +259,7 @@ fun KoskingNavHost(
                 onLocalCreado = { nav.popBackStack(Rutas.EXPLORAR, inclusive = false) },
                 onVolver = { nav.popBackStack(Rutas.EXPLORAR, inclusive = false) },
                 tipoInicial = tipoRubroElegido,
-                vm = duenoVm
+                vm = localVm
             )
         }
 
@@ -275,15 +282,15 @@ fun KoskingNavHost(
             PantallaDetalleMovimiento(
                 movimientoId = movimientoId,
                 onVolver = { nav.popBackStack() },
-                duenoVm = duenoVm,
+                clientesVm = clientesVm,
                 movimientosVm = movimientosVm,
                 esEmpleado = esEmpleadoVal
             )
         }
 
         composable(Rutas.CONFIGURAR_LOCAL) {
-            val localData by duenoVm.localData.collectAsState()
-            val cargando by duenoVm.cargando.collectAsState()
+            val localData by localVm.localData.collectAsState()
+            val cargando by localVm.cargando.collectAsState()
             val local = localData ?: run {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
@@ -294,7 +301,7 @@ fun KoskingNavHost(
                 localData = local,
                 cargando = cargando,
                 onGuardar = { nombre, direccion, telefono, horarios ->
-                    duenoVm.actualizarLocalCompleto(nombre, direccion, telefono, horarios) {
+                    localVm.actualizarLocalCompleto(nombre, direccion, telefono, horarios) {
                         nav.popBackStack()
                     }
                 },

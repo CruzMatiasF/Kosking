@@ -15,7 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
 
@@ -23,7 +23,7 @@ import com.kosking.app.util.collectAsEffect
 @Composable
 fun PantallaAgregarCliente(
     onVolver: () -> Unit,
-    vm: DuenoViewModel = viewModel(factory = DuenoViewModel.Factory)
+    vm: ClientesViewModel = viewModel(factory = ClientesViewModel.Factory)
 ) {
     val cargando by vm.cargando.collectAsState()
     val context = LocalContext.current
@@ -46,7 +46,7 @@ fun PantallaAgregarCliente(
             title = { Text("Límite del plan gratuito") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("El plan gratuito incluye hasta ${DuenoViewModel.LIMITE_CLIENTES_GRATIS} clientes.")
+                    Text("El plan gratuito incluye hasta ${ClientesViewModel.LIMITE_CLIENTES_GRATIS} clientes.")
                     Text(
                         "Próximamente vas a poder desbloquear clientes ilimitados con Kosking Pro.",
                         style = MaterialTheme.typography.bodySmall,

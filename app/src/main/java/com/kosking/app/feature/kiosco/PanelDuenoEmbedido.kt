@@ -10,7 +10,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.ClientesViewModel
+import com.kosking.app.dueno.EquipoViewModel
+import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.util.UiEvent
@@ -24,7 +26,9 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PanelDuenoEmbedido(
-    vm: DuenoViewModel,
+    localVm: LocalViewModel,
+    clientesVm: ClientesViewModel,
+    equipoVm: EquipoViewModel,
     movimientosVm: MovimientosViewModel,
     productosVm: ProductosViewModel,
     onVerClientes: () -> Unit = {},
@@ -41,17 +45,17 @@ fun PanelDuenoEmbedido(
     onVerTodasVentas: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {}
 ) {
-    val clientes by vm.clientes.collectAsState()
+    val clientes by clientesVm.clientes.collectAsState()
     val movimientosLocal by movimientosVm.movimientosLocal.collectAsState()
     val ventasHoy by movimientosVm.ventasHoy.collectAsState()
     val ventasLocal by movimientosVm.ventasLocal.collectAsState()
     val productos by productosVm.productos.collectAsState()
-    val empleados by vm.empleados.collectAsState()
-    val totalDeuda by vm.totalDeuda.collectAsState()
-    val sobreLimite by vm.sobreLimite.collectAsState()
-    val localData by vm.localData.collectAsState()
-    val localId by vm.localId.collectAsState()
-    val cargando by vm.cargando.collectAsState()
+    val empleados by equipoVm.empleados.collectAsState()
+    val totalDeuda by clientesVm.totalDeuda.collectAsState()
+    val sobreLimite by clientesVm.sobreLimite.collectAsState()
+    val localData by localVm.localData.collectAsState()
+    val localId by localVm.localId.collectAsState()
+    val cargando by movimientosVm.cargando.collectAsState()
 
     val clientesConDeuda = remember(clientes) {
         clientes.filter { it.deudaTotal > 0 }.sortedByDescending { it.deudaTotal }
@@ -90,7 +94,13 @@ fun PanelDuenoEmbedido(
     data class UltimoAnotado(val cliente: Cliente, val monto: Double, val descripcion: String, val tipo: String, val items: List<Triple<String, Double, Int>> = emptyList())
     var ultimoAnotado by remember { mutableStateOf<UltimoAnotado?>(null) }
 
-    vm.uiEvents.collectAsEffect { event ->
+    localVm.uiEvents.collectAsEffect { event ->
+        if (event is UiEvent.Snackbar) snackbarHostState.showSnackbar(event.mensaje)
+    }
+    clientesVm.uiEvents.collectAsEffect { event ->
+        if (event is UiEvent.Snackbar) snackbarHostState.showSnackbar(event.mensaje)
+    }
+    equipoVm.uiEvents.collectAsEffect { event ->
         if (event is UiEvent.Snackbar) snackbarHostState.showSnackbar(event.mensaje)
     }
 

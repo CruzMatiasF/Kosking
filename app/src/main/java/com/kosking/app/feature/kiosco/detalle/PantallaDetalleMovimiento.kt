@@ -1,6 +1,6 @@
 ﻿package com.kosking.app.feature.kiosco.detalle
 
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
@@ -28,13 +28,13 @@ private val fmtDetalleMovimiento = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.g
 fun PantallaDetalleMovimiento(
     movimientoId: String,
     onVolver: () -> Unit,
-    duenoVm: DuenoViewModel,
+    clientesVm: ClientesViewModel,
     movimientosVm: MovimientosViewModel,
     esEmpleado: Boolean = false
 ) {
     LaunchedEffect(movimientoId) { movimientosVm.seleccionarMovimiento(movimientoId) }
     val mov by movimientosVm.movimientoSeleccionado.collectAsState()
-    val clientes by duenoVm.clientes.collectAsState()
+    val clientes by clientesVm.clientes.collectAsState()
     val cliente = clientes.find { it.id == mov?.clienteId }
 
     val cargando by movimientosVm.cargando.collectAsState()

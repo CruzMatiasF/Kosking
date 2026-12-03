@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.modelo.Movimiento
 import java.util.Calendar
@@ -79,7 +79,7 @@ fun TabClientes(
                 modifier = Modifier.weight(1f)
             )
         }
-        val limite = DuenoViewModel.LIMITE_CLIENTES_GRATIS
+        val limite = ClientesViewModel.LIMITE_CLIENTES_GRATIS
         if (clientes.size >= (limite * 0.8).toInt()) {
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),

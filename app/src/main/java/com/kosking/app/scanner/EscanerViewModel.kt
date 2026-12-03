@@ -6,7 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.ClientesViewModel
+import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.modelo.Cliente
@@ -32,7 +33,8 @@ data class CarritoState(
 internal class EscanerViewModel(
     private val movimientosVm: MovimientosViewModel,
     private val productosVm: ProductosViewModel,
-    private val duenoVm: DuenoViewModel
+    private val localVm: LocalViewModel,
+    private val clientesVm: ClientesViewModel
 ) : ViewModel() {
 
     // ── Multi-carrito ──────────────────────────────────────────────────────────
@@ -138,7 +140,7 @@ internal class EscanerViewModel(
         val itemsSnap = itemsAnotados.toList()
         val total = itemsSnap.sumOf { it.precio * it.cantidad }
         // Sin local: modo calculadora — no guarda nada en Firestore
-        if (duenoVm.localId.value.isBlank()) {
+        if (localVm.localId.value.isBlank()) {
             mostrarConfirmar = false
             ventaExitosa = itemsSnap to total
             eliminarCarritoActivo()
@@ -181,7 +183,7 @@ internal class EscanerViewModel(
         // QR de cliente: asignar al carrito activo
         if (codigo.startsWith(PREFIJO_CLIENTE_QR)) {
             val clienteId = codigo.removePrefix(PREFIJO_CLIENTE_QR)
-            val cliente = duenoVm.clientes.value.find { it.id == clienteId }
+            val cliente = clientesVm.clientes.value.find { it.id == clienteId }
             if (cliente != null) {
                 clienteSeleccionado = cliente
                 busquedaCliente = ""
@@ -214,10 +216,10 @@ internal class EscanerViewModel(
     }
 
     companion object {
-        fun factory(movimientosVm: MovimientosViewModel, productosVm: ProductosViewModel, duenoVm: DuenoViewModel) = object : ViewModelProvider.Factory {
+        fun factory(movimientosVm: MovimientosViewModel, productosVm: ProductosViewModel, localVm: LocalViewModel, clientesVm: ClientesViewModel) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                EscanerViewModel(movimientosVm, productosVm, duenoVm) as T
+                EscanerViewModel(movimientosVm, productosVm, localVm, clientesVm) as T
         }
     }
 }

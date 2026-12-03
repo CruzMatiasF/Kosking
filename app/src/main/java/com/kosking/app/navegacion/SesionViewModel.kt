@@ -8,7 +8,7 @@ import com.google.firebase.auth.FirebaseUser
 import com.kosking.app.datos.SesionState
 import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.UsuarioRepository
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.empleado.EmpleadoViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SesionViewModel(
-    private val duenoVm: DuenoViewModel,
+    private val localVm: LocalViewModel,
     private val empleadoVm: EmpleadoViewModel,
     private val usuarioRepo: IUsuarioRepository = UsuarioRepository,
 ) : ViewModel() {
@@ -42,7 +42,7 @@ class SesionViewModel(
             if (user == null) flowOf(SesionState.SinCuenta)
             else combine(
                 _nombreUsuario,
-                duenoVm.localId,
+                localVm.localId,
                 empleadoVm.tieneSession,
                 empleadoVm.localId,
                 empleadoVm.puedeVerDeuda
@@ -71,10 +71,10 @@ class SesionViewModel(
                         val u = usuarioRepo.obtenerUsuario(user.uid)
                         _nombreUsuario.value = u?.nombre ?: user.displayName ?: ""
                     } catch (_: Exception) {}
-                    duenoVm.cargarDatosSiNecesario(user.uid)
+                    localVm.cargarDatosSiNecesario(user.uid)
                 } else {
                     _nombreUsuario.value = ""
-                    duenoVm.cerrarSesion()
+                    localVm.cerrarSesion()
                 }
             }
         }
@@ -87,7 +87,7 @@ class SesionViewModel(
             ) { tiene, localId, nombre -> Triple(tiene, localId, nombre) }
                 .collect { (tiene, localId, nombre) ->
                     if (tiene && localId.isNotBlank()) {
-                        duenoVm.inicializarDesdeEmpleado(localId, nombre)
+                        localVm.inicializarDesdeEmpleado(localId, nombre)
                     }
                 }
         }
@@ -99,11 +99,11 @@ class SesionViewModel(
     }
 
     class Factory(
-        private val duenoVm: DuenoViewModel,
+        private val localVm: LocalViewModel,
         private val empleadoVm: EmpleadoViewModel
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            SesionViewModel(duenoVm, empleadoVm) as T
+            SesionViewModel(localVm, empleadoVm) as T
     }
 }

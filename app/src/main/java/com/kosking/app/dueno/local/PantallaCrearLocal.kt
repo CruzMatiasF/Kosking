@@ -1,6 +1,6 @@
 ﻿package com.kosking.app.dueno.local
 
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
 
@@ -28,7 +28,7 @@ fun PantallaCrearLocal(
     onLocalCreado: () -> Unit,
     onVolver: (() -> Unit)? = null,
     tipoInicial: String = "Kiosco",
-    vm: DuenoViewModel = viewModel(factory = DuenoViewModel.Factory)
+    vm: LocalViewModel = viewModel(factory = LocalViewModel.Factory)
 ) {
     val cargando by vm.cargando.collectAsState()
     var error by remember { mutableStateOf<String?>(null) }

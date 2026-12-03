@@ -20,7 +20,7 @@ object StartupUseCase {
         if (empleadoTieneSession) return
         // Sin sesión: no hay nada que esperar
         if (!isLoggedIn()) return
-        // Esperar que DuenoViewModel termine la carga inicial (cubre dueño y SinRol)
+        // Esperar que LocalViewModel termine la carga inicial (cubre dueño y SinRol)
         withTimeoutOrNull(8_000L) {
             duenoCargandoInicialFlow.filter { !it }.firstOrNull()
         }

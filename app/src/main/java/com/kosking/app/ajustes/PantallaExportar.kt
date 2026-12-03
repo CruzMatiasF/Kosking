@@ -11,7 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.ClientesViewModel
+import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.util.PdfExportUtil
@@ -22,14 +23,15 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaExportar(
-    vm: DuenoViewModel,
+    clientesVm: ClientesViewModel,
+    localVm: LocalViewModel,
     movimientosVm: MovimientosViewModel,
     onVolver: () -> Unit
 ) {
     val context = LocalContext.current
     val movimientos by movimientosVm.movimientosLocal.collectAsState()
-    val clientes by vm.clientes.collectAsState()
-    val localData by vm.localData.collectAsState()
+    val clientes by clientesVm.clientes.collectAsState()
+    val localData by localVm.localData.collectAsState()
     var generando by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 

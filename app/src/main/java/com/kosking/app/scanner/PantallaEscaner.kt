@@ -30,7 +30,8 @@ import java.util.Date
 import java.util.Locale
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.content.ContextCompat
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.ClientesViewModel
+import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
 import androidx.compose.foundation.text.KeyboardOptions
@@ -171,7 +172,8 @@ private fun SelectorCarrito(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaEscaner(
-    vm: DuenoViewModel,
+    localVm: LocalViewModel,
+    clientesVm: ClientesViewModel,
     movimientosVm: MovimientosViewModel,
     productosVm: ProductosViewModel,
     onCerrar: () -> Unit,
@@ -179,15 +181,15 @@ fun PantallaEscaner(
     tieneLocal: Boolean = true,
 ) {
     val context = LocalContext.current
-    val escanerVm: EscanerViewModel = viewModel(factory = EscanerViewModel.factory(movimientosVm, productosVm, vm))
+    val escanerVm: EscanerViewModel = viewModel(factory = EscanerViewModel.factory(movimientosVm, productosVm, localVm, clientesVm))
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     val productos by productosVm.productos.collectAsState()
-    val clientes by vm.clientes.collectAsState()
+    val clientes by clientesVm.clientes.collectAsState()
     val movimientos by movimientosVm.movimientosLocal.collectAsState()
     val cargandoVm by movimientosVm.cargando.collectAsState()
-    val nombreLocal by vm.nombreLocal.collectAsState()
+    val nombreLocal by localVm.nombreLocal.collectAsState()
 
     val clientesOrdenados = remember(clientes, movimientos) {
         clientes.sortedByDescending { c ->

@@ -14,7 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kosking.app.datos.SesionState
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.ClientesViewModel
+import com.kosking.app.dueno.EquipoViewModel
+import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.feature.kiosco.NavDueno
@@ -72,7 +74,9 @@ fun PantallaHome(
     abrirEscaner: Boolean = false,
     onEscanerConsumido: () -> Unit = {},
     sesion: SesionState,
-    duenoVm: DuenoViewModel,
+    localVm: LocalViewModel,
+    clientesVm: ClientesViewModel,
+    equipoVm: EquipoViewModel,
     movimientosVm: MovimientosViewModel,
     productosVm: ProductosViewModel,
     onSoyDueno: () -> Unit,
@@ -130,12 +134,11 @@ fun PantallaHome(
 
     val enSubPantalla = vistaDueno !is NavDueno.Panel || vistaExtra !is VistaExtra.Ninguna
 
-    // Empleados y clientes para Mi Equipo
-    val empleados by duenoVm.empleados.collectAsState()
+    val empleados by equipoVm.empleados.collectAsState()
     val movimientos by movimientosVm.movimientosLocal.collectAsState()
-    val clientes by duenoVm.clientes.collectAsState()
-    val cargandoInicial by duenoVm.cargandoInicial.collectAsState()
-    val localData by duenoVm.localData.collectAsState()
+    val clientes by clientesVm.clientes.collectAsState()
+    val cargandoInicial by localVm.cargandoInicial.collectAsState()
+    val localData by localVm.localData.collectAsState()
     val context = LocalContext.current
 
     var mostrarPerfilSheet by remember { mutableStateOf(false) }
@@ -217,7 +220,7 @@ fun PantallaHome(
                     }
                     is NavDueno.AgregarCliente -> PantallaAgregarCliente(
                         onVolver = { vistaDueno = NavDueno.Panel },
-                        vm = duenoVm
+                        vm = clientesVm
                     )
                     is NavDueno.DetalleCliente -> PantallaDetalleCliente(
                         clienteId = vista.id,
@@ -225,18 +228,19 @@ fun PantallaHome(
                         onVerMovimiento = { movId ->
                             vistaDueno = NavDueno.DetalleMovimiento(movId, clienteId = vista.id)
                         },
-                        vm = duenoVm,
+                        vm = clientesVm,
                         movimientosVm = movimientosVm,
                         productosVm = productosVm,
                         esEmpleado = esEmpleado,
-                        puedeVerDeuda = puedeVerDeuda
+                        puedeVerDeuda = puedeVerDeuda,
+                        nombreLocal = localData?.nombre ?: ""
                     )
                     is NavDueno.DetalleMovimiento -> PantallaDetalleMovimiento(
                         movimientoId = vista.id,
                         onVolver = {
                             vistaDueno = vista.clienteId?.let { NavDueno.DetalleCliente(it) } ?: NavDueno.Panel
                         },
-                        duenoVm = duenoVm,
+                        clientesVm = clientesVm,
                         movimientosVm = movimientosVm,
                         esEmpleado = esEmpleado
                     )
@@ -249,14 +253,14 @@ fun PantallaHome(
                             onAgregarCliente = if (esEmpleado) {{}} else { { vistaDueno = NavDueno.AgregarCliente } },
                             nombreLocal = localData?.nombre ?: "",
                             onVolver = { vistaDueno = NavDueno.Panel },
-                            onEliminarCliente = { c -> duenoVm.eliminarCliente(c) {} },
+                            onEliminarCliente = { c -> clientesVm.eliminarCliente(c) },
                             esEmpleado = esEmpleado
                         )
                     }
                     is NavDueno.HistorialVentas -> {
                         val ventasLocal by movimientosVm.ventasLocal.collectAsState()
                         val movimientosLocal by movimientosVm.movimientosLocal.collectAsState()
-                        val clientes by duenoVm.clientes.collectAsState()
+                        val clientes by clientesVm.clientes.collectAsState()
                         val clienteMap = remember(clientes) { clientes.associateBy { it.id } }
                         PantallaHistorialVentas(
                             ventas = ventasLocal,
@@ -296,7 +300,9 @@ fun PantallaHome(
                             }
                         }
                         sesion.tienePanel -> PanelDuenoEmbedido(
-                            vm = duenoVm,
+                            localVm = localVm,
+                            clientesVm = clientesVm,
+                            equipoVm = equipoVm,
                             movimientosVm = movimientosVm,
                             productosVm = productosVm,
                             esEmpleado = esEmpleado,
@@ -347,7 +353,9 @@ fun PantallaHome(
                             val sinRolMsg = "Primero creá tu local para acceder a esta sección"
                             Column(modifier = Modifier.fillMaxSize()) {
                                 PanelDuenoEmbedido(
-                                    vm = duenoVm,
+                                    localVm = localVm,
+                                    clientesVm = clientesVm,
+                                    equipoVm = equipoVm,
                                     movimientosVm = movimientosVm,
                                     productosVm = productosVm,
                                     onVerClientes = { scope.launch { snackbarHostState.showSnackbar(sinRolMsg) } },
@@ -381,7 +389,8 @@ fun PantallaHome(
                 // Tab Escáner
                 tabNav == TabNav.ESCANER -> {
                     PantallaEscaner(
-                        vm = duenoVm,
+                        localVm = localVm,
+                        clientesVm = clientesVm,
                         movimientosVm = movimientosVm,
                         productosVm = productosVm,
                         onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = TipoMovimiento.VENTA },
@@ -472,7 +481,8 @@ fun PantallaHome(
                     onTemaChanged = onTemaChanged
                 )
                 is VistaExtra.Exportar -> PantallaExportar(
-                    vm = duenoVm,
+                    clientesVm = clientesVm,
+                    localVm = localVm,
                     movimientosVm = movimientosVm,
                     onVolver = { vistaExtra = VistaExtra.Ninguna }
                 )
@@ -493,8 +503,8 @@ fun PantallaHome(
                         TabEquipo(
                             empleados = empleados,
                             movimientos = movimientos,
-                            onEliminarEmpleado = { duenoVm.eliminarEmpleado(it) },
-                            vm = duenoVm
+                            onEliminarEmpleado = { equipoVm.eliminarEmpleado(it) },
+                            vm = equipoVm
                         )
                     }
                 }

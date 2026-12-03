@@ -1,7 +1,7 @@
 ﻿package com.kosking.app.feature.kiosco.detalle
 
 import android.content.Intent
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.util.UiEvent
@@ -37,11 +37,12 @@ fun PantallaDetalleCliente(
     clienteId: String,
     onVolver: () -> Unit,
     onVerMovimiento: (String) -> Unit = {},
-    vm: DuenoViewModel,
+    vm: ClientesViewModel,
     movimientosVm: MovimientosViewModel,
     productosVm: ProductosViewModel,
     esEmpleado: Boolean = false,
-    puedeVerDeuda: Boolean = true
+    puedeVerDeuda: Boolean = true,
+    nombreLocal: String = ""
 ) {
     LaunchedEffect(clienteId) { movimientosVm.seleccionarCliente(clienteId) }
 
@@ -55,7 +56,6 @@ fun PantallaDetalleCliente(
     vm.uiEvents.collectAsEffect { event ->
         if (event is UiEvent.Snackbar) error = event.mensaje
     }
-    val localData by vm.localData.collectAsState()
     val context = LocalContext.current
 
     val detalleLoaded by movimientosVm.detalleLoaded.collectAsState()
@@ -171,7 +171,7 @@ fun PantallaDetalleCliente(
                                                     val intent = withContext(Dispatchers.IO) {
                                                         PdfExportUtil.generarHistorialCliente(
                                                             context = context,
-                                                            localNombre = localData?.nombre ?: "Mi local",
+                                                            localNombre = nombreLocal.ifBlank { "Mi local" },
                                                             cliente = cliente,
                                                             movimientos = movimientos
                                                         )

@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -27,6 +28,7 @@ fun PantallaRegistro(
     onIrALogin: (() -> Unit)? = null,
     vm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
 ) {
+    val context = LocalContext.current
     val error by vm.error.collectAsState()
     val cargando by vm.cargando.collectAsState()
 
@@ -200,6 +202,16 @@ fun PantallaRegistro(
                 ) {
                     if (cargando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     else Text("Crear cuenta")
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+                OutlinedButton(
+                    onClick = { vm.loginConGoogle(context) { onRegistroExitoso() } },
+                    enabled = !cargando,
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Text("Continuar con Google")
                 }
 
                 if (onIrALogin != null) {

@@ -1,13 +1,19 @@
 package com.kosking.app.autenticacion
 
 import android.app.Application
+import android.content.Context
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.messaging.FirebaseMessaging
 import com.kosking.app.util.CrashLogger
 import androidx.lifecycle.ViewModelProvider
@@ -121,6 +127,41 @@ class AuthViewModel(
             } catch (e: Exception) {
                 CrashLogger.log(e, "reenviarVerificacion")
                 onError()
+            }
+        }
+    }
+
+    fun loginConGoogle(context: Context, onExito: () -> Unit) {
+        viewModelScope.launch {
+            _cargando.value = true
+            _error.value = null
+            try {
+                val credentialManager = CredentialManager.create(context)
+                val googleIdOption = GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setServerClientId("80007456006-u0k8m109brpsprmdguqijsvj4ccjk59i.apps.googleusercontent.com")
+                    .build()
+                val request = GetCredentialRequest.Builder()
+                    .addCredentialOption(googleIdOption)
+                    .build()
+                val result = credentialManager.getCredential(context, request)
+                val googleCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
+                val firebaseCredential = GoogleAuthProvider.getCredential(googleCredential.idToken, null)
+                val authResult = auth.signInWithCredential(firebaseCredential).await()
+                val user = authResult.user ?: return@launch
+                val isNew = authResult.additionalUserInfo?.isNewUser == true
+                if (isNew) {
+                    val usuario = Usuario(uid = user.uid, nombre = user.displayName ?: "", rol = "")
+                    usuarioRepo.guardarUsuario(usuario)
+                }
+                guardarTokenFcm(user.uid)
+                guardarEmail(user.email ?: "")
+                onExito()
+            } catch (e: Exception) {
+                CrashLogger.log(e, "loginConGoogle")
+                _error.value = "No se pudo iniciar sesión con Google"
+            } finally {
+                _cargando.value = false
             }
         }
     }

@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.kosking.app.util.CrashLogger
+import com.kosking.app.util.WhatsAppUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -162,27 +163,42 @@ fun PantallaDetalleCliente(
                                 }
                                 DropdownMenu(expanded = mostrarMenuWA, onDismissRequest = { mostrarMenuWA = false }) {
                                     DropdownMenuItem(
-                                            text = { Text("Compartir historial") },
-                                            leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) },
-                                            onClick = {
-                                                mostrarMenuWA = false
-                                                scope.launch {
-                                                    try {
-                                                        val intent = withContext(Dispatchers.IO) {
-                                                            PdfExportUtil.generarHistorialCliente(
-                                                                context = context,
-                                                                localNombre = localData?.nombre ?: "Mi local",
-                                                                cliente = cliente,
-                                                                movimientos = movimientos
-                                                            )
-                                                        }
-                                                        context.startActivity(Intent.createChooser(intent, "Compartir historial"))
-                                                    } catch (e: Exception) {
-                                                        CrashLogger.log(e, "compartirPDFCliente")
+                                        text = { Text("Enviar resumen por WhatsApp") },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Chat, null) },
+                                        onClick = {
+                                            mostrarMenuWA = false
+                                            WhatsAppUtil.abrirWhatsApp(
+                                                context, cliente.telefono,
+                                                WhatsAppUtil.mensajeResumen(
+                                                    nombreCliente = cliente.nombre,
+                                                    nombreLocal = localData?.nombre ?: "Mi local",
+                                                    deudaTotal = cliente.deudaTotal
+                                                )
+                                            )
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Compartir historial PDF") },
+                                        leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) },
+                                        onClick = {
+                                            mostrarMenuWA = false
+                                            scope.launch {
+                                                try {
+                                                    val intent = withContext(Dispatchers.IO) {
+                                                        PdfExportUtil.generarHistorialCliente(
+                                                            context = context,
+                                                            localNombre = localData?.nombre ?: "Mi local",
+                                                            cliente = cliente,
+                                                            movimientos = movimientos
+                                                        )
                                                     }
+                                                    context.startActivity(Intent.createChooser(intent, "Compartir historial"))
+                                                } catch (e: Exception) {
+                                                    CrashLogger.log(e, "compartirPDFCliente")
                                                 }
                                             }
-                                        )
+                                        }
+                                    )
                                 }
                             }
                         }

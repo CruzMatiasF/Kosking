@@ -7,7 +7,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,7 +19,6 @@ import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.feature.kiosco.NavDueno
-import com.kosking.app.feature.kiosco.PanelDuenoEmbedido
 import com.kosking.app.feature.kiosco.PantallaHistorialVentas
 import com.kosking.app.feature.kiosco.PantallaAgregarCliente
 import com.kosking.app.feature.kiosco.detalle.PantallaDetalleCliente
@@ -41,9 +39,9 @@ import com.kosking.app.ajustes.PantallaNotificaciones
 import com.kosking.app.ajustes.PantallaApariencia
 import com.kosking.app.ajustes.PantallaExportar
 import com.kosking.app.ajustes.PantallaSoporte
-import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 
-private sealed class VistaExtra {
+internal sealed class VistaExtra {
     object Ninguna : VistaExtra()
     object Perfil : VistaExtra()
     object Seguridad : VistaExtra()
@@ -60,8 +58,7 @@ private sealed class VistaExtra {
     object Alertas : VistaExtra()
 }
 
-// Tabs de la barra inferior — siempre los mismos para todos los rubros
-private enum class TabNav(val titulo: String) {
+internal enum class TabNav(val titulo: String) {
     MI_LOCAL("Local"),
     CLIENTES("Clientes"),
     ESCANER(""),
@@ -88,19 +85,19 @@ fun PantallaHome(
     onMiLocal: () -> Unit = {},
     onTemaChanged: (String) -> Unit = {},
 ) {
-    val estaLogueado = sesion.estaLogueado
-    val nombreUsuario = sesion.nombre
     val esDueno = sesion is SesionState.Dueno
     val esEmpleado = sesion is SesionState.Empleado
-    val puedeVerDeuda = if (sesion is SesionState.Empleado) sesion.puedeVerDeuda else true
+    val estaLogueado = sesion.estaLogueado
+    val nombreUsuario = sesion.nombre
+
     var vistaDueno by remember { mutableStateOf<NavDueno>(NavDueno.Panel) }
     var tabNav by rememberSaveable { mutableStateOf(TabNav.MI_LOCAL) }
     var vistaExtra by remember { mutableStateOf<VistaExtra>(VistaExtra.Ninguna) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var escanerModoInicial by remember { mutableStateOf(TipoMovimiento.VENTA) }
-    // true = entró al escáner desde el widget (no hay pantalla anterior a la que volver)
     var escanerDesdeWidget by remember { mutableStateOf(false) }
+
     LaunchedEffect(abrirEscaner) {
         if (abrirEscaner) {
             tabNav = TabNav.ESCANER
@@ -108,8 +105,6 @@ fun PantallaHome(
             onEscanerConsumido()
         }
     }
-
-    // Cuando el rol cambia a uno con panel, resetear la sub-navegación interna al Panel
     LaunchedEffect(sesion.tienePanel) {
         if (sesion.tienePanel) vistaDueno = NavDueno.Panel
     }
@@ -117,7 +112,6 @@ fun PantallaHome(
     BackHandler(enabled = vistaDueno !is NavDueno.Panel) {
         vistaDueno = NavDueno.Panel
     }
-
     BackHandler(enabled = vistaExtra !is VistaExtra.Ninguna) {
         vistaExtra = when (vistaExtra) {
             is VistaExtra.Seguridad, is VistaExtra.Privacidad, is VistaExtra.ConfigurarPerfil -> VistaExtra.Perfil
@@ -125,86 +119,67 @@ fun PantallaHome(
             else -> VistaExtra.Ninguna
         }
     }
-
-    // Solo intercepta Atrás si el escáner fue abierto desde la app (no desde el widget)
     BackHandler(enabled = tabNav == TabNav.ESCANER && !escanerDesdeWidget) {
         tabNav = TabNav.MI_LOCAL
         escanerModoInicial = TipoMovimiento.VENTA
     }
 
-    val enSubPantalla = vistaDueno !is NavDueno.Panel || vistaExtra !is VistaExtra.Ninguna
-
-    val empleados by equipoVm.empleados.collectAsState()
-    val movimientos by movimientosVm.movimientosLocal.collectAsState()
-    val clientes by clientesVm.clientes.collectAsState()
-    val cargandoInicial by localVm.cargandoInicial.collectAsState()
+    // State needed for NavDueno sub-screens and VistaExtra overlays
     val localData by localVm.localData.collectAsState()
-    val context = LocalContext.current
+    val clientes by clientesVm.clientes.collectAsState()
+    val movimientos by movimientosVm.movimientosLocal.collectAsState()
+    val cargandoInicial by localVm.cargandoInicial.collectAsState()
+    val empleados by equipoVm.empleados.collectAsState()
 
-    var mostrarPerfilSheet by remember { mutableStateOf(false) }
-
-    if (mostrarPerfilSheet) {
-        PerfilSheet(
-            sesion = sesion,
-            onDismiss = { mostrarPerfilSheet = false },
-            onConfigurarPerfil = { mostrarPerfilSheet = false; vistaExtra = VistaExtra.Perfil }
-        )
-    }
+    val enSubPantalla = vistaDueno !is NavDueno.Panel || vistaExtra !is VistaExtra.Ninguna
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             val sinRol = estaLogueado && !esDueno && !esEmpleado
-            when {
-                !enSubPantalla && (esDueno || sinRol || esEmpleado) && tabNav != TabNav.ESCANER -> {
-                    NavigationBar {
-                        TabNav.entries.forEach { tab ->
-                            val deshabilitada = sinRol && (tab == TabNav.CLIENTES || tab == TabNav.HISTORIAL)
-                            if (tab == TabNav.ESCANER) {
-                                NavigationBarItem(
-                                    selected = false,
-                                    onClick = { tabNav = TabNav.ESCANER; escanerDesdeWidget = false },
-                                    icon = {
-                                        Surface(
-                                            shape = androidx.compose.foundation.shape.CircleShape,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(48.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                                Icon(Icons.Default.QrCodeScanner, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
-                                            }
+            if (!enSubPantalla && (esDueno || sinRol || esEmpleado) && tabNav != TabNav.ESCANER) {
+                NavigationBar {
+                    TabNav.entries.forEach { tab ->
+                        val deshabilitada = sinRol && (tab == TabNav.CLIENTES || tab == TabNav.HISTORIAL)
+                        if (tab == TabNav.ESCANER) {
+                            NavigationBarItem(
+                                selected = false,
+                                onClick = { tabNav = TabNav.ESCANER; escanerDesdeWidget = false },
+                                icon = {
+                                    Surface(
+                                        shape = androidx.compose.foundation.shape.CircleShape,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                            Icon(Icons.Default.QrCodeScanner, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
                                         }
-                                    },
-                                    label = { Text("") }
-                                )
-                            } else {
-                                NavigationBarItem(
-                                    selected = tabNav == tab,
-                                    onClick = {
-                                        if (deshabilitada) {
-                                            scope.launch {
-                                                snackbarHostState.showSnackbar("Primero creá tu local para acceder a esta sección")
-                                            }
-                                        } else {
-                                            tabNav = tab
-                                        }
-                                    },
-                                    enabled = !deshabilitada,
-                                    icon = {
-                                        Icon(
-                                            when (tab) {
-                                                TabNav.MI_LOCAL  -> Icons.Default.Store
-                                                TabNav.CLIENTES  -> Icons.Default.People
-                                                TabNav.HISTORIAL -> Icons.Default.Receipt
-                                                TabNav.MAS       -> Icons.Default.Menu
-                                                TabNav.ESCANER   -> Icons.Default.QrCodeScanner
-                                            },
-                                            null
-                                        )
-                                    },
-                                    label = { Text(tab.titulo) }
-                                )
-                            }
+                                    }
+                                },
+                                label = { Text("") }
+                            )
+                        } else {
+                            NavigationBarItem(
+                                selected = tabNav == tab,
+                                onClick = {
+                                    if (deshabilitada) scope.launch { snackbarHostState.showSnackbar("Primero creá tu local para acceder a esta sección") }
+                                    else tabNav = tab
+                                },
+                                enabled = !deshabilitada,
+                                icon = {
+                                    Icon(
+                                        when (tab) {
+                                            TabNav.MI_LOCAL  -> Icons.Default.Store
+                                            TabNav.CLIENTES  -> Icons.Default.People
+                                            TabNav.HISTORIAL -> Icons.Default.Receipt
+                                            TabNav.MAS       -> Icons.Default.Menu
+                                            TabNav.ESCANER   -> Icons.Default.QrCodeScanner
+                                        },
+                                        null
+                                    )
+                                },
+                                label = { Text(tab.titulo) }
+                            )
                         }
                     }
                 }
@@ -212,12 +187,9 @@ fun PantallaHome(
         }
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
-            when {
-                // Sub-pantallas de navegación (DetalleCiente, AgregarFiado, etc.)
-                enSubPantalla -> when (val vista = vistaDueno) {
-                    is NavDueno.Panel -> {
-                        // vistaExtra está activa
-                    }
+            // NavDueno sub-screens — render over any tab when active
+            if (vistaDueno !is NavDueno.Panel) {
+                when (val vista = vistaDueno) {
                     is NavDueno.AgregarCliente -> PantallaAgregarCliente(
                         onVolver = { vistaDueno = NavDueno.Panel },
                         vm = clientesVm
@@ -225,57 +197,49 @@ fun PantallaHome(
                     is NavDueno.DetalleCliente -> PantallaDetalleCliente(
                         clienteId = vista.id,
                         onVolver = { vistaDueno = NavDueno.Panel },
-                        onVerMovimiento = { movId ->
-                            vistaDueno = NavDueno.DetalleMovimiento(movId, clienteId = vista.id)
-                        },
+                        onVerMovimiento = { movId -> vistaDueno = NavDueno.DetalleMovimiento(movId, clienteId = vista.id) },
                         vm = clientesVm,
                         movimientosVm = movimientosVm,
                         productosVm = productosVm,
                         esEmpleado = esEmpleado,
-                        puedeVerDeuda = puedeVerDeuda,
+                        puedeVerDeuda = if (sesion is SesionState.Empleado) sesion.puedeVerDeuda else true,
                         nombreLocal = localData?.nombre ?: ""
                     )
                     is NavDueno.DetalleMovimiento -> PantallaDetalleMovimiento(
                         movimientoId = vista.id,
-                        onVolver = {
-                            vistaDueno = vista.clienteId?.let { NavDueno.DetalleCliente(it) } ?: NavDueno.Panel
-                        },
+                        onVolver = { vistaDueno = vista.clienteId?.let { NavDueno.DetalleCliente(it) } ?: NavDueno.Panel },
                         clientesVm = clientesVm,
                         movimientosVm = movimientosVm,
                         esEmpleado = esEmpleado
                     )
-                    is NavDueno.Clientes -> {
-                        TabClientes(
-                            clientes = clientes,
-                            movimientos = movimientos,
-                            cargandoInicial = cargandoInicial,
-                            onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
-                            onAgregarCliente = if (esEmpleado) {{}} else { { vistaDueno = NavDueno.AgregarCliente } },
-                            nombreLocal = localData?.nombre ?: "",
-                            onVolver = { vistaDueno = NavDueno.Panel },
-                            onEliminarCliente = { c -> clientesVm.eliminarCliente(c) },
-                            esEmpleado = esEmpleado
-                        )
-                    }
+                    is NavDueno.Clientes -> TabClientes(
+                        clientes = clientes,
+                        movimientos = movimientos,
+                        cargandoInicial = cargandoInicial,
+                        onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
+                        onAgregarCliente = if (esEmpleado) { {} } else { { vistaDueno = NavDueno.AgregarCliente } },
+                        nombreLocal = localData?.nombre ?: "",
+                        onVolver = { vistaDueno = NavDueno.Panel },
+                        onEliminarCliente = { c -> clientesVm.eliminarCliente(c) },
+                        esEmpleado = esEmpleado
+                    )
                     is NavDueno.HistorialVentas -> {
                         val ventasLocal by movimientosVm.ventasLocal.collectAsState()
-                        val movimientosLocal by movimientosVm.movimientosLocal.collectAsState()
-                        val clientes by clientesVm.clientes.collectAsState()
                         val clienteMap = remember(clientes) { clientes.associateBy { it.id } }
                         PantallaHistorialVentas(
                             ventas = ventasLocal,
-                            movimientos = movimientosLocal,
+                            movimientos = movimientos,
                             clienteMap = clienteMap,
                             onVolver = { vistaDueno = NavDueno.Panel }
                         )
                     }
                     is NavDueno.Productos -> {
                         val productos by productosVm.productos.collectAsState()
-                        val cargando by productosVm.cargando.collectAsState()
+                        val cargandoProd by productosVm.cargando.collectAsState()
                         val productosListos by productosVm.productosListos.collectAsState()
                         TabProductos(
                             productos = productos,
-                            cargando = cargando,
+                            cargando = cargandoProd,
                             productosListos = productosListos,
                             tieneLocal = esDueno || esEmpleado,
                             esEmpleado = esEmpleado,
@@ -288,107 +252,42 @@ fun PantallaHome(
                             onVolver = { vistaDueno = NavDueno.Panel }
                         )
                     }
+                    is NavDueno.Panel -> {} // never reached here
                 }
-
-                // Tab Mi Local
-                tabNav == TabNav.MI_LOCAL -> {
-                    when {
-                        sesion is com.kosking.app.datos.SesionState.Cargando -> {
-                            // Sesión aún resolviendo desde caché local — loader liviano
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator()
-                            }
-                        }
-                        sesion.tienePanel -> PanelDuenoEmbedido(
-                            localVm = localVm,
-                            clientesVm = clientesVm,
-                            equipoVm = equipoVm,
-                            movimientosVm = movimientosVm,
-                            productosVm = productosVm,
-                            esEmpleado = esEmpleado,
-                            puedeVerDeuda = puedeVerDeuda,
-                            onCerrarSesionEmpleado = if (esEmpleado) onCerrarSesionEmpleado else { {} },
-                            onVerClientes = { vistaDueno = NavDueno.Clientes },
-                            onAbrirAgregarCliente = if (esEmpleado) {{}} else { { vistaDueno = NavDueno.AgregarCliente } },
-                            onAbrirDetalleCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
-                            onAbrirDetalleMovimiento = { vistaDueno = NavDueno.DetalleMovimiento(it) },
-                            onAbrirProductos = { vistaDueno = NavDueno.Productos },
-                            onAbrirPerfil = { mostrarPerfilSheet = true },
-                            onAbrirNotificaciones = { vistaExtra = VistaExtra.Alertas },
-                            onVerCuaderno = { tabNav = TabNav.HISTORIAL },
-                            onVerTodasVentas = { vistaDueno = NavDueno.HistorialVentas }
-                        )
-                        !estaLogueado -> {
-                            // No tiene sesión — invitar a registrarse
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.padding(32.dp)
-                                ) {
-                                    Text("👋", style = MaterialTheme.typography.displayMedium)
-                                    Text(
-                                        "Bienvenido a Kosking",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        "Creá tu cuenta para empezar a usar la app.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                    )
-                                    Spacer(Modifier.height(8.dp))
-                                    Button(onClick = onRegistrarse, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Crear cuenta")
-                                    }
-                                    TextButton(onClick = onIniciarSesion) {
-                                        Text("Ya tengo cuenta — Iniciar sesión")
-                                    }
-                                }
-                            }
-                        }
-                        else -> {
-                            // sinRol: mismo panel que dueño — clientes/historial muestran snackbar
-                            val sinRolMsg = "Primero creá tu local para acceder a esta sección"
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                PanelDuenoEmbedido(
-                                    localVm = localVm,
-                                    clientesVm = clientesVm,
-                                    equipoVm = equipoVm,
-                                    movimientosVm = movimientosVm,
-                                    productosVm = productosVm,
-                                    onVerClientes = { scope.launch { snackbarHostState.showSnackbar(sinRolMsg) } },
-                                    onAbrirAgregarCliente = { scope.launch { snackbarHostState.showSnackbar(sinRolMsg) } },
-                                    onAbrirDetalleCliente = {},
-                                    onAbrirDetalleMovimiento = {},
-                                    onAbrirProductos = { vistaDueno = NavDueno.Productos },
-                                    onAbrirPerfil = { mostrarPerfilSheet = true },
-                                    onAbrirNotificaciones = { vistaExtra = VistaExtra.Alertas },
-                                    onVerCuaderno = { scope.launch { snackbarHostState.showSnackbar(sinRolMsg) } },
-                                    onVerTodasVentas = { scope.launch { snackbarHostState.showSnackbar(sinRolMsg) } }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Tab Clientes
-                tabNav == TabNav.CLIENTES -> {
-                    TabClientes(
-                        clientes = clientes,
-                        movimientos = movimientos,
-                        cargandoInicial = cargandoInicial,
-                        onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
-                        onAgregarCliente = if (esEmpleado) {{}} else { { vistaDueno = NavDueno.AgregarCliente } },
-                        nombreLocal = localData?.nombre ?: "",
-                        esEmpleado = esEmpleado
+            } else {
+                // Tab content
+                when (tabNav) {
+                    TabNav.MI_LOCAL -> TabLocalScreen(
+                        sesion = sesion,
+                        localVm = localVm,
+                        clientesVm = clientesVm,
+                        equipoVm = equipoVm,
+                        movimientosVm = movimientosVm,
+                        productosVm = productosVm,
+                        snackbarHostState = snackbarHostState,
+                        scope = scope,
+                        onVerClientes = { vistaDueno = NavDueno.Clientes },
+                        onAbrirAgregarCliente = { vistaDueno = NavDueno.AgregarCliente },
+                        onAbrirDetalleCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
+                        onAbrirDetalleMovimiento = { vistaDueno = NavDueno.DetalleMovimiento(it) },
+                        onAbrirProductos = { vistaDueno = NavDueno.Productos },
+                        onAbrirNotificaciones = { vistaExtra = VistaExtra.Alertas },
+                        onVerCuaderno = { tabNav = TabNav.HISTORIAL },
+                        onVerTodasVentas = { vistaDueno = NavDueno.HistorialVentas },
+                        onCerrarSesionEmpleado = onCerrarSesionEmpleado,
+                        onRegistrarse = onRegistrarse,
+                        onIniciarSesion = onIniciarSesion,
+                        onAbrirPerfil = { vistaExtra = VistaExtra.Perfil }
                     )
-                }
-
-                // Tab Escáner
-                tabNav == TabNav.ESCANER -> {
-                    PantallaEscaner(
+                    TabNav.CLIENTES -> TabClientesScreen(
+                        clientesVm = clientesVm,
+                        movimientosVm = movimientosVm,
+                        localVm = localVm,
+                        esEmpleado = esEmpleado,
+                        onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
+                        onAgregarCliente = { vistaDueno = NavDueno.AgregarCliente }
+                    )
+                    TabNav.ESCANER -> PantallaEscaner(
                         localVm = localVm,
                         clientesVm = clientesVm,
                         movimientosVm = movimientosVm,
@@ -397,39 +296,33 @@ fun PantallaHome(
                         modoInicial = escanerModoInicial,
                         tieneLocal = esDueno || esEmpleado
                     )
-                }
-
-                // Tab Historial
-                tabNav == TabNav.HISTORIAL -> {
-                    TabCuaderno(
+                    TabNav.HISTORIAL -> TabHistorialScreen(
                         movimientosVm = movimientosVm,
-                        clientes = clientes,
-                        nombreLocal = localData?.nombre ?: "",
+                        clientesVm = clientesVm,
+                        localVm = localVm,
                         onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) }
                     )
+                    TabNav.MAS -> TabMasScreen(
+                        sesion = sesion,
+                        onSoyDueno = { onSoyDueno(); tabNav = TabNav.MI_LOCAL },
+                        onSoyEmpleado = onSoyEmpleado,
+                        onIniciarSesion = onIniciarSesion,
+                        onRegistrarse = onRegistrarse,
+                        onCerrarSesion = onCerrarSesionCuenta,
+                        onConfigurarPerfil = { vistaExtra = VistaExtra.ConfigurarPerfil },
+                        onAbrirPerfil = { vistaExtra = VistaExtra.Perfil },
+                        onConfiguracion = { if (esDueno) onMiLocal() else vistaExtra = VistaExtra.Configuracion },
+                        onNotificaciones = { vistaExtra = VistaExtra.Notificaciones },
+                        onApariencia = { vistaExtra = VistaExtra.Apariencia },
+                        onExportar = { vistaExtra = VistaExtra.Exportar },
+                        onMiEquipo = { vistaExtra = VistaExtra.MiEquipo },
+                        onSoporte = { vistaExtra = VistaExtra.Soporte },
+                        onAcercaDe = { vistaExtra = VistaExtra.AcercaDe }
+                    )
                 }
-
-                // Tab Más
-                else -> TabMas(
-                    sesion = sesion,
-                    onSoyDueno = { onSoyDueno(); tabNav = TabNav.MI_LOCAL },
-                    onSoyEmpleado = onSoyEmpleado,
-                    onIniciarSesion = onIniciarSesion,
-                    onRegistrarse = onRegistrarse,
-                    onCerrarSesion = onCerrarSesionCuenta,
-                    onConfigurarPerfil = { vistaExtra = VistaExtra.ConfigurarPerfil },
-                    onAbrirPerfil = { vistaExtra = VistaExtra.Perfil },
-                    onConfiguracion = { if (esDueno) onMiLocal() else vistaExtra = VistaExtra.Configuracion },
-                    onNotificaciones = { vistaExtra = VistaExtra.Notificaciones },
-                    onApariencia = { vistaExtra = VistaExtra.Apariencia },
-                    onExportar = { vistaExtra = VistaExtra.Exportar },
-                    onMiEquipo = { vistaExtra = VistaExtra.MiEquipo },
-                    onSoporte = { vistaExtra = VistaExtra.Soporte },
-                    onAcercaDe = { vistaExtra = VistaExtra.AcercaDe },
-                )
             }
 
-            // Sub-pantallas de perfil (encima de todo)
+            // VistaExtra overlays — render on top of everything
             when (vistaExtra) {
                 is VistaExtra.Perfil -> PantallaPerfil(
                     nombreUsuario = nombreUsuario,
@@ -523,7 +416,7 @@ fun PantallaHome(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PerfilSheet(
+internal fun PerfilSheet(
     sesion: SesionState,
     onDismiss: () -> Unit,
     onConfigurarPerfil: () -> Unit

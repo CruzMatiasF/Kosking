@@ -1,0 +1,24 @@
+package com.kosking.app.home
+
+import androidx.compose.runtime.*
+import com.kosking.app.dueno.ClientesViewModel
+import com.kosking.app.dueno.LocalViewModel
+import com.kosking.app.dueno.MovimientosViewModel
+
+@Composable
+fun TabHistorialScreen(
+    movimientosVm: MovimientosViewModel,
+    clientesVm: ClientesViewModel,
+    localVm: LocalViewModel,
+    onVerCliente: (String) -> Unit,
+) {
+    val clientes by clientesVm.clientes.collectAsState()
+    val localData by localVm.localData.collectAsState()
+
+    TabCuaderno(
+        movimientosVm = movimientosVm,
+        clientes = clientes,
+        nombreLocal = localData?.nombre ?: "",
+        onVerCliente = onVerCliente
+    )
+}

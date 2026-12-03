@@ -178,10 +178,19 @@ class EmpleadoViewModel(
     /** Solo limpia el rol de empleado — NO cierra la cuenta Firebase. */
     fun cerrarSesion() {
         viewModelScope.launch {
+            desvinculandoYo = true
             try {
                 val uid = auth.currentUser?.uid
-                if (uid != null) usuarioRepo.limpiarEmpleoEnUsuario(uid)
+                val localId = _localId.value
+                if (uid != null && localId.isNotBlank()) {
+                    empleadoRepo.eliminarEmpleadoPorUid(uid, localId)
+                } else if (uid != null) {
+                    usuarioRepo.limpiarEmpleoEnUsuario(uid)
+                }
             } catch (e: Exception) { CrashLogger.log(e, "cerrarSesion") }
+            finally {
+                desvinculandoYo = false
+            }
             _localId.value = ""
             _nombreLocal.value = ""
             _nombreEmpleado.value = ""

@@ -37,6 +37,9 @@ fun PantallaRegistro(
     var tocadoEmail by remember { mutableStateOf(false) }
     var tocadoPassword by remember { mutableStateOf(false) }
     var tocadoConfirm by remember { mutableStateOf(false) }
+    var verificacionEnviada by remember { mutableStateOf(false) }
+    var emailRegistrado by remember { mutableStateOf("") }
+    var reenvioExitoso by remember { mutableStateOf(false) }
     val emailFocus = remember { FocusRequester() }
     val passwordFocus = remember { FocusRequester() }
     val confirmFocus = remember { FocusRequester() }
@@ -49,7 +52,7 @@ fun PantallaRegistro(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Crear cuenta") },
+                title = { Text(if (verificacionEnviada) "" else "Crear cuenta") },
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
@@ -58,96 +61,151 @@ fun PantallaRegistro(
             )
         }
     ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            OutlinedTextField(
-                value = nombre,
-                onValueChange = { nombre = it },
-                label = { Text("Tu nombre") },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { emailFocus.requestFocus() }),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it; tocadoEmail = true },
-                label = { Text("Email") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
-                singleLine = true,
-                isError = tocadoEmail && !emailValido,
-                supportingText = if (tocadoEmail && !emailValido) {
-                    { Text("Ingresá un email válido") }
-                } else null,
-                modifier = Modifier.fillMaxWidth().focusRequester(emailFocus)
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it; tocadoPassword = true },
-                label = { Text("Contraseña") },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { confirmFocus.requestFocus() }),
-                singleLine = true,
-                isError = tocadoPassword && !passwordValida,
-                supportingText = if (tocadoPassword && !passwordValida) {
-                    { Text("Mínimo 6 caracteres") }
-                } else {
-                    { Text("Mínimo 6 caracteres", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                },
-                modifier = Modifier.fillMaxWidth().focusRequester(passwordFocus)
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = passwordConfirm,
-                onValueChange = { passwordConfirm = it; tocadoConfirm = true },
-                label = { Text("Repetir contraseña") },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = {
-                    if (formularioValido && !cargando)
-                        vm.registrar(nombre, email.trim(), password, onRegistroExitoso)
-                }),
-                singleLine = true,
-                isError = tocadoConfirm && !passwordsCoinciden,
-                supportingText = if (tocadoConfirm && !passwordsCoinciden) {
-                    { Text("Las contraseñas no coinciden") }
-                } else null,
-                modifier = Modifier.fillMaxWidth().focusRequester(confirmFocus)
-            )
-
-            error?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(it, color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall)
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            Button(
-                onClick = { vm.registrar(nombre, email.trim(), password, onRegistroExitoso) },
-                enabled = !cargando && formularioValido,
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+        if (verificacionEnviada) {
+            // Pantalla post-registro: verificar email
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(32.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (cargando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Text("Crear cuenta")
+                Text("📧", style = MaterialTheme.typography.displayMedium)
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    "Verificá tu email",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Te mandamos un link a $emailRegistrado. Hacé clic en el link para activar tu cuenta y después iniciá sesión.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Spacer(Modifier.height(32.dp))
+                Button(
+                    onClick = { onIrALogin?.invoke() ?: onVolver() },
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Text("Ir a iniciar sesión")
+                }
+                Spacer(Modifier.height(8.dp))
+                if (reenvioExitoso) {
+                    Text(
+                        "Email reenviado",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                } else {
+                    TextButton(onClick = {
+                        vm.reenviarVerificacion(
+                            email = emailRegistrado,
+                            password = password,
+                            onExito = { reenvioExitoso = true },
+                            onError = {}
+                        )
+                    }) {
+                        Text("Reenviar email")
+                    }
+                }
             }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                OutlinedTextField(
+                    value = nombre,
+                    onValueChange = { nombre = it },
+                    label = { Text("Tu nombre") },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { emailFocus.requestFocus() }),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-            if (onIrALogin != null) {
-                TextButton(onClick = onIrALogin) {
-                    Text("¿Ya tenés cuenta? Iniciá sesión")
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it; tocadoEmail = true },
+                    label = { Text("Email") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
+                    singleLine = true,
+                    isError = tocadoEmail && !emailValido,
+                    supportingText = if (tocadoEmail && !emailValido) {
+                        { Text("Ingresá un email válido") }
+                    } else null,
+                    modifier = Modifier.fillMaxWidth().focusRequester(emailFocus)
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it; tocadoPassword = true },
+                    label = { Text("Contraseña") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { confirmFocus.requestFocus() }),
+                    singleLine = true,
+                    isError = tocadoPassword && !passwordValida,
+                    supportingText = if (tocadoPassword && !passwordValida) {
+                        { Text("Mínimo 6 caracteres") }
+                    } else {
+                        { Text("Mínimo 6 caracteres", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    },
+                    modifier = Modifier.fillMaxWidth().focusRequester(passwordFocus)
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = passwordConfirm,
+                    onValueChange = { passwordConfirm = it; tocadoConfirm = true },
+                    label = { Text("Repetir contraseña") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        if (formularioValido && !cargando) {
+                            emailRegistrado = email.trim()
+                            vm.registrar(nombre, email.trim(), password) { verificacionEnviada = true }
+                        }
+                    }),
+                    singleLine = true,
+                    isError = tocadoConfirm && !passwordsCoinciden,
+                    supportingText = if (tocadoConfirm && !passwordsCoinciden) {
+                        { Text("Las contraseñas no coinciden") }
+                    } else null,
+                    modifier = Modifier.fillMaxWidth().focusRequester(confirmFocus)
+                )
+
+                error?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+
+                Spacer(Modifier.height(24.dp))
+
+                Button(
+                    onClick = {
+                        emailRegistrado = email.trim()
+                        vm.registrar(nombre, email.trim(), password) { verificacionEnviada = true }
+                    },
+                    enabled = !cargando && formularioValido,
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    if (cargando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    else Text("Crear cuenta")
+                }
+
+                if (onIrALogin != null) {
+                    TextButton(onClick = onIrALogin) {
+                        Text("¿Ya tenés cuenta? Iniciá sesión")
+                    }
                 }
             }
         }

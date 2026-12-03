@@ -48,6 +48,10 @@ class AuthViewModel(
     val error: StateFlow<String?> = _error
     fun clearError() { _error.value = null }
 
+    // Email del usuario que intentó login pero no verificó su cuenta
+    private val _emailSinVerificar = MutableStateFlow<String?>(null)
+    val emailSinVerificar: StateFlow<String?> = _emailSinVerificar
+
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando
 
@@ -55,10 +59,17 @@ class AuthViewModel(
         viewModelScope.launch {
             _cargando.value = true
             _error.value = null
+            _emailSinVerificar.value = null
             try {
                 val result = auth.signInWithEmailAndPassword(email, password).await()
-                val uid = result.user?.uid
-                if (uid != null) guardarTokenFcm(uid)
+                val user = result.user ?: return@launch
+                if (!user.isEmailVerified) {
+                    auth.signOut()
+                    _emailSinVerificar.value = email.trim()
+                    _error.value = "Verificá tu email antes de entrar. Revisá tu bandeja de entrada."
+                    return@launch
+                }
+                guardarTokenFcm(user.uid)
                 guardarEmail(email.trim())
                 onExito()
             } catch (e: Exception) {
@@ -74,17 +85,18 @@ class AuthViewModel(
         }
     }
 
-    fun registrar(nombre: String, email: String, password: String, onExito: () -> Unit) {
+    fun registrar(nombre: String, email: String, password: String, onNecesitaVerificacion: () -> Unit) {
         viewModelScope.launch {
             _cargando.value = true
             _error.value = null
             try {
                 val result = auth.createUserWithEmailAndPassword(email, password).await()
-                val uid = result.user?.uid ?: return@launch
-                val usuario = Usuario(uid = uid, nombre = nombre, rol = "")
+                val user = result.user ?: return@launch
+                user.sendEmailVerification().await()
+                val usuario = Usuario(uid = user.uid, nombre = nombre, rol = "")
                 usuarioRepo.guardarUsuario(usuario)
-                guardarTokenFcm(uid)
-                onExito()
+                auth.signOut()
+                onNecesitaVerificacion()
             } catch (e: Exception) {
                 CrashLogger.log(e, "registrar")
                 _error.value = when (e) {
@@ -95,6 +107,20 @@ class AuthViewModel(
                 }
             } finally {
                 _cargando.value = false
+            }
+        }
+    }
+
+    fun reenviarVerificacion(email: String, password: String, onExito: () -> Unit, onError: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                val result = auth.signInWithEmailAndPassword(email, password).await()
+                result.user?.sendEmailVerification()?.await()
+                auth.signOut()
+                onExito()
+            } catch (e: Exception) {
+                CrashLogger.log(e, "reenviarVerificacion")
+                onError()
             }
         }
     }

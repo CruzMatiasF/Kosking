@@ -99,7 +99,6 @@ internal fun CardCliente(
     cliente: Cliente,
     ultimaVisitaDate: Date?,
     onVerCliente: (String) -> Unit,
-    onAnotarRapido: (() -> Unit)? = null,
     onEliminar: (() -> Unit)? = null
 ) {
     var mostrarEliminar by remember { mutableStateOf(false) }
@@ -246,23 +245,6 @@ internal fun CardCliente(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    }
-                    if (onAnotarRapido != null && cliente.habilitado) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.primaryContainer)
-                                .clickable(onClick = onAnotarRapido),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.Add,
-                                contentDescription = "Anotar",
-                                modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
                     }
                 }
                 if (cliente.limiteCredito > 0) {

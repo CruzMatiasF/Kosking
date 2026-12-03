@@ -215,18 +215,6 @@ class EmpleadoViewModel(
         viewModelScope.launch { auth.signOut() }
     }
 
-    fun actualizarMiNombre(nombre: String) {
-        viewModelScope.launch {
-            try {
-                val uid = auth.currentUser?.uid ?: return@launch
-                empleadoRepo.actualizarNombreEmpleadoPorUid(uid, _localId.value, nombre)
-                _nombreEmpleado.value = nombre
-            } catch (e: Exception) {
-                CrashLogger.log(e, "actualizarMiNombre")
-                _uiEvents.trySend(UiEvent.Snackbar("No se pudo actualizar el nombre"))
-            }
-        }
-    }
 
     fun confirmarMigracion() {
         val pending = _pendingMigracion.value ?: return

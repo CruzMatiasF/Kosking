@@ -224,7 +224,6 @@ fun TabClientes(
                         cliente = cliente,
                         ultimaVisitaDate = ultimaVisita[cliente.id],
                         onVerCliente = onVerCliente,
-                        onAnotarRapido = null,
                         onEliminar = if (onEliminarCliente != null) ({ onEliminarCliente(cliente) }) else null
                     )
                 }

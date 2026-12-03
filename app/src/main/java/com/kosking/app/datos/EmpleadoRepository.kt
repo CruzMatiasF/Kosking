@@ -39,7 +39,7 @@ object EmpleadoRepository : IEmpleadoRepository {
         db.collection("empleados").document(empleadoId).update(campo, valor).await()
     }
 
-    override suspend fun verificarCodigoEmpleado(codigo: String): Pair<String, String>? {
+    override suspend fun verificarCodigoEmpleado(codigo: String): Triple<String, String, String>? {
         val snap = db.collection("codigosEmpleado")
             .whereEqualTo("codigo", codigo)
             .get().await()
@@ -49,7 +49,8 @@ object EmpleadoRepository : IEmpleadoRepository {
             (doc.getLong("creadoEn")?.let { System.currentTimeMillis() - it < expiryMs } ?: true)
         } ?: return null
         val localId = doc.getString("localId")?.takeIf { it.isNotBlank() } ?: return null
-        return Pair(localId, doc.id)
+        val nombreLocal = doc.getString("nombreLocal") ?: ""
+        return Triple(localId, doc.id, nombreLocal)
     }
 
     override suspend fun vincularEmpleado(uid: String, localId: String, codigoDocId: String, nombre: String, nombreLocal: String) {

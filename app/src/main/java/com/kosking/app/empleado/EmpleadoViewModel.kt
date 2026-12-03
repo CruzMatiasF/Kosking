@@ -8,10 +8,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.EmpleadoRepository
 import com.kosking.app.datos.IEmpleadoRepository
-import com.kosking.app.datos.ILocalRepository
 import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.IUsuarioRepository
-import com.kosking.app.datos.LocalRepository
 import com.kosking.app.datos.ProductoRepository
 import com.kosking.app.datos.UsuarioRepository
 import kotlinx.coroutines.flow.first
@@ -36,7 +34,6 @@ import com.kosking.app.util.UiEvent
 @OptIn(ExperimentalCoroutinesApi::class)
 class EmpleadoViewModel(
     private val empleadoRepo: IEmpleadoRepository = EmpleadoRepository,
-    private val localRepo: ILocalRepository = LocalRepository,
     private val usuarioRepo: IUsuarioRepository = UsuarioRepository,
     private val productoRepo: IProductoRepository = ProductoRepository,
 ) : ViewModel() {
@@ -149,9 +146,8 @@ class EmpleadoViewModel(
                     _uiEvents.trySend(UiEvent.Snackbar("Código incorrecto o ya usado"))
                     return@launch
                 }
-                val (localId, codigoDocId) = resultado
+                val (localId, codigoDocId, nombreLocal) = resultado
 
-                val local = localRepo.obtenerLocal(localId)
                 val usuario = usuarioRepo.obtenerUsuario(uid)
                 val nombreEmpleado = listOf(usuario?.nombre, user.displayName)
                     .firstOrNull { !it.isNullOrBlank() } ?: "Empleado"
@@ -161,11 +157,11 @@ class EmpleadoViewModel(
                     localId = localId,
                     codigoDocId = codigoDocId,
                     nombre = nombreEmpleado,
-                    nombreLocal = local?.nombre ?: "",
+                    nombreLocal = nombreLocal,
                 )
 
                 _localId.value = localId
-                _nombreLocal.value = local?.nombre ?: ""
+                _nombreLocal.value = nombreLocal
                 _nombreEmpleado.value = nombreEmpleado
 
                 try {

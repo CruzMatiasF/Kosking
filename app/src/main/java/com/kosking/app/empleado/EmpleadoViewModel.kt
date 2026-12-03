@@ -12,7 +12,6 @@ import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.ProductoRepository
 import com.kosking.app.datos.UsuarioRepository
-import kotlinx.coroutines.flow.first
 import com.kosking.app.modelo.Empleado
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -164,10 +163,7 @@ class EmpleadoViewModel(
                 _nombreLocal.value = nombreLocal
                 _nombreEmpleado.value = nombreEmpleado
 
-                try {
-                    val tieneProductos = productoRepo.productosFlow(uid).first().isNotEmpty()
-                    if (tieneProductos) productoRepo.migrarProductosUsuario(uid, localId)
-                } catch (_: Exception) {}
+                try { productoRepo.migrarProductosUsuario(uid, localId) } catch (_: Exception) {}
 
                 onExito()
             } catch (e: Exception) {

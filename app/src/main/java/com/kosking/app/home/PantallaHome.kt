@@ -289,6 +289,12 @@ fun PantallaHome(
                 // Tab Mi Local
                 tabNav == TabNav.MI_LOCAL -> {
                     when {
+                        sesion is com.kosking.app.datos.SesionState.Cargando -> {
+                            // Sesión aún resolviendo desde caché local — loader liviano
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator()
+                            }
+                        }
                         sesion.tienePanel -> PanelDuenoEmbedido(
                             vm = duenoVm,
                             movimientosVm = movimientosVm,

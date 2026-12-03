@@ -2,7 +2,6 @@ package com.kosking.app.navegacion
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -23,7 +22,6 @@ import com.kosking.app.feature.kiosco.detalle.PantallaDetalleMovimiento
 import com.kosking.app.empleado.EmpleadoViewModel
 import com.kosking.app.empleado.PantallaIngresarCodigo
 import com.kosking.app.home.PantallaHome
-import com.kosking.app.datos.StartupUseCase
 import com.kosking.app.autenticacion.PantallaOnboarding
 import com.kosking.app.autenticacion.PantallaElegirRubro
 import com.kosking.app.autenticacion.PantallaDescargandoRubro
@@ -120,29 +118,12 @@ fun KoskingNavHost(
         }
 
         composable(Rutas.EXPLORAR) {
-            val ctx = LocalContext.current
-            var startupResuelto by rememberSaveable { mutableStateOf(false) }
             val pendingMigracion by empleadoVm.pendingMigracion.collectAsState()
 
+            // Cerrar el splash de inmediato — Firebase Auth persiste localmente (síncrono).
+            // PantallaHome maneja sus propios estados de carga mientras Firestore carga desde caché.
             LaunchedEffect(Unit) {
-                if (startupResuelto) {
-                    onStartupCompleto()
-                    return@LaunchedEffect
-                }
-                StartupUseCase.esperar(
-                    empleadoTieneSession = empleadoVm.tieneSession.value,
-                    duenoLocalIdFlow = duenoVm.localId,
-                    duenoCargandoInicialFlow = duenoVm.cargandoInicial
-                )
-                startupResuelto = true
                 onStartupCompleto()
-            }
-
-            if (!startupResuelto) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-                return@composable
             }
 
             pendingMigracion?.let { pending ->

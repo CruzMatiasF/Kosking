@@ -3,7 +3,7 @@ package com.kosking.app
 import app.cash.turbine.test
 import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.SesionState
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.empleado.EmpleadoViewModel
 import com.kosking.app.modelo.Usuario
 import com.kosking.app.navegacion.SesionViewModel
@@ -22,7 +22,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -32,7 +31,7 @@ class SesionViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
 
-    private lateinit var duenoVm: DuenoViewModel
+    private lateinit var localVm: LocalViewModel
     private lateinit var empleadoVm: EmpleadoViewModel
     private lateinit var usuarioRepo: IUsuarioRepository
 
@@ -44,11 +43,11 @@ class SesionViewModelTest {
         every { mockAuth.currentUser } returns null
         every { FirebaseAuth.getInstance() } returns mockAuth
         usuarioRepo = mockk(relaxed = true)
-        duenoVm = mockk(relaxed = true)
+        localVm = mockk(relaxed = true)
         empleadoVm = mockk(relaxed = true)
 
         // Defaults para evitar NPE en combine()
-        every { duenoVm.localId } returns MutableStateFlow("")
+        every { localVm.localId } returns MutableStateFlow("")
         every { empleadoVm.tieneSession } returns MutableStateFlow(false)
         every { empleadoVm.localId } returns MutableStateFlow("")
         every { empleadoVm.puedeVerDeuda } returns MutableStateFlow(false)
@@ -63,8 +62,7 @@ class SesionViewModelTest {
 
     @Test
     fun `estado inicial resuelve a SinCuenta con auth null`() = runTest {
-        val vm = SesionViewModel(duenoVm, empleadoVm, usuarioRepo)
-        // Suscribir con test{} activa el upstream (WhileSubscribed); luego leer .value
+        val vm = SesionViewModel(localVm, empleadoVm, usuarioRepo)
         vm.sesion.test {
             advanceUntilIdle()
             cancelAndIgnoreRemainingEvents()
@@ -75,10 +73,10 @@ class SesionViewModelTest {
     @Test
     fun `con localId de dueno y auth null estado es SinCuenta`() = runTest {
         val localId = "local123"
-        every { duenoVm.localId } returns MutableStateFlow(localId)
+        every { localVm.localId } returns MutableStateFlow(localId)
         coEvery { usuarioRepo.obtenerUsuario(any()) } returns Usuario(uid = "u1", nombre = "Matías")
 
-        val vm = SesionViewModel(duenoVm, empleadoVm, usuarioRepo)
+        val vm = SesionViewModel(localVm, empleadoVm, usuarioRepo)
         vm.sesion.test {
             advanceUntilIdle()
             val estado = expectMostRecentItem()
@@ -93,7 +91,7 @@ class SesionViewModelTest {
         every { empleadoVm.tieneSession } returns MutableStateFlow(true)
         every { empleadoVm.localId } returns MutableStateFlow(localId)
 
-        val vm = SesionViewModel(duenoVm, empleadoVm, usuarioRepo)
+        val vm = SesionViewModel(localVm, empleadoVm, usuarioRepo)
         advanceUntilIdle()
 
         val estado = vm.sesion.value

@@ -2,12 +2,8 @@ package com.kosking.app
 
 import app.cash.turbine.test
 import com.kosking.app.datos.IClienteRepository
-import com.kosking.app.datos.IEmpleadoRepository
-import com.kosking.app.datos.ILocalRepository
 import com.kosking.app.datos.IMovimientoRepository
-import com.kosking.app.datos.IProductoRepository
-import com.kosking.app.datos.IUsuarioRepository
-import com.kosking.app.dueno.DuenoViewModel
+import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.modelo.Cliente
 import com.google.firebase.auth.FirebaseAuth
 import io.mockk.coEvery
@@ -30,17 +26,13 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DuenoViewModelTest {
+class ClientesViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
 
     private lateinit var clienteRepo: IClienteRepository
-    private lateinit var empleadoRepo: IEmpleadoRepository
-    private lateinit var localRepo: ILocalRepository
     private lateinit var movimientoRepo: IMovimientoRepository
-    private lateinit var productoRepo: IProductoRepository
-    private lateinit var usuarioRepo: IUsuarioRepository
-    private lateinit var vm: DuenoViewModel
+    private lateinit var vm: ClientesViewModel
 
     @Before
     fun setUp() {
@@ -48,12 +40,8 @@ class DuenoViewModelTest {
         mockkStatic(FirebaseAuth::class)
         every { FirebaseAuth.getInstance() } returns mockk(relaxed = true)
         clienteRepo = mockk(relaxed = true)
-        empleadoRepo = mockk(relaxed = true)
-        localRepo = mockk(relaxed = true)
         movimientoRepo = mockk(relaxed = true)
-        productoRepo = mockk(relaxed = true)
-        usuarioRepo = mockk(relaxed = true)
-        vm = DuenoViewModel(clienteRepo, empleadoRepo, localRepo, movimientoRepo, usuarioRepo, productoRepo)
+        vm = ClientesViewModel(clienteRepo, movimientoRepo)
     }
 
     @After
@@ -63,31 +51,14 @@ class DuenoViewModelTest {
     }
 
     @Test
-    fun `inicializarDesdeEmpleado setea localId`() = runTest {
-        val localId = "local456"
-        every { clienteRepo.clientesFlow(localId) } returns flowOf(emptyList())
-        every { empleadoRepo.empleadosFlow(localId) } returns flowOf(emptyList())
-
-        vm.localId.test {
-            skipItems(1) // ""
-            vm.inicializarDesdeEmpleado(localId)
-            advanceUntilIdle()
-            assertEquals(localId, awaitItem())
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun `clientes expone lista del repo cuando se setea localId`() = runTest {
+    fun `clientes expone lista del repo cuando se inicializa localId`() = runTest {
         val localId = "local456"
         val clientesList = listOf(Cliente(id = "c1", nombre = "Juan", localId = localId))
-
         every { clienteRepo.clientesFlow(localId) } returns flowOf(clientesList)
-        every { empleadoRepo.empleadosFlow(localId) } returns flowOf(emptyList())
 
         vm.clientes.test {
             skipItems(1) // lista vacía inicial
-            vm.inicializarDesdeEmpleado(localId)
+            vm.inicializar(localId)
             advanceUntilIdle()
             assertEquals(clientesList, awaitItem())
             cancelAndIgnoreRemainingEvents()
@@ -96,6 +67,7 @@ class DuenoViewModelTest {
 
     @Test
     fun `agregarCliente llama repo con cliente nuevo`() = runTest {
+        vm.inicializar("local1")
         coEvery { clienteRepo.agregarCliente(any()) } returns "clienteNuevo"
 
         vm.agregarCliente("Juan", "1111", "", 0.0, 0.0) {}
@@ -106,12 +78,31 @@ class DuenoViewModelTest {
 
     @Test
     fun `agregarCliente pasa limiteCredito al repo`() = runTest {
-        val clienteCapturado = mutableListOf<com.kosking.app.modelo.Cliente>()
+        vm.inicializar("local1")
+        val clienteCapturado = mutableListOf<Cliente>()
         coEvery { clienteRepo.agregarCliente(capture(clienteCapturado)) } returns "c1"
 
         vm.agregarCliente("María", "2222", "Av. Siempre Viva", limiteCredito = 500.0) {}
         advanceUntilIdle()
 
         assertEquals(500.0, clienteCapturado.first().limiteCredito, 0.001)
+    }
+
+    @Test
+    fun `totalDeuda suma deudas de todos los clientes`() = runTest {
+        val localId = "local1"
+        val clientes = listOf(
+            Cliente(id = "c1", localId = localId, deudaTotal = 100.0),
+            Cliente(id = "c2", localId = localId, deudaTotal = 250.0),
+        )
+        every { clienteRepo.clientesFlow(localId) } returns flowOf(clientes)
+        vm.inicializar(localId)
+
+        vm.totalDeuda.test {
+            skipItems(1) // 0.0 inicial
+            advanceUntilIdle()
+            assertEquals(350.0, awaitItem(), 0.001)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

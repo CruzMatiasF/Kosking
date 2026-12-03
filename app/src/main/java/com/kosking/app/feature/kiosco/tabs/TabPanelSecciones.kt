@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.getValue
@@ -104,17 +103,12 @@ internal fun LazyListScope.seccionAcuerdosVencidos(
     clientesVencidos: List<Cliente>,
     hoy: Date,
     fmtCompromiso: SimpleDateFormat,
-    onRecordarTodos: () -> Unit,
     onRegistrarPago: (Cliente) -> Unit,
-    onWhatsAppCliente: (Cliente) -> Unit,
     onAbrirDetalleCliente: (String) -> Unit
 ) {
     if (clientesVencidos.isEmpty()) return
 
     item {
-        val clientesConFono = remember(clientesVencidos) {
-            clientesVencidos.filter { it.telefono.isNotBlank() }
-        }
         var expandido by remember { mutableStateOf(false) }
         val MAX = 3
         val visibles = if (expandido) clientesVencidos else clientesVencidos.take(MAX)
@@ -131,14 +125,6 @@ internal fun LazyListScope.seccionAcuerdosVencidos(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
-                if (clientesConFono.isNotEmpty()) {
-                    TextButton(
-                        onClick = onRecordarTodos,
-                        contentPadding = PaddingValues(horizontal = 8.dp)
-                    ) {
-                        Text("Recordar a todos", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -188,17 +174,6 @@ internal fun LazyListScope.seccionAcuerdosVencidos(
                                     contentPadding = PaddingValues(0.dp)
                                 ) {
                                     Text("Cobrar", style = MaterialTheme.typography.labelMedium)
-                                }
-                                if (cliente.telefono.isNotBlank()) {
-                                    OutlinedButton(
-                                        onClick = { onWhatsAppCliente(cliente) },
-                                        modifier = Modifier.weight(1f).height(34.dp),
-                                        contentPadding = PaddingValues(0.dp)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Filled.Send, null, Modifier.size(14.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("Avisar", style = MaterialTheme.typography.labelMedium)
-                                    }
                                 }
                             }
                         }

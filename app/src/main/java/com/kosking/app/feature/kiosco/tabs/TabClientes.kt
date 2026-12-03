@@ -21,10 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kosking.app.dueno.DuenoViewModel
-import com.kosking.app.feature.kiosco.ConfirmarMensajeWADialog
-import com.kosking.app.feature.kiosco.ColorWhatsApp
 import com.kosking.app.modelo.Cliente
-import com.kosking.app.util.WhatsAppUtil
 import com.kosking.app.modelo.Movimiento
 import java.util.Calendar
 
@@ -36,14 +33,12 @@ fun TabClientes(
     modifier: Modifier = Modifier,
     onVerCliente: (String) -> Unit,
     onAgregarCliente: () -> Unit,
-    onWhatsAppCliente: ((Cliente) -> Unit)? = null,
     nombreLocal: String = "",
     esEmpleado: Boolean = false,
     onVolver: (() -> Unit)? = null,
     onEliminarCliente: ((Cliente) -> Unit)? = null
 ) {
     if (onVolver != null) BackHandler(onBack = onVolver)
-    var clienteWAPreview by remember { mutableStateOf<Cliente?>(null) }
     var busqueda by rememberSaveable { mutableStateOf("") }
     var orden by rememberSaveable { mutableStateOf("deuda") }
     var vistaLista by rememberSaveable { mutableStateOf(false) }
@@ -62,23 +57,6 @@ fun TabClientes(
                 "visita" -> compareByDescending { ultimaVisita[it.id]?.time ?: 0L }
                 else -> compareByDescending { it.deudaTotal }
             })
-    }
-
-    clienteWAPreview?.let { cliente ->
-        if (onWhatsAppCliente != null) {
-            ConfirmarMensajeWADialog(
-                mensaje = WhatsAppUtil.mensajeResumen(
-                    nombreCliente = cliente.nombre,
-                    nombreLocal = nombreLocal.ifBlank { "el local" },
-                    deudaTotal = cliente.deudaTotal
-                ),
-                onConfirmar = {
-                    onWhatsAppCliente(cliente)
-                    clienteWAPreview = null
-                },
-                onDismiss = { clienteWAPreview = null }
-            )
-        }
     }
 
     Column(modifier.fillMaxSize()) {
@@ -219,34 +197,14 @@ fun TabClientes(
                                         else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
-                        trailingContent = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                if (cliente.deudaTotal > 0) {
-                                    Text(
-                                        "$${"%.0f".format(cliente.deudaTotal)}",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                                if (onWhatsAppCliente != null && cliente.telefono.isNotBlank() && cliente.deudaTotal > 0) {
-                                    IconButton(
-                                        onClick = { clienteWAPreview = cliente },
-                                        modifier = Modifier.size(36.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.AutoMirrored.Filled.Chat,
-                                            contentDescription = "Recordar deuda por WhatsApp",
-                                            modifier = Modifier.size(18.dp),
-                                            tint = ColorWhatsApp
-                                        )
-                                    }
-                                }
-                            }
-                        },
+                        trailingContent = if (cliente.deudaTotal > 0) ({
+                            Text(
+                                "$${"%.0f".format(cliente.deudaTotal)}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }) else null,
                         modifier = Modifier.clickable { onVerCliente(cliente.id) },
                     )
                     HorizontalDivider(modifier = Modifier.padding(start = 16.dp))

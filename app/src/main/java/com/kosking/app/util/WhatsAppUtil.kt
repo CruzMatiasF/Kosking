@@ -31,16 +31,6 @@ object WhatsAppUtil {
         return sb.toString()
     }
 
-    fun mensajeResumen(
-        nombreCliente: String,
-        nombreLocal: String,
-        deudaTotal: Double
-    ): String {
-        val totalFmt = "%.0f".format(deudaTotal)
-        return "Hola $nombreCliente, tu deuda actual en $nombreLocal es \$$totalFmt. " +
-               "Cualquier consulta avisanos. 📱 Kosking"
-    }
-
     // Limpia el teléfono y arma el link wa.me (Argentina: prefijo 549)
     fun abrirWhatsApp(context: Context, telefono: String, mensaje: String) {
         val numero = limpiarTelefono(telefono)

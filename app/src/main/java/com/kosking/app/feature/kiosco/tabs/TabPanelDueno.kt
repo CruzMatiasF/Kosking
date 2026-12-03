@@ -38,8 +38,6 @@ internal fun TabPanelDueno(
     onAbrirDetalleMovimiento: (String) -> Unit = {},
     onAnotar: () -> Unit,
     onVender: () -> Unit = {},
-    onRecordarTodos: () -> Unit,
-    onWhatsAppCliente: (Cliente) -> Unit,
     onRegistrarPago: (Cliente) -> Unit = {},
     onAbrirProductos: () -> Unit = {},
     esEmpleado: Boolean = false,
@@ -165,9 +163,7 @@ internal fun TabPanelDueno(
                 clientesVencidos = clientesVencidos,
                 hoy = hoy,
                 fmtCompromiso = fmtCompromiso,
-                onRecordarTodos = onRecordarTodos,
                 onRegistrarPago = onRegistrarPago,
-                onWhatsAppCliente = onWhatsAppCliente,
                 onAbrirDetalleCliente = onAbrirDetalleCliente
             )
 

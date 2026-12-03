@@ -39,7 +39,6 @@ import com.kosking.app.ajustes.PantallaNotificaciones
 import com.kosking.app.ajustes.PantallaApariencia
 import com.kosking.app.ajustes.PantallaExportar
 import com.kosking.app.ajustes.PantallaSoporte
-import com.kosking.app.util.WhatsAppUtil
 import androidx.compose.ui.platform.LocalContext
 
 private sealed class VistaExtra {
@@ -138,19 +137,6 @@ fun PantallaHome(
     val cargandoInicial by duenoVm.cargandoInicial.collectAsState()
     val localData by duenoVm.localData.collectAsState()
     val context = LocalContext.current
-
-    val onWhatsAppClienteDeuda: (com.kosking.app.modelo.Cliente) -> Unit = { cliente ->
-        val nombreLocal = localData?.nombre ?: "el local"
-        WhatsAppUtil.abrirWhatsApp(
-            context = context,
-            telefono = cliente.telefono,
-            mensaje = WhatsAppUtil.mensajeResumen(
-                nombreCliente = cliente.nombre,
-                nombreLocal = nombreLocal,
-                deudaTotal = cliente.deudaTotal
-            )
-        )
-    }
 
     var mostrarPerfilSheet by remember { mutableStateOf(false) }
 
@@ -261,7 +247,6 @@ fun PantallaHome(
                             cargandoInicial = cargandoInicial,
                             onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
                             onAgregarCliente = if (esEmpleado) {{}} else { { vistaDueno = NavDueno.AgregarCliente } },
-                            onWhatsAppCliente = onWhatsAppClienteDeuda,
                             nombreLocal = localData?.nombre ?: "",
                             onVolver = { vistaDueno = NavDueno.Panel },
                             onEliminarCliente = { c -> duenoVm.eliminarCliente(c) {} },
@@ -382,7 +367,6 @@ fun PantallaHome(
                         cargandoInicial = cargandoInicial,
                         onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
                         onAgregarCliente = if (esEmpleado) {{}} else { { vistaDueno = NavDueno.AgregarCliente } },
-                        onWhatsAppCliente = onWhatsAppClienteDeuda,
                         nombreLocal = localData?.nombre ?: "",
                         esEmpleado = esEmpleado
                     )

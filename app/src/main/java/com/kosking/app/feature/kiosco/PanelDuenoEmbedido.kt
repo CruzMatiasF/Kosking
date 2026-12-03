@@ -18,14 +18,8 @@ import com.kosking.app.util.collectAsEffect
 import com.kosking.app.feature.kiosco.tabs.TabPanelDueno
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.ui.components.BannerOffline
-import com.kosking.app.util.WhatsAppUtil
 import com.kosking.app.widget.KoskingWidget
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-
-private val fmtHoraWA = SimpleDateFormat("HH:mm", Locale.getDefault())
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,7 +70,6 @@ fun PanelDuenoEmbedido(
     val context = LocalContext.current
 
     var modoManual by remember { mutableStateOf<ModoManual?>(null) }
-    var mostrarRecordarTodos by remember { mutableStateOf(false) }
 
     // Solo para dueños: el widget no debe exponer datos del teléfono del empleado
     if (!esEmpleado) {
@@ -91,8 +84,6 @@ fun PanelDuenoEmbedido(
             KoskingWidget.actualizarTodos(context)
         }
     }
-
-    var clienteWhatsApp by remember { mutableStateOf<Cliente?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -151,8 +142,6 @@ fun PanelDuenoEmbedido(
                 onVender = { modoManual = ModoManual.VENDER },
                 onRegistrarPago = { cliente -> onAbrirDetalleCliente(cliente.id) },
                 puedeVerDeuda = puedeVerDeuda,
-                onRecordarTodos = { if (!esEmpleado) mostrarRecordarTodos = true },
-                onWhatsAppCliente = { clienteWhatsApp = it },
                 onAbrirProductos = onAbrirProductos,
                 esEmpleado = esEmpleado,
                 onAbrirPerfil = onAbrirPerfil,
@@ -195,88 +184,4 @@ fun PanelDuenoEmbedido(
     }
 
 
-    // WhatsApp desde lista de clientes
-    LaunchedEffect(clienteWhatsApp) {
-        val cliente = clienteWhatsApp ?: return@LaunchedEffect
-        val nombreLocalStr = localData?.nombre ?: "el local"
-        val resultado = snackbarHostState.showSnackbar(
-            message = "Deuda de ${cliente.nombre}: ${"$"}${"%.0f".format(cliente.deudaTotal)}",
-            actionLabel = "Avisar por WA",
-            duration = SnackbarDuration.Long
-        )
-        if (resultado == SnackbarResult.ActionPerformed) {
-            WhatsAppUtil.abrirWhatsApp(
-                context = context,
-                telefono = cliente.telefono,
-                mensaje = WhatsAppUtil.mensajeResumen(
-                    nombreCliente = cliente.nombre,
-                    nombreLocal = nombreLocalStr,
-                    deudaTotal = cliente.deudaTotal
-                )
-            )
-        }
-        clienteWhatsApp = null
-    }
-
-    // BottomSheet recordar a todos
-    if (mostrarRecordarTodos) {
-        val clientesConFono = remember(clientesConDeuda) {
-            clientesConDeuda.filter { it.telefono.isNotBlank() }
-        }
-        val nombreLocalStr = localData?.nombre ?: "el local"
-        ModalBottomSheet(onDismissRequest = { mostrarRecordarTodos = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 32.dp)
-            ) {
-                Text(
-                    "Recordar deuda por WhatsApp",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-                Text(
-                    "${clientesConFono.size} cliente${if (clientesConFono.size != 1) "s" else ""} con teléfono",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-                clientesConFono.forEach { cliente ->
-                    ListItem(
-                        headlineContent = { Text(cliente.nombre, fontWeight = FontWeight.Medium) },
-                        supportingContent = {
-                            Text(
-                                "$${"%.0f".format(cliente.deudaTotal)} de deuda",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        trailingContent = {
-                            OutlinedButton(
-                                onClick = {
-                                    WhatsAppUtil.abrirWhatsApp(
-                                        context = context,
-                                        telefono = cliente.telefono,
-                                        mensaje = WhatsAppUtil.mensajeResumen(
-                                            nombreCliente = cliente.nombre,
-                                            nombreLocal = nombreLocalStr,
-                                            deudaTotal = cliente.deudaTotal
-                                        )
-                                    )
-                                },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.Send, null, Modifier.size(14.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("WA", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
-                }
-            }
-        }
-    }
 }

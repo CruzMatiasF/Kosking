@@ -138,23 +138,6 @@ internal fun TabMas(
             }
         }
 
-        // ── BOTÓN PANEL ──────────────────────────────────────────────
-        if (esDueno) {
-            Button(onClick = onSoyDueno, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)) {
-                Icon(Icons.Default.Store, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Abrir mi panel")
-            }
-        }
-        if (esEmpleado) {
-            Button(onClick = onSoyEmpleado, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)) {
-                Icon(Icons.Default.Badge, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Ir a mi panel")
-            }
-        }
         if (estaLogueado && !esDueno && !esEmpleado) {
             Spacer(Modifier.height(4.dp))
             SeccionHeader("MI LOCAL")

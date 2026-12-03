@@ -52,7 +52,6 @@ class AuthViewModel(
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
-    fun clearError() { _error.value = null }
 
     // Email del usuario que intentó login pero no verificó su cuenta
     private val _emailSinVerificar = MutableStateFlow<String?>(null)

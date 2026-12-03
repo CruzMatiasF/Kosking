@@ -58,7 +58,8 @@ service cloud.firestore {
 
     match /movimientos/{movimientoId} {
       allow read:   if tieneAcceso(resource.data.localId);
-      allow create: if tieneAcceso(request.resource.data.localId);
+      allow create: if tieneAcceso(request.resource.data.localId)
+                      && request.resource.data.anotadoPorUid == uid();
       allow update: if isDueno(resource.data.localId);
       allow delete: if false;
     }
@@ -79,7 +80,10 @@ service cloud.firestore {
     }
 
     match /codigosEmpleado/{codigoId} {
-      allow read:   if isAuth();
+      // get: cualquier usuario auth puede leer un código por ID (necesario para validar antes de unirse)
+      // list: solo el dueño puede listar/consultar los códigos de su local
+      allow get:    if isAuth();
+      allow list:   if isDueno(request.resource.data.localId);
       allow create: if isDueno(request.resource.data.localId);
       allow update: if isAuth() && resource.data.usado == false
                       && request.resource.data.usadoPorUid == uid();
@@ -99,7 +103,8 @@ service cloud.firestore {
 
     match /ventas/{ventaId} {
       allow read:   if tieneAcceso(resource.data.localId);
-      allow create: if tieneAcceso(request.resource.data.localId);
+      allow create: if tieneAcceso(request.resource.data.localId)
+                      && request.resource.data.anotadoPorUid == uid();
       allow update: if isDueno(resource.data.localId);
       allow delete: if false;
     }

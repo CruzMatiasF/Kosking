@@ -176,6 +176,7 @@ fun PantallaEscaner(
     productosVm: ProductosViewModel,
     onCerrar: () -> Unit,
     modoInicial: TipoMovimiento = TipoMovimiento.VENTA,
+    tieneLocal: Boolean = true,
 ) {
     val context = LocalContext.current
     val escanerVm: EscanerViewModel = viewModel(factory = EscanerViewModel.factory(movimientosVm, productosVm, vm))
@@ -390,11 +391,13 @@ fun PantallaEscaner(
                         onCerrar = { escanerVm.cerrarCarrito(it) }
                     )
                     HorizontalDivider()
-                    SelectorModo(
-                        modo = escanerVm.tipoMovimiento,
-                        onModo = { escanerVm.tipoMovimiento = it }
-                    )
-                    HorizontalDivider()
+                    if (tieneLocal) {
+                        SelectorModo(
+                            modo = escanerVm.tipoMovimiento,
+                            onModo = { escanerVm.tipoMovimiento = it }
+                        )
+                        HorizontalDivider()
+                    }
                     EscanerPanel(
                         itemsAnotados = escanerVm.itemsAnotados,
                         productos = productos,

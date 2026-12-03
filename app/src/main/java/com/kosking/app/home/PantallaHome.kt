@@ -402,7 +402,8 @@ fun PantallaHome(
                         movimientosVm = movimientosVm,
                         productosVm = productosVm,
                         onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = TipoMovimiento.VENTA },
-                        modoInicial = escanerModoInicial
+                        modoInicial = escanerModoInicial,
+                        tieneLocal = esDueno || esEmpleado
                     )
                 }
 

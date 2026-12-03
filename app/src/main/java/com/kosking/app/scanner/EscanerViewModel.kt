@@ -136,6 +136,14 @@ internal class EscanerViewModel(
 
     fun registrarVenta() {
         val itemsSnap = itemsAnotados.toList()
+        val total = itemsSnap.sumOf { it.precio * it.cantidad }
+        // Sin local: modo calculadora — no guarda nada en Firestore
+        if (duenoVm.localId.value.isBlank()) {
+            mostrarConfirmar = false
+            ventaExitosa = itemsSnap to total
+            eliminarCarritoActivo()
+            return
+        }
         cargandoAnotacion = true
         movimientosVm.registrarVenta(
             items = itemsSnap,
@@ -144,7 +152,6 @@ internal class EscanerViewModel(
             onExito = {
                 cargandoAnotacion = false
                 mostrarConfirmar = false
-                val total = itemsSnap.sumOf { it.precio * it.cantidad }
                 ventaExitosa = itemsSnap to total
                 eliminarCarritoActivo()
             }

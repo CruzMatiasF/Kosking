@@ -86,11 +86,15 @@ service cloud.firestore {
       allow delete: if isDueno(resource.data.localId);
     }
 
+    function isProductoPersonal(localId) {
+      return isAuth() && localId == uid();
+    }
+
     match /productos/{productoId} {
-      allow read:   if tieneAcceso(resource.data.localId);
-      allow create: if tieneAcceso(request.resource.data.localId);
-      allow update: if tieneAcceso(resource.data.localId);
-      allow delete: if isDueno(resource.data.localId);
+      allow read:   if tieneAcceso(resource.data.localId) || isProductoPersonal(resource.data.localId);
+      allow create: if tieneAcceso(request.resource.data.localId) || isProductoPersonal(request.resource.data.localId);
+      allow update: if tieneAcceso(resource.data.localId) || isProductoPersonal(resource.data.localId);
+      allow delete: if isDueno(resource.data.localId) || isProductoPersonal(resource.data.localId);
     }
 
     match /ventas/{ventaId} {

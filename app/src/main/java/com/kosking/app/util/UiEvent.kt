@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.Flow
 sealed class UiEvent {
     data class Snackbar(val mensaje: String) : UiEvent()
     data class Navegar(val ruta: String) : UiEvent()
-    data class MostrarDialog(val mensaje: String) : UiEvent()
 }
 
 @Composable

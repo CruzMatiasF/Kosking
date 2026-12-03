@@ -228,28 +228,6 @@ class EmpleadoViewModel(
         }
     }
 
-    fun desvincularme(onExito: () -> Unit) {
-        viewModelScope.launch {
-            _cargando.value = true
-            desvinculandoYo = true
-            try {
-                val uid = auth.currentUser?.uid ?: return@launch
-                val localId = _localId.value
-                empleadoRepo.eliminarEmpleadoPorUid(uid, localId)
-                _localId.value = ""
-                _nombreLocal.value = ""
-                _nombreEmpleado.value = ""
-                onExito()
-            } catch (e: Exception) {
-                CrashLogger.log(e, "desvincularme")
-                _uiEvents.trySend(UiEvent.Snackbar("No se pudo desvincular"))
-            } finally {
-                desvinculandoYo = false
-                _cargando.value = false
-            }
-        }
-    }
-
     fun confirmarMigracion() {
         val pending = _pendingMigracion.value ?: return
         _pendingMigracion.value = null

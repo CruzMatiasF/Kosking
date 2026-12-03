@@ -7,7 +7,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -22,6 +24,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
@@ -98,6 +101,9 @@ fun TabProductos(
     var detalleEscaneado by remember { mutableStateOf("") }
     var buscandoExterno by remember { mutableStateOf(false) }
     var busquedaExternaJob by remember { mutableStateOf<Job?>(null) }
+    var viaEscaner by remember { mutableStateOf(false) }
+    var fabExpandido by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(mostrarDialogExterno) {
         if (mostrarDialogExterno) { editando = null; mostrarDialog = true }
     }
@@ -135,10 +141,12 @@ fun TabProductos(
                 val encontrado = productos.firstOrNull { it.codigoBarras == code }
                 if (encontrado != null) {
                     editando = encontrado
+                    viaEscaner = true
                     mostrarDialog = true
                 } else {
                     codigoEscaneado = code
                     editando = null
+                    viaEscaner = true
                     buscandoExterno = true
                     busquedaExternaJob = scope.launch {
                         val ext = try { OpenFoodFactsRepository.buscarPorCodigo(code) } catch (_: Exception) { null }
@@ -184,11 +192,26 @@ fun TabProductos(
             onBuscarGlobal = onBuscarGlobal,
             onGuardar = { nombre, precio, categoria, imagenUri, codigoBarras, detalle, unidadVenta ->
                 onGuardar(nombre, precio, categoria, editando?.id, imagenUri, codigoBarras, detalle, unidadVenta) {
+                    val desdeEscaner = viaEscaner
                     mostrarDialog = false
                     editando = null
                     codigoEscaneado = ""
                     nombreEscaneado = ""
                     detalleEscaneado = ""
+                    viaEscaner = false
+                    if (desdeEscaner) {
+                        mostrarEscanerProducto = true
+                        scope.launch {
+                            val resultado = snackbarHostState.showSnackbar(
+                                message = "Producto guardado",
+                                actionLabel = "Ir a productos",
+                                duration = SnackbarDuration.Short
+                            )
+                            if (resultado == SnackbarResult.ActionPerformed) {
+                                mostrarEscanerProducto = false
+                            }
+                        }
+                    }
                 }
             },
             onDismiss = {
@@ -197,6 +220,7 @@ fun TabProductos(
                 codigoEscaneado = ""
                 nombreEscaneado = ""
                 detalleEscaneado = ""
+                viaEscaner = false
             }
         )
     }
@@ -219,8 +243,61 @@ fun TabProductos(
 
     if (onVolver != null) BackHandler(onBack = onVolver)
 
-    Column(modifier.fillMaxSize()) {
-        // Header con botón agregar
+    if (fabExpandido) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                .pointerInput(Unit) { detectTapGestures { fabExpandido = false } }
+        )
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.surface,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            if (!esEmpleado) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AnimatedVisibility(
+                        visible = fabExpandido,
+                        enter = fadeIn(tween(150)) + slideInVertically(tween(150)) { it / 2 },
+                        exit = fadeOut(tween(100)) + slideOutVertically(tween(100)) { it / 2 }
+                    ) {
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    tonalElevation = 2.dp
+                                ) { Text("Escanear código", Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium) }
+                                SmallFloatingActionButton(
+                                    onClick = { fabExpandido = false; mostrarEscanerProducto = true },
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                                ) { Icon(Icons.Default.QrCodeScanner, "Escanear") }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    tonalElevation = 2.dp
+                                ) { Text("Ingresar manual", Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium) }
+                                SmallFloatingActionButton(
+                                    onClick = { fabExpandido = false; viaEscaner = false; editando = null; codigoEscaneado = ""; mostrarDialog = true },
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                                ) { Icon(Icons.Default.Edit, "Manual") }
+                            }
+                        }
+                    }
+                    FloatingActionButton(onClick = { fabExpandido = !fabExpandido }) {
+                        Icon(if (fabExpandido) Icons.Default.Close else Icons.Default.Add, "Agregar producto")
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+    Column(Modifier.fillMaxSize().padding(innerPadding)) {
+        // Header
         if (mostrarHeader) Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -235,44 +312,23 @@ fun TabProductos(
                     }
                     Spacer(Modifier.width(4.dp))
                 }
-            Column {
-                Text(
-                    "Productos",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    if (productos.isEmpty()) "Todavía no hay productos"
-                    else "${productos.size} producto${if (productos.size != 1) "s" else ""}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Column {
+                    Text(
+                        "Productos",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (productos.isEmpty()) "Todavía no hay productos"
+                        else "${productos.size} producto${if (productos.size != 1) "s" else ""}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
-            } // cierre Row interno
-            if (!esEmpleado) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (tieneLocal) {
-                        TextButton(onClick = { mostrarCategorias = true }) {
-                            Text("Categorías", style = MaterialTheme.typography.labelLarge)
-                        }
-                    }
-                    OutlinedIconButton(
-                        onClick = { mostrarEscanerProducto = true },
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(Icons.Default.QrCodeScanner, "Escanear", Modifier.size(20.dp))
-                    }
-                    Button(
-                        onClick = { editando = null; codigoEscaneado = ""; mostrarDialog = true },
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-                    ) {
-                        Icon(Icons.Default.Add, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Nuevo")
-                    }
+            if (!esEmpleado && tieneLocal) {
+                IconButton(onClick = { mostrarCategorias = true }) {
+                    Icon(Icons.Default.Label, "Categorías", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -402,7 +458,7 @@ fun TabProductos(
                         }
                         HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
                     }
-                    item { Spacer(Modifier.height(16.dp)) }
+                    item { Spacer(Modifier.height(88.dp)) }
                 }
             }
 
@@ -438,11 +494,12 @@ fun TabProductos(
                             }
                         }
                     }
-                    item { Spacer(Modifier.height(24.dp)) }
+                    item { Spacer(Modifier.height(88.dp)) }
                 }
             }
         }
     }
+    } // Scaffold
 }
 
 

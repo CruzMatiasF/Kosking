@@ -95,8 +95,6 @@ fun PantallaHome(
     var vistaExtra by remember { mutableStateOf<VistaExtra>(VistaExtra.Ninguna) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    // Card de bienvenida sinRol — se oculta al tocar "Ahora no"
-    var mostrarCardBienvenidaSinRol by rememberSaveable { mutableStateOf(true) }
     var escanerModoInicial by remember { mutableStateOf(TipoMovimiento.VENTA) }
     // true = entró al escáner desde el widget (no hay pantalla anterior a la que volver)
     var escanerDesdeWidget by remember { mutableStateOf(false) }
@@ -355,13 +353,6 @@ fun PantallaHome(
                             // sinRol: mismo panel que dueño — clientes/historial muestran snackbar
                             val sinRolMsg = "Primero creá tu local para acceder a esta sección"
                             Column(modifier = Modifier.fillMaxSize()) {
-                                if (mostrarCardBienvenidaSinRol) {
-                                    CardBienvenidaSinRol(
-                                        onCrearLocal = onSoyDueno,
-                                        onUnirme = onSoyEmpleado,
-                                        onAhoraNot = { mostrarCardBienvenidaSinRol = false }
-                                    )
-                                }
                                 PanelDuenoEmbedido(
                                     vm = duenoVm,
                                     movimientosVm = movimientosVm,

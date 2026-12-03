@@ -188,6 +188,7 @@ class EmpleadoViewModel(
 
     /** Solo limpia el rol de empleado — NO cierra la cuenta Firebase. */
     fun cerrarSesion() {
+        _pendingMigracion.value = null
         viewModelScope.launch {
             desvinculandoYo = true
             try {

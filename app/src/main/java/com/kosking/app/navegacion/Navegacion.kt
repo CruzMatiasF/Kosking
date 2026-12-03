@@ -124,6 +124,27 @@ fun KoskingNavHost(
             var startupResuelto by rememberSaveable { mutableStateOf(false) }
             val pendingMigracion by empleadoVm.pendingMigracion.collectAsState()
 
+            LaunchedEffect(Unit) {
+                if (startupResuelto) {
+                    onStartupCompleto()
+                    return@LaunchedEffect
+                }
+                StartupUseCase.esperar(
+                    empleadoTieneSession = empleadoVm.tieneSession.value,
+                    duenoLocalIdFlow = duenoVm.localId,
+                    duenoCargandoInicialFlow = duenoVm.cargandoInicial
+                )
+                startupResuelto = true
+                onStartupCompleto()
+            }
+
+            if (!startupResuelto) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                return@composable
+            }
+
             pendingMigracion?.let { pending ->
                 AlertDialog(
                     onDismissRequest = { empleadoVm.descartarProductosPersonales() },
@@ -144,27 +165,6 @@ fun KoskingNavHost(
                         }
                     }
                 )
-            }
-
-            LaunchedEffect(Unit) {
-                if (startupResuelto) {
-                    onStartupCompleto()
-                    return@LaunchedEffect
-                }
-                StartupUseCase.esperar(
-                    empleadoTieneSession = empleadoVm.tieneSession.value,
-                    duenoLocalIdFlow = duenoVm.localId,
-                    duenoCargandoInicialFlow = duenoVm.cargandoInicial
-                )
-                startupResuelto = true
-                onStartupCompleto()
-            }
-
-            if (!startupResuelto) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-                return@composable
             }
 
             PantallaHome(

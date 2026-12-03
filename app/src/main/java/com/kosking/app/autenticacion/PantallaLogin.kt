@@ -33,6 +33,7 @@ fun PantallaLogin(
     var password by remember { mutableStateOf("") }
     var mostrarRecuperar by remember { mutableStateOf(false) }
     var reenvioExitoso by remember { mutableStateOf(false) }
+    var errorReenvio by remember { mutableStateOf(false) }
     val passwordFocus = remember { FocusRequester() }
 
     Scaffold(
@@ -94,11 +95,12 @@ fun PantallaLogin(
 
         if (emailSinVerificar != null && !reenvioExitoso) {
             TextButton(onClick = {
+                errorReenvio = false
                 vm.reenviarVerificacion(
                     email = email,
                     password = password,
                     onExito = { reenvioExitoso = true },
-                    onError = {}
+                    onError = { errorReenvio = true }
                 )
             }) {
                 Text("Reenviar email de verificación", style = MaterialTheme.typography.bodySmall)
@@ -109,6 +111,13 @@ fun PantallaLogin(
                 "Email reenviado. Revisá tu bandeja.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary
+            )
+        }
+        if (errorReenvio) {
+            Text(
+                "No se pudo reenviar. Verificá que la contraseña sea correcta.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
             )
         }
 

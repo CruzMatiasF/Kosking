@@ -73,6 +73,14 @@ class DuenoViewModel(
 
     private val _nombreDueno = MutableStateFlow("")
 
+    init {
+        viewModelScope.launch {
+            localData.collect { local ->
+                if (local != null) _nombreLocal.value = local.nombre
+            }
+        }
+    }
+
     fun cargarDatosSiNecesario(uid: String) {
         if (_localId.value.isNotBlank()) return
         viewModelScope.launch {
@@ -90,8 +98,7 @@ class DuenoViewModel(
         _nombreDueno.value = usuario.nombre
         if (usuario.localId.isNotBlank()) {
             _localId.value = usuario.localId
-            val local = localRepo.obtenerLocal(usuario.localId)
-            _nombreLocal.value = local?.nombre ?: ""
+            // _nombreLocal se sincroniza reactivamente desde localData
         }
         _cargandoInicial.value = false
     }

@@ -36,9 +36,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import com.kosking.app.util.UiEvent
 
@@ -95,15 +92,8 @@ class DuenoViewModel(
             _localId.value = usuario.localId
             val local = localRepo.obtenerLocal(usuario.localId)
             _nombreLocal.value = local?.nombre ?: ""
-            withTimeoutOrNull(8_000) {
-                val a = async { clienteRepo.clientesFlow(usuario.localId).first() }
-                val b = async { movimientoRepo.movimientosLocalFlow(usuario.localId).first() }
-                a.await(); b.await()
-            }
-            _cargandoInicial.value = false
-        } else {
-            _cargandoInicial.value = false
         }
+        _cargandoInicial.value = false
     }
 
     fun crearLocal(

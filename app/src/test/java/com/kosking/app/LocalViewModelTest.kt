@@ -4,8 +4,10 @@ import app.cash.turbine.test
 import com.kosking.app.datos.ILocalRepository
 import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.IUsuarioRepository
+import com.kosking.app.datos.LocalIdRepository
 import com.kosking.app.dueno.LocalViewModel
 import com.google.firebase.auth.FirebaseAuth
+import androidx.work.WorkManager
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -30,6 +32,7 @@ class LocalViewModelTest {
     private lateinit var localRepo: ILocalRepository
     private lateinit var productoRepo: IProductoRepository
     private lateinit var usuarioRepo: IUsuarioRepository
+    private lateinit var localIdRepo: LocalIdRepository
     private lateinit var vm: LocalViewModel
 
     @Before
@@ -37,10 +40,14 @@ class LocalViewModelTest {
         Dispatchers.setMain(dispatcher)
         mockkStatic(FirebaseAuth::class)
         every { FirebaseAuth.getInstance() } returns mockk(relaxed = true)
+        mockkStatic(WorkManager::class)
+        every { WorkManager.getInstance(any()) } returns mockk(relaxed = true)
         localRepo = mockk(relaxed = true)
         productoRepo = mockk(relaxed = true)
         usuarioRepo = mockk(relaxed = true)
-        vm = LocalViewModel(localRepo, usuarioRepo, productoRepo)
+        localIdRepo = LocalIdRepository()
+        val ctx = mockk<android.content.Context>(relaxed = true)
+        vm = LocalViewModel(ctx, localRepo, usuarioRepo, productoRepo, localIdRepo)
     }
 
     @After

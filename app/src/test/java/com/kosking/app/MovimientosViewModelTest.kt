@@ -3,6 +3,7 @@ package com.kosking.app
 import app.cash.turbine.test
 import com.kosking.app.datos.IMovimientoRepository
 import com.kosking.app.datos.IProductoRepository
+import com.kosking.app.datos.LocalIdRepository
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.modelo.Movimiento
 import com.google.firebase.auth.FirebaseAuth
@@ -31,6 +32,7 @@ class MovimientosViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var movimientoRepo: IMovimientoRepository
     private lateinit var productoRepo: IProductoRepository
+    private lateinit var localIdRepo: LocalIdRepository
 
     @Before
     fun setUp() {
@@ -39,6 +41,7 @@ class MovimientosViewModelTest {
         every { FirebaseAuth.getInstance() } returns mockk(relaxed = true)
         movimientoRepo = mockk(relaxed = true)
         productoRepo = mockk(relaxed = true)
+        localIdRepo = LocalIdRepository()
     }
 
     @After
@@ -48,16 +51,16 @@ class MovimientosViewModelTest {
     }
 
     @Test
-    fun `movimientosLocal emite lista cuando se inicializa con localId`() = runTest {
+    fun `movimientosLocal emite lista cuando se setea localId`() = runTest {
         val localId = "local1"
         val movs = listOf(Movimiento(id = "m1", clienteId = "c1", tipo = "cargo", monto = 50.0))
-        every { movimientoRepo.movimientosLocalFlow(localId, any()) } returns flowOf(movs)
+        every { movimientoRepo.movimientosLocalFlow(localId) } returns flowOf(movs)
 
-        val vm = MovimientosViewModel(movimientoRepo, productoRepo)
+        val vm = MovimientosViewModel(movimientoRepo, productoRepo, localIdRepo)
 
         vm.movimientosLocal.test {
             skipItems(1) // lista vacía inicial
-            vm.inicializar(localId)
+            localIdRepo.set(localId)
             advanceUntilIdle()
             assertEquals(movs, awaitItem())
             cancelAndIgnoreRemainingEvents()
@@ -66,7 +69,7 @@ class MovimientosViewModelTest {
 
     @Test
     fun `anularMovimiento llama repo con parametros correctos`() = runTest {
-        val vm = MovimientosViewModel(movimientoRepo, productoRepo)
+        val vm = MovimientosViewModel(movimientoRepo, productoRepo, localIdRepo)
         coEvery { movimientoRepo.anularMovimiento(any(), any(), any(), any(), any()) } returns Unit
 
         vm.anularMovimiento("mov1", "cli1", 100.0, "cargo", "Error")
@@ -84,7 +87,7 @@ class MovimientosViewModelTest {
         )
         every { movimientoRepo.movimientosClienteFlow(clienteId) } returns flowOf(movs)
 
-        val vm = MovimientosViewModel(movimientoRepo, productoRepo)
+        val vm = MovimientosViewModel(movimientoRepo, productoRepo, localIdRepo)
 
         vm.movimientosDetalle.test {
             skipItems(1) // lista vacía inicial

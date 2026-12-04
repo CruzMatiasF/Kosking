@@ -3,6 +3,7 @@ package com.kosking.app
 import app.cash.turbine.test
 import com.kosking.app.datos.IClienteRepository
 import com.kosking.app.datos.IMovimientoRepository
+import com.kosking.app.datos.LocalIdRepository
 import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.modelo.Cliente
 import com.google.firebase.auth.FirebaseAuth
@@ -32,6 +33,7 @@ class ClientesViewModelTest {
 
     private lateinit var clienteRepo: IClienteRepository
     private lateinit var movimientoRepo: IMovimientoRepository
+    private lateinit var localIdRepo: LocalIdRepository
     private lateinit var vm: ClientesViewModel
 
     @Before
@@ -41,7 +43,8 @@ class ClientesViewModelTest {
         every { FirebaseAuth.getInstance() } returns mockk(relaxed = true)
         clienteRepo = mockk(relaxed = true)
         movimientoRepo = mockk(relaxed = true)
-        vm = ClientesViewModel(clienteRepo, movimientoRepo)
+        localIdRepo = LocalIdRepository()
+        vm = ClientesViewModel(clienteRepo, movimientoRepo, localIdRepo)
     }
 
     @After
@@ -51,14 +54,14 @@ class ClientesViewModelTest {
     }
 
     @Test
-    fun `clientes expone lista del repo cuando se inicializa localId`() = runTest {
+    fun `clientes expone lista del repo cuando se setea localId`() = runTest {
         val localId = "local456"
         val clientesList = listOf(Cliente(id = "c1", nombre = "Juan", localId = localId))
         every { clienteRepo.clientesFlow(localId) } returns flowOf(clientesList)
 
         vm.clientes.test {
             skipItems(1) // lista vacía inicial
-            vm.inicializar(localId)
+            localIdRepo.set(localId)
             advanceUntilIdle()
             assertEquals(clientesList, awaitItem())
             cancelAndIgnoreRemainingEvents()
@@ -67,7 +70,7 @@ class ClientesViewModelTest {
 
     @Test
     fun `agregarCliente llama repo con cliente nuevo`() = runTest {
-        vm.inicializar("local1")
+        localIdRepo.set("local1")
         coEvery { clienteRepo.agregarCliente(any()) } returns "clienteNuevo"
 
         vm.agregarCliente("Juan", "1111", "", 0.0, 0.0) {}
@@ -78,7 +81,7 @@ class ClientesViewModelTest {
 
     @Test
     fun `agregarCliente pasa limiteCredito al repo`() = runTest {
-        vm.inicializar("local1")
+        localIdRepo.set("local1")
         val clienteCapturado = mutableListOf<Cliente>()
         coEvery { clienteRepo.agregarCliente(capture(clienteCapturado)) } returns "c1"
 
@@ -96,7 +99,7 @@ class ClientesViewModelTest {
             Cliente(id = "c2", localId = localId, deudaTotal = 250.0),
         )
         every { clienteRepo.clientesFlow(localId) } returns flowOf(clientes)
-        vm.inicializar(localId)
+        localIdRepo.set(localId)
 
         vm.totalDeuda.test {
             skipItems(1) // 0.0 inicial

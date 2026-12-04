@@ -27,7 +27,8 @@ fun PantallaExportar(
     clientesVm: ClientesViewModel,
     localVm: LocalViewModel,
     movimientosVm: MovimientosViewModel,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    onActivarPlan: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val movimientos by movimientosVm.movimientosLocal.collectAsState()
@@ -64,10 +65,14 @@ fun PantallaExportar(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Text("Generá reportes PDF del día y compartílos con un toque.",
+                    Text("Genera reportes PDF del dia y compártilos con un toque.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Spacer(Modifier.height(4.dp))
+                    Button(onClick = onActivarPlan) {
+                        Text("Activar mi local")
+                    }
                 }
             }
             return@Scaffold

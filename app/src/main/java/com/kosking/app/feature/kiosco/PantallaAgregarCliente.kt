@@ -23,6 +23,7 @@ import com.kosking.app.util.collectAsEffect
 @Composable
 fun PantallaAgregarCliente(
     onVolver: () -> Unit,
+    onActivarPlan: () -> Unit = {},
     vm: ClientesViewModel = hiltViewModel()
 ) {
     val cargando by vm.cargando.collectAsState()
@@ -36,26 +37,32 @@ fun PantallaAgregarCliente(
     var mostrarUpgrade by remember { mutableStateOf(false) }
 
     vm.uiEvents.collectAsEffect { event ->
-        if (event is UiEvent.Snackbar && event.mensaje.contains("Límite")) mostrarUpgrade = true
+        when (event) {
+            is UiEvent.AbrirActivarPlan -> mostrarUpgrade = true
+            else -> {}
+        }
     }
 
     if (mostrarUpgrade) {
         AlertDialog(
             onDismissRequest = { mostrarUpgrade = false },
             icon = { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("Límite del plan gratuito") },
+            title = { Text("Limite del plan gratuito") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("El plan gratuito incluye hasta ${ClientesViewModel.LIMITE_CLIENTES_GRATIS} clientes.")
                     Text(
-                        "Próximamente vas a poder desbloquear clientes ilimitados con Kosking Pro.",
+                        "Activa tu local para agregar clientes sin limites.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { mostrarUpgrade = false }) { Text("Entendido") }
+                Button(onClick = { mostrarUpgrade = false; onActivarPlan() }) { Text("Activar mi local") }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarUpgrade = false }) { Text("Ahora no") }
             }
         )
     }

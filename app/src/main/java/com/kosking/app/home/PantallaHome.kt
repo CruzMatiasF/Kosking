@@ -37,6 +37,7 @@ import com.kosking.app.ajustes.PantallaSeguridad
 import com.kosking.app.ajustes.PantallaConfiguracion
 import com.kosking.app.ajustes.PantallaAcercaDe
 import com.kosking.app.ajustes.PantallaNotificaciones
+import com.kosking.app.ajustes.PantallaActivarPlan
 import com.kosking.app.ajustes.PantallaApariencia
 import com.kosking.app.ajustes.PantallaExportar
 import com.kosking.app.ajustes.PantallaSoporte
@@ -60,6 +61,7 @@ private val VistaExtraSaver = Saver<VistaExtra, Int>(
             is VistaExtra.Soporte          -> 11
             is VistaExtra.AcercaDe         -> 12
             is VistaExtra.Alertas          -> 13
+            is VistaExtra.ActivarPlan      -> 14
         }
     },
     restore = { n ->
@@ -77,6 +79,7 @@ private val VistaExtraSaver = Saver<VistaExtra, Int>(
             11 -> VistaExtra.Soporte
             12 -> VistaExtra.AcercaDe
             13 -> VistaExtra.Alertas
+            14 -> VistaExtra.ActivarPlan
             else -> VistaExtra.Ninguna
         }
     }
@@ -97,6 +100,7 @@ internal sealed class VistaExtra {
     object Soporte : VistaExtra()
     object AcercaDe : VistaExtra()
     object Alertas : VistaExtra()
+    object ActivarPlan : VistaExtra()
 }
 
 internal enum class TabNav(val titulo: String) {
@@ -145,7 +149,7 @@ fun PantallaHome(
                 tabNav = TabNav.ESCANER
                 escanerDesdeWidget = true
             } else {
-                snackbarHostState.showSnackbar("El escáner está disponible en el plan activo 🚀 Activá tu local para usarlo.")
+                vistaExtra = VistaExtra.ActivarPlan
             }
             onEscanerConsumido()
         }
@@ -194,9 +198,7 @@ fun PantallaHome(
                                         tabNav = TabNav.ESCANER
                                         escanerDesdeWidget = false
                                     } else {
-                                        scope.launch {
-                                            snackbarHostState.showSnackbar("El escáner está disponible en el plan activo 🚀 Activá tu local para usarlo.")
-                                        }
+                                        vistaExtra = VistaExtra.ActivarPlan
                                     }
                                 },
                                 icon = {
@@ -246,6 +248,7 @@ fun PantallaHome(
                 when (val vista = vistaDueno) {
                     is NavDueno.AgregarCliente -> PantallaAgregarCliente(
                         onVolver = { vistaDueno = NavDueno.Panel },
+                        onActivarPlan = { vistaDueno = NavDueno.Panel; vistaExtra = VistaExtra.ActivarPlan },
                         vm = clientesVm
                     )
                     is NavDueno.DetalleCliente -> PantallaDetalleCliente(
@@ -332,7 +335,8 @@ fun PantallaHome(
                         onCerrarSesionEmpleado = onCerrarSesionEmpleado,
                         onRegistrarse = onRegistrarse,
                         onIniciarSesion = onIniciarSesion,
-                        onAbrirPerfil = { vistaExtra = VistaExtra.Perfil }
+                        onAbrirPerfil = { vistaExtra = VistaExtra.Perfil },
+                        onActivarPlan = { vistaExtra = VistaExtra.ActivarPlan }
                     )
                     TabNav.CLIENTES -> TabClientesScreen(
                         clientesVm = clientesVm,
@@ -432,7 +436,8 @@ fun PantallaHome(
                     clientesVm = clientesVm,
                     localVm = localVm,
                     movimientosVm = movimientosVm,
-                    onVolver = { vistaExtra = VistaExtra.Ninguna }
+                    onVolver = { vistaExtra = VistaExtra.Ninguna },
+                    onActivarPlan = { vistaExtra = VistaExtra.ActivarPlan }
                 )
                 is VistaExtra.MiEquipo -> Scaffold(
                     topBar = {
@@ -453,7 +458,8 @@ fun PantallaHome(
                             movimientos = movimientos,
                             onEliminarEmpleado = { equipoVm.eliminarEmpleado(it) },
                             vm = equipoVm,
-                            tienePlan = localData.tienePlan
+                            tienePlan = localData.tienePlan,
+                            onActivarPlan = { vistaExtra = VistaExtra.ActivarPlan }
                         )
                     }
                 }
@@ -463,6 +469,11 @@ fun PantallaHome(
                 is VistaExtra.AcercaDe -> PantallaAcercaDe(
                     onVolver = { vistaExtra = VistaExtra.Ninguna },
                     onPrivacidad = { vistaExtra = VistaExtra.PoliticaPrivacidad }
+                )
+                is VistaExtra.ActivarPlan -> PantallaActivarPlan(
+                    localId = localData?.id ?: "",
+                    localNombre = localData?.nombre ?: "",
+                    onVolver = { vistaExtra = VistaExtra.Ninguna }
                 )
                 else -> {}
             }

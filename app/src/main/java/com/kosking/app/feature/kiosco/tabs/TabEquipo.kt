@@ -36,6 +36,7 @@ fun TabEquipo(
     onEliminarEmpleado: (com.kosking.app.modelo.Empleado) -> Unit,
     vm: EquipoViewModel,
     tienePlan: Boolean = false,
+    onActivarPlan: () -> Unit = {},
 ) {
     if (!tienePlan) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -50,10 +51,14 @@ fun TabEquipo(
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text("Sumá empleados para que puedan anotar desde su propio celular.",
+                Text("Suma empleados para que puedan anotar desde su propio celular.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(4.dp))
+                Button(onClick = onActivarPlan) {
+                    Text("Activar mi local")
+                }
             }
         }
         return

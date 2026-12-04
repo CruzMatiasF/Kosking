@@ -43,6 +43,7 @@ fun PanelDuenoEmbedido(
     onAbrirNotificaciones: () -> Unit = {},
     onVerCuaderno: () -> Unit = {},
     onVerTodasVentas: () -> Unit = {},
+    onActivarPlan: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {}
 ) {
     val clientes by clientesVm.clientes.collectAsState()
@@ -98,7 +99,11 @@ fun PanelDuenoEmbedido(
         if (event is UiEvent.Snackbar) snackbarHostState.showSnackbar(event.mensaje)
     }
     clientesVm.uiEvents.collectAsEffect { event ->
-        if (event is UiEvent.Snackbar) snackbarHostState.showSnackbar(event.mensaje)
+        when (event) {
+            is UiEvent.Snackbar -> snackbarHostState.showSnackbar(event.mensaje)
+            is UiEvent.AbrirActivarPlan -> onActivarPlan()
+            else -> {}
+        }
     }
     equipoVm.uiEvents.collectAsEffect { event ->
         if (event is UiEvent.Snackbar) snackbarHostState.showSnackbar(event.mensaje)

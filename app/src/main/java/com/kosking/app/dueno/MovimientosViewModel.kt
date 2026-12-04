@@ -98,7 +98,8 @@ class MovimientosViewModel @Inject constructor(
                 }
                 if (_detalleClienteId.value != clienteId) return@launch
                 _detalleLoaded.value = true
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                CrashLogger.log(e, "seleccionarCliente")
                 if (_detalleClienteId.value == clienteId) _detalleLoaded.value = true
             }
         }

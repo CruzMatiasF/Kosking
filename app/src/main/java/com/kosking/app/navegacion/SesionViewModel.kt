@@ -10,6 +10,7 @@ import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.UsuarioRepository
 import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.empleado.EmpleadoViewModel
+import com.kosking.app.util.CrashLogger
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -70,7 +71,9 @@ class SesionViewModel(
                     try {
                         val u = usuarioRepo.obtenerUsuario(user.uid)
                         _nombreUsuario.value = u?.nombre ?: user.displayName ?: ""
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) {
+                        CrashLogger.log(e, "obtenerNombreUsuario")
+                    }
                     localVm.cargarDatosSiNecesario(user.uid)
                 } else {
                     _nombreUsuario.value = ""

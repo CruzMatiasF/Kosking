@@ -26,6 +26,22 @@ service cloud.firestore {
       return isDueno(localId) || isEmpleado(localId);
     }
 
+    function localData(localId) {
+      return get(/databases/$(database)/documents/locales/$(localId)).data;
+    }
+
+    function planActivo(localId) {
+      return localData(localId).get('planPago', false) == true;
+    }
+
+    function clienteCount(localId) {
+      return localData(localId).get('clienteCount', 0);
+    }
+
+    function LIMITE_GRATIS() {
+      return 150;
+    }
+
     match /locales/{localId} {
       allow read:   if isDueno(localId) || isEmpleado(localId);
       allow create: if isAuth() && request.resource.data.duenoUid == uid();
@@ -51,7 +67,9 @@ service cloud.firestore {
 
     match /clientes/{clienteId} {
       allow read:   if tieneAcceso(resource.data.localId);
-      allow create: if tieneAcceso(request.resource.data.localId);
+      allow create: if tieneAcceso(request.resource.data.localId)
+                      && (planActivo(request.resource.data.localId)
+                          || clienteCount(request.resource.data.localId) < LIMITE_GRATIS());
       allow update: if tieneAcceso(resource.data.localId);
       allow delete: if isDueno(resource.data.localId);
     }

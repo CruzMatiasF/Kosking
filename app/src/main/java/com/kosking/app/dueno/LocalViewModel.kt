@@ -2,9 +2,15 @@ package com.kosking.app.dueno
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import android.content.Context
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.kosking.app.notificaciones.SyncClienteCountWorker
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.tasks.await
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.ILocalRepository
@@ -31,6 +37,7 @@ import com.kosking.app.util.UiEvent
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocalViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val localRepo: ILocalRepository,
     private val usuarioRepo: IUsuarioRepository,
     private val productoRepo: IProductoRepository,
@@ -93,8 +100,17 @@ class LocalViewModel @Inject constructor(
         if (usuario.localId.isNotBlank()) {
             _localId.value = usuario.localId
             localIdRepo.set(usuario.localId)
+            enqueueSyncClienteCount()
         }
         _cargandoInicial.value = false
+    }
+
+    private fun enqueueSyncClienteCount() {
+        WorkManager.getInstance(appContext).enqueueUniqueWork(
+            "sync_cliente_count",
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<SyncClienteCountWorker>().build()
+        )
     }
 
     fun crearLocal(

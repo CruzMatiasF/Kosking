@@ -1,5 +1,6 @@
 ﻿package com.kosking.app.datos
 
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.kosking.app.modelo.Cliente
 import kotlinx.coroutines.channels.awaitClose
@@ -23,7 +24,10 @@ object ClienteRepository : IClienteRepository {
     override suspend fun agregarCliente(cliente: Cliente): String {
         val ref = db.collection("clientes").document()
         val conId = cliente.copy(id = ref.id)
-        ref.set(conId).await()
+        val batch = db.batch()
+        batch.set(ref, conId)
+        batch.update(db.collection("locales").document(cliente.localId), "clienteCount", FieldValue.increment(1))
+        batch.commit().await()
         return ref.id
     }
 
@@ -43,8 +47,13 @@ object ClienteRepository : IClienteRepository {
         ).await()
     }
 
-    override suspend fun eliminarCliente(clienteId: String) {
-        db.collection("clientes").document(clienteId).delete().await()
+    override suspend fun eliminarCliente(clienteId: String, localId: String) {
+        val batch = db.batch()
+        batch.delete(db.collection("clientes").document(clienteId))
+        if (localId.isNotBlank()) {
+            batch.update(db.collection("locales").document(localId), "clienteCount", FieldValue.increment(-1))
+        }
+        batch.commit().await()
     }
 
     override suspend fun tieneMovimientos(clienteId: String): Boolean {

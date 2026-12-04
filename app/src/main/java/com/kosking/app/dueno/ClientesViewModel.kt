@@ -124,7 +124,7 @@ class ClientesViewModel @Inject constructor(
                     _uiEvents.trySend(UiEvent.Snackbar("No se puede eliminar: el cliente tiene movimientos registrados"))
                     return@launch
                 }
-                clienteRepo.eliminarCliente(cliente.id)
+                clienteRepo.eliminarCliente(cliente.id, localIdRepo.localId.value)
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarCliente")

@@ -7,6 +7,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +41,45 @@ import com.kosking.app.ajustes.PantallaApariencia
 import com.kosking.app.ajustes.PantallaExportar
 import com.kosking.app.ajustes.PantallaSoporte
 import kotlinx.coroutines.launch
+
+private val VistaExtraSaver = Saver<VistaExtra, Int>(
+    save = { v ->
+        when (v) {
+            is VistaExtra.Ninguna          -> 0
+            is VistaExtra.Perfil           -> 1
+            is VistaExtra.Seguridad        -> 2
+            is VistaExtra.Privacidad       -> 3
+            is VistaExtra.PoliticaPrivacidad -> 4
+            is VistaExtra.ConfigurarPerfil -> 5
+            is VistaExtra.Configuracion    -> 6
+            is VistaExtra.Notificaciones   -> 7
+            is VistaExtra.Apariencia       -> 8
+            is VistaExtra.Exportar         -> 9
+            is VistaExtra.MiEquipo         -> 10
+            is VistaExtra.Soporte          -> 11
+            is VistaExtra.AcercaDe         -> 12
+            is VistaExtra.Alertas          -> 13
+        }
+    },
+    restore = { n ->
+        when (n) {
+            1  -> VistaExtra.Perfil
+            2  -> VistaExtra.Seguridad
+            3  -> VistaExtra.Privacidad
+            4  -> VistaExtra.PoliticaPrivacidad
+            5  -> VistaExtra.ConfigurarPerfil
+            6  -> VistaExtra.Configuracion
+            7  -> VistaExtra.Notificaciones
+            8  -> VistaExtra.Apariencia
+            9  -> VistaExtra.Exportar
+            10 -> VistaExtra.MiEquipo
+            11 -> VistaExtra.Soporte
+            12 -> VistaExtra.AcercaDe
+            13 -> VistaExtra.Alertas
+            else -> VistaExtra.Ninguna
+        }
+    }
+)
 
 internal sealed class VistaExtra {
     object Ninguna : VistaExtra()
@@ -92,7 +132,7 @@ fun PantallaHome(
 
     var vistaDueno by remember { mutableStateOf<NavDueno>(NavDueno.Panel) }
     var tabNav by rememberSaveable { mutableStateOf(TabNav.MI_LOCAL) }
-    var vistaExtra by remember { mutableStateOf<VistaExtra>(VistaExtra.Ninguna) }
+    var vistaExtra by rememberSaveable(stateSaver = VistaExtraSaver) { mutableStateOf<VistaExtra>(VistaExtra.Ninguna) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var escanerModoInicial by remember { mutableStateOf(ModoEscaner.VENTA) }

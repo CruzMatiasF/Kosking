@@ -10,6 +10,7 @@ import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.ILocalRepository
 import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.IUsuarioRepository
+import com.kosking.app.datos.LocalIdRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import com.kosking.app.modelo.Local
@@ -33,6 +34,7 @@ class LocalViewModel @Inject constructor(
     private val localRepo: ILocalRepository,
     private val usuarioRepo: IUsuarioRepository,
     private val productoRepo: IProductoRepository,
+    private val localIdRepo: LocalIdRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -90,6 +92,7 @@ class LocalViewModel @Inject constructor(
         _nombreDueno.value = usuario.nombre
         if (usuario.localId.isNotBlank()) {
             _localId.value = usuario.localId
+            localIdRepo.set(usuario.localId)
         }
         _cargandoInicial.value = false
     }
@@ -118,6 +121,7 @@ class LocalViewModel @Inject constructor(
                 batch.commit().await()
                 val migrados = try { productoRepo.migrarProductosUsuario(uid, localId) } catch (_: Exception) { 0 }
                 _localId.value = localId
+                localIdRepo.set(localId)
                 _nombreLocal.value = nombre
                 if (migrados > 0) {
                     _uiEvents.trySend(UiEvent.Snackbar("Se importaron $migrados producto${if (migrados == 1) "" else "s"} al local"))
@@ -163,6 +167,7 @@ class LocalViewModel @Inject constructor(
     fun inicializarDesdeEmpleado(localId: String, nombreEmpleado: String = "") {
         if (_localId.value.isBlank()) {
             _localId.value = localId
+            localIdRepo.set(localId)
         }
         if (nombreEmpleado.isNotBlank()) {
             _nombreDueno.value = nombreEmpleado
@@ -171,6 +176,7 @@ class LocalViewModel @Inject constructor(
 
     fun cerrarSesion() {
         _localId.value = ""
+        localIdRepo.clear()
         _nombreLocal.value = ""
         _nombreDueno.value = ""
     }
@@ -185,6 +191,7 @@ class LocalViewModel @Inject constructor(
         val usuario = try { usuarioRepo.obtenerUsuario(uid) } catch (_: Exception) { null }
         if (usuario?.localId?.isNotBlank() == true) {
             _localId.value = usuario.localId
+            localIdRepo.set(usuario.localId)
             return usuario.localId
         }
         _uiEvents.trySend(UiEvent.Snackbar("No se encontró el local. Cerrá y volvé a abrir la app."))

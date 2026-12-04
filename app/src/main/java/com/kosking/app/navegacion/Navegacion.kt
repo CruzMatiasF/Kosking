@@ -70,11 +70,10 @@ fun KoskingNavHost(
     val localId by localVm.localId.collectAsState()
     val nombreLocal by localVm.nombreLocal.collectAsState()
 
-    // Inicializar ViewModels dependientes cuando el localId esté disponible
+    // Propagar nombreUsuario/nombreLocal cuando estén disponibles (localId ya se propaga via LocalIdRepository)
     LaunchedEffect(localId, nombreUsuario) {
         if (localId.isNotBlank()) {
             movimientosVm.inicializar(localId, nombreUsuario)
-            productosVm.setLocalId(localId)
             clientesVm.inicializar(localId, nombreUsuario)
             equipoVm.inicializar(localId, nombreLocal)
         }

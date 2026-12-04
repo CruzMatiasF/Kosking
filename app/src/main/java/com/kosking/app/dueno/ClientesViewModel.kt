@@ -6,6 +6,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.IClienteRepository
 import com.kosking.app.datos.IMovimientoRepository
+import com.kosking.app.datos.LocalIdRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import com.kosking.app.modelo.Cliente
@@ -29,6 +30,7 @@ import com.kosking.app.util.UiEvent
 class ClientesViewModel @Inject constructor(
     private val clienteRepo: IClienteRepository,
     private val movimientoRepo: IMovimientoRepository,
+    private val localIdRepo: LocalIdRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -39,15 +41,13 @@ class ClientesViewModel @Inject constructor(
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando
 
-    private val _localId = MutableStateFlow("")
     private val _nombreUsuario = MutableStateFlow("")
 
     fun inicializar(localId: String, nombreUsuario: String = "") {
-        if (localId.isNotBlank()) _localId.value = localId
         if (nombreUsuario.isNotBlank()) _nombreUsuario.value = nombreUsuario
     }
 
-    val clientes: StateFlow<List<Cliente>> = _localId
+    val clientes: StateFlow<List<Cliente>> = localIdRepo.localId
         .flatMapLatest { id ->
             if (id.isNotBlank()) clienteRepo.clientesFlow(id) else flowOf(emptyList())
         }
@@ -77,7 +77,7 @@ class ClientesViewModel @Inject constructor(
                     return@launch
                 }
                 val cliente = Cliente(
-                    localId = _localId.value,
+                    localId = localIdRepo.localId.value,
                     nombre = nombre,
                     telefono = telefono,
                     domicilio = domicilio,
@@ -87,7 +87,7 @@ class ClientesViewModel @Inject constructor(
                 if (deudaInicial > 0) {
                     val uid = auth.currentUser?.uid ?: ""
                     val mov = Movimiento(
-                        localId = _localId.value,
+                        localId = localIdRepo.localId.value,
                         clienteId = clienteId,
                         tipo = com.kosking.app.modelo.TipoMovimiento.CARGO.valor,
                         producto = "Deuda inicial",

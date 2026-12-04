@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.IEmpleadoRepository
 import com.kosking.app.datos.ILocalRepository
+import com.kosking.app.datos.LocalIdRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import com.kosking.app.modelo.Empleado
@@ -26,6 +27,7 @@ import com.kosking.app.util.UiEvent
 class EquipoViewModel @Inject constructor(
     private val empleadoRepo: IEmpleadoRepository,
     private val localRepo: ILocalRepository,
+    private val localIdRepo: LocalIdRepository,
 ) : ViewModel() {
 
     private val _uiEvents = Channel<UiEvent>(Channel.BUFFERED)
@@ -34,18 +36,16 @@ class EquipoViewModel @Inject constructor(
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando
 
-    private val _localId = MutableStateFlow("")
-    val localId: StateFlow<String> = _localId
+    val localId: StateFlow<String> = localIdRepo.localId
 
     private val _nombreLocal = MutableStateFlow("")
     val nombreLocal: StateFlow<String> = _nombreLocal
 
     fun inicializar(localId: String, nombreLocal: String = "") {
-        if (localId.isNotBlank()) _localId.value = localId
         if (nombreLocal.isNotBlank()) _nombreLocal.value = nombreLocal
     }
 
-    val empleados: StateFlow<List<Empleado>> = _localId
+    val empleados: StateFlow<List<Empleado>> = localIdRepo.localId
         .flatMapLatest { id ->
             if (id.isNotBlank()) empleadoRepo.empleadosFlow(id) else flowOf(emptyList())
         }

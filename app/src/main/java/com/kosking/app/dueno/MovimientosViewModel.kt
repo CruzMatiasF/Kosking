@@ -6,6 +6,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.IMovimientoRepository
 import com.kosking.app.datos.IProductoRepository
+import com.kosking.app.datos.LocalIdRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import com.kosking.app.modelo.ItemAnotado
@@ -35,15 +36,14 @@ import java.util.Calendar
 class MovimientosViewModel @Inject constructor(
     private val movimientoRepo: IMovimientoRepository,
     private val productoRepo: IProductoRepository,
+    private val localIdRepo: LocalIdRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
 
-    private val _localId = MutableStateFlow("")
     private val _nombreDueno = MutableStateFlow("")
 
     fun inicializar(localId: String, nombreDueno: String = "") {
-        if (localId.isNotBlank()) _localId.value = localId
         if (nombreDueno.isNotBlank()) _nombreDueno.value = nombreDueno
     }
 
@@ -53,13 +53,13 @@ class MovimientosViewModel @Inject constructor(
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando
 
-    val movimientosLocal: StateFlow<List<Movimiento>> = _localId
+    val movimientosLocal: StateFlow<List<Movimiento>> = localIdRepo.localId
         .flatMapLatest { id ->
             if (id.isNotBlank()) movimientoRepo.movimientosLocalFlow(id) else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val ventasLocal: StateFlow<List<Venta>> = _localId
+    val ventasLocal: StateFlow<List<Venta>> = localIdRepo.localId
         .flatMapLatest { id ->
             if (id.isNotBlank()) movimientoRepo.ventasLocalFlow(id) else flowOf(emptyList())
         }
@@ -136,7 +136,7 @@ class MovimientosViewModel @Inject constructor(
                 val uid = auth.currentUser?.uid ?: run { onError(); return@launch }
                 val total = items.sumOf { it.precio * it.cantidad }
                 val venta = Venta(
-                    localId = _localId.value,
+                    localId = localIdRepo.localId.value,
                     items = items.map { "${it.nombre} x${it.cantidad}" },
                     total = total,
                     registradoPorUid = uid,
@@ -144,7 +144,7 @@ class MovimientosViewModel @Inject constructor(
                 )
                 movimientoRepo.registrarVenta(venta)
                 productoRepo.upsertProductosBatch(
-                    _localId.value,
+                    localIdRepo.localId.value,
                     items.map { Triple(it.nombre, it.precio * it.cantidad, it.cantidad) },
                     productos
                 )
@@ -174,7 +174,7 @@ class MovimientosViewModel @Inject constructor(
                 val grupoId = java.util.UUID.randomUUID().toString()
                 val movs = items.map { (producto, monto, cantidad) ->
                     Movimiento(
-                        localId = _localId.value,
+                        localId = localIdRepo.localId.value,
                         clienteId = clienteId,
                         tipo = tipo,
                         producto = producto,
@@ -186,7 +186,7 @@ class MovimientosViewModel @Inject constructor(
                     )
                 }
                 movimientoRepo.agregarMovimientos(movs)
-                productoRepo.upsertProductosBatch(_localId.value, items, productos)
+                productoRepo.upsertProductosBatch(localIdRepo.localId.value, items, productos)
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "agregarMovimientos")

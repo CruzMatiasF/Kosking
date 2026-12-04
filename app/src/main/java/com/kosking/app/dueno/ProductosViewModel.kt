@@ -8,6 +8,7 @@ import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.ILocalRepository
 import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.IUsuarioRepository
+import com.kosking.app.datos.LocalIdRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import com.kosking.app.modelo.CategoriaLocal
@@ -37,17 +38,16 @@ class ProductosViewModel @Inject constructor(
     private val localRepo: ILocalRepository,
     private val productoRepo: IProductoRepository,
     private val usuarioRepo: IUsuarioRepository,
+    private val localIdRepo: LocalIdRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
 
-    private val _localId = MutableStateFlow("")
     private val _productosListos = MutableStateFlow(false)
     val productosListos: StateFlow<Boolean> = _productosListos
 
     fun setLocalId(id: String) {
-        if (id != _localId.value) _productosListos.value = false
-        _localId.value = id
+        // localId now comes from LocalIdRepository; keep for call-site compatibility
     }
 
     private val _uiEvents = Channel<UiEvent>(Channel.BUFFERED)
@@ -56,13 +56,13 @@ class ProductosViewModel @Inject constructor(
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando
 
-    val localData: StateFlow<Local?> = _localId
+    val localData: StateFlow<Local?> = localIdRepo.localId
         .flatMapLatest { id ->
             if (id.isNotBlank()) localRepo.localFlow(id) else flowOf(null)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    val productos: StateFlow<List<Producto>> = _localId
+    val productos: StateFlow<List<Producto>> = localIdRepo.localId
         .flatMapLatest { id ->
             val effectiveId = id.ifBlank { auth.currentUser?.uid ?: "" }
             if (effectiveId.isNotBlank()) productoRepo.productosFlow(effectiveId) else flowOf(emptyList())
@@ -93,12 +93,12 @@ class ProductosViewModel @Inject constructor(
         productoRepo.buscarProductosGlobales(query)
 
     private suspend fun resolverLocalId(): String? {
-        val existing = _localId.value
+        val existing = localIdRepo.localId.value
         if (existing.isNotBlank()) return existing
         val uid = auth.currentUser?.uid ?: run { _uiEvents.trySend(UiEvent.Snackbar("Sesión no válida. Cerrá y volvé a abrir la app.")); return null }
         val usuario = try { usuarioRepo.obtenerUsuario(uid) } catch (_: Exception) { null }
         if (usuario?.localId?.isNotBlank() == true) {
-            _localId.value = usuario.localId
+            localIdRepo.set(usuario.localId)
             return usuario.localId
         }
         return uid

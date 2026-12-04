@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.dueno.MovimientosViewModel
+import com.kosking.app.modelo.tienePlan
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.util.PdfExportUtil
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,31 @@ fun PantallaExportar(
             )
         }
     ) { padding ->
+        if (!localData.tienePlan) {
+            Box(
+                Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(32.dp)
+                ) {
+                    Icon(Icons.Default.Lock, null, Modifier.size(48.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                    Text("Exportar disponible en el plan activo",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("Generá reportes PDF del día y compartílos con un toque.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+            return@Scaffold
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()

@@ -39,7 +39,7 @@ service cloud.firestore {
     }
 
     function LIMITE_GRATIS() {
-      return 150;
+      return 10;
     }
 
     match /locales/{localId} {

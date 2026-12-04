@@ -73,7 +73,9 @@ class ClientesViewModel @Inject constructor(
             _cargando.value = true
             try {
                 if (clientes.value.size >= LIMITE_CLIENTES_GRATIS) {
-                    _uiEvents.trySend(UiEvent.Snackbar("Límite de $LIMITE_CLIENTES_GRATIS clientes alcanzado."))
+                    _uiEvents.trySend(UiEvent.Snackbar(
+                        "Ya tenés $LIMITE_CLIENTES_GRATIS clientes en Kosking 🎉 Activá tu local para seguir creciendo sin límites."
+                    ))
                     return@launch
                 }
                 val cliente = Cliente(
@@ -136,6 +138,6 @@ class ClientesViewModel @Inject constructor(
     }
 
     companion object {
-        const val LIMITE_CLIENTES_GRATIS = 150
+        const val LIMITE_CLIENTES_GRATIS = 10
     }
 }

@@ -23,5 +23,9 @@ data class Local(
     val tipo: String = "Kiosco",
     val direccion: String = "",
     val horarios: Map<String, HorarioDia> = emptyMap(),
-    val categorias: List<CategoriaLocal> = emptyList()
+    val categorias: List<CategoriaLocal> = emptyList(),
+    val planPago: Boolean = false,
+    val clienteCount: Int = 0,
 )
+
+val Local?.tienePlan: Boolean get() = this?.planPago == true

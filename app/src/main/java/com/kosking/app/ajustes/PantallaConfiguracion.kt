@@ -84,6 +84,45 @@ fun PantallaConfiguracion(
                 modifier = Modifier.clickable(onClick = onMiLocal)
             )
 
+            // ── Seguridad ───────────────────────────────────────────────
+            HorizontalDivider()
+            Text(
+                "Seguridad de tus datos",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        Icons.Default.Lock,
+                        null,
+                        modifier = Modifier.size(20.dp).padding(top = 2.dp),
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            "Tus datos están protegidos",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Text(
+                            "La información de tus clientes y deudas se guarda en servidores seguros de Google Firebase. Solo vos y tu equipo pueden verla. Kosking nunca comparte ni vende tus datos.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                        )
+                    }
+                }
+            }
+
             // ── App ────────────────────────────────────────────────────
             HorizontalDivider()
             Text(

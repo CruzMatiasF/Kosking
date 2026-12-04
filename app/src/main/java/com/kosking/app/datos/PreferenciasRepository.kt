@@ -33,6 +33,13 @@ object PreferenciasRepository {
     fun setEmpleadosVerDeuda(context: Context, value: Boolean) =
         prefs(context).edit().putBoolean("empleados_ver_deuda", value).apply()
 
+    fun isBienvenidaVista(context: Context): Boolean =
+        prefs(context).getBoolean("bienvenida_vista", false)
+
+    fun marcarBienvenidaVista(context: Context) {
+        prefs(context).edit().putBoolean("bienvenida_vista", true).apply()
+    }
+
     fun getTema(context: Context): String = prefs(context).getString("tema", "sistema") ?: "sistema"
     fun setTema(context: Context, value: String) =
         prefs(context).edit().putString("tema", value).apply()

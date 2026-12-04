@@ -28,18 +28,18 @@ private data class SlideOnboarding(
 private val slides = listOf(
     SlideOnboarding(
         emoji = "📒",
-        titulo = "¿Cuánto te deben hoy?",
-        descripcion = "Con el cuaderno nunca sabés cuánto. Con Kosking ves la deuda total de cada cliente en segundos, siempre actualizada."
+        titulo = "Chau cuaderno",
+        descripcion = "Con el cuaderno siempre hay dudas: quién pagó, cuánto falta, qué se borró. Con Kosking ves la deuda de cada cliente en segundos, siempre actualizada."
     ),
     SlideOnboarding(
-        emoji = "💬",
-        titulo = "Cobrar sin incomodar",
-        descripcion = "Mandá el resumen de deuda por WhatsApp con un toque. El cliente lo ve, se acuerda y paga. Sin vueltas."
+        emoji = "✍️",
+        titulo = "Anotar es fácil",
+        descripcion = "Buscás al cliente, escribís el monto y listo. En segundos queda registrado. Sin errores, sin hojas perdidas."
     ),
     SlideOnboarding(
-        emoji = "🚀",
-        titulo = "Empezá gratis ahora",
-        descripcion = "Sin tarjeta. Sin complicaciones. En 60 segundos tenés tu negocio organizado."
+        emoji = "🏪",
+        titulo = "Tu negocio, en orden",
+        descripcion = "Todo el historial de tus clientes siempre disponible. Gratis para empezar, sin tarjeta ni complicaciones."
     )
 )
 
@@ -112,7 +112,7 @@ fun PantallaOnboarding(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
-                    if (esUltimaSlide) "Empezar" else "Siguiente",
+                    if (esUltimaSlide) "Crear mi cuenta" else "Siguiente",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

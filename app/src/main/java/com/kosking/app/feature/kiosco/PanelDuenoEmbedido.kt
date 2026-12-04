@@ -1,15 +1,23 @@
 ﻿package com.kosking.app.feature.kiosco
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
+import com.kosking.app.datos.PreferenciasRepository
 import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.dueno.EquipoViewModel
 import com.kosking.app.dueno.LocalViewModel
@@ -109,6 +117,10 @@ fun PanelDuenoEmbedido(
         if (event is UiEvent.Snackbar) snackbarHostState.showSnackbar(event.mensaje)
     }
 
+    var mostrarBienvenida by remember {
+        mutableStateOf(!PreferenciasRepository.isBienvenidaVista(context) && !esEmpleado)
+    }
+
     var mensajeExito by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(mensajeExito) {
         val msg = mensajeExito ?: return@LaunchedEffect
@@ -141,6 +153,51 @@ fun PanelDuenoEmbedido(
     ) { scaffoldPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(scaffoldPadding)) {
             BannerOffline()
+            AnimatedVisibility(
+                visible = mostrarBienvenida && localData != null,
+                enter = fadeIn() + slideInVertically(),
+                exit = fadeOut() + slideOutVertically()
+            ) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                "Bienvenido a Kosking",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            IconButton(
+                                onClick = {
+                                    mostrarBienvenida = false
+                                    PreferenciasRepository.marcarBienvenidaVista(context)
+                                },
+                                modifier = Modifier.size(24.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Close, "Cerrar",
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilaBienvenida("Toca el boton + para anotar un fiado")
+                            FilaBienvenida("Busca un cliente para ver su deuda")
+                            FilaBienvenida("Registra pagos desde el detalle del cliente")
+                        }
+                    }
+                }
+            }
             TabPanelDueno(
                 clientes = clientes,
                 movimientosLocal = movimientosLocal,
@@ -199,4 +256,23 @@ fun PanelDuenoEmbedido(
     }
 
 
+}
+
+@Composable
+private fun FilaBienvenida(texto: String) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Default.CheckCircle, null,
+            modifier = Modifier.size(14.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            texto,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    }
 }

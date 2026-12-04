@@ -40,6 +40,7 @@ import com.kosking.app.ajustes.PantallaNotificaciones
 import com.kosking.app.ajustes.PantallaApariencia
 import com.kosking.app.ajustes.PantallaExportar
 import com.kosking.app.ajustes.PantallaSoporte
+import com.kosking.app.modelo.tienePlan
 import kotlinx.coroutines.launch
 
 private val VistaExtraSaver = Saver<VistaExtra, Int>(
@@ -140,8 +141,12 @@ fun PantallaHome(
 
     LaunchedEffect(abrirEscaner) {
         if (abrirEscaner) {
-            tabNav = TabNav.ESCANER
-            escanerDesdeWidget = true
+            if (localData.tienePlan) {
+                tabNav = TabNav.ESCANER
+                escanerDesdeWidget = true
+            } else {
+                snackbarHostState.showSnackbar("El escáner está disponible en el plan activo 🚀 Activá tu local para usarlo.")
+            }
             onEscanerConsumido()
         }
     }
@@ -184,7 +189,16 @@ fun PantallaHome(
                         if (tab == TabNav.ESCANER) {
                             NavigationBarItem(
                                 selected = false,
-                                onClick = { tabNav = TabNav.ESCANER; escanerDesdeWidget = false },
+                                onClick = {
+                                    if (localData.tienePlan) {
+                                        tabNav = TabNav.ESCANER
+                                        escanerDesdeWidget = false
+                                    } else {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("El escáner está disponible en el plan activo 🚀 Activá tu local para usarlo.")
+                                        }
+                                    }
+                                },
                                 icon = {
                                     Surface(
                                         shape = androidx.compose.foundation.shape.CircleShape,

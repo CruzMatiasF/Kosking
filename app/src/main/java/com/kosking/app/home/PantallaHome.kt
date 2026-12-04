@@ -143,6 +143,13 @@ fun PantallaHome(
     var escanerModoInicial by remember { mutableStateOf(ModoEscaner.VENTA) }
     var escanerDesdeWidget by remember { mutableStateOf(false) }
 
+    // State needed for NavDueno sub-screens and VistaExtra overlays
+    val localData by localVm.localData.collectAsState()
+    val clientes by clientesVm.clientes.collectAsState()
+    val movimientos by movimientosVm.movimientosLocal.collectAsState()
+    val cargandoInicial by localVm.cargandoInicial.collectAsState()
+    val empleados by equipoVm.empleados.collectAsState()
+
     LaunchedEffect(abrirEscaner) {
         if (abrirEscaner) {
             if (localData.tienePlan) {
@@ -172,13 +179,6 @@ fun PantallaHome(
         tabNav = TabNav.MI_LOCAL
         escanerModoInicial = ModoEscaner.VENTA
     }
-
-    // State needed for NavDueno sub-screens and VistaExtra overlays
-    val localData by localVm.localData.collectAsState()
-    val clientes by clientesVm.clientes.collectAsState()
-    val movimientos by movimientosVm.movimientosLocal.collectAsState()
-    val cargandoInicial by localVm.cargandoInicial.collectAsState()
-    val empleados by equipoVm.empleados.collectAsState()
 
     val enSubPantalla = vistaDueno !is NavDueno.Panel || vistaExtra !is VistaExtra.Ninguna
 

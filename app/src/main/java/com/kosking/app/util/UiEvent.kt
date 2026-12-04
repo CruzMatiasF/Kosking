@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.Flow
 
 sealed class UiEvent {
     data class Snackbar(val mensaje: String) : UiEvent()
-    data class Navegar(val ruta: String) : UiEvent()
     object AbrirActivarPlan : UiEvent()
 }
 

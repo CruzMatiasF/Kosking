@@ -46,10 +46,6 @@ class ProductosViewModel @Inject constructor(
     private val _productosListos = MutableStateFlow(false)
     val productosListos: StateFlow<Boolean> = _productosListos
 
-    fun setLocalId(id: String) {
-        // localId now comes from LocalIdRepository; keep for call-site compatibility
-    }
-
     private val _uiEvents = Channel<UiEvent>(Channel.BUFFERED)
     val uiEvents: Flow<UiEvent> = _uiEvents.receiveAsFlow()
 

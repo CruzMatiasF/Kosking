@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.kosking.app.modelo.Cliente
+import com.kosking.app.util.CrashLogger
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -35,6 +36,7 @@ class SyncClienteCountWorker(
                 .update("clienteCount", count).await()
             Result.success()
         } catch (e: Exception) {
+            CrashLogger.log(e, "SyncClienteCountWorker")
             Result.retry()
         }
     }

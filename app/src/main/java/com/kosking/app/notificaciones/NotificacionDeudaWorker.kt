@@ -13,6 +13,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.kosking.app.MainActivity
 import com.kosking.app.R
 import com.kosking.app.modelo.Cliente
+import com.kosking.app.util.CrashLogger
 import kotlinx.coroutines.tasks.await
 
 class NotificacionDeudaWorker(
@@ -70,6 +71,7 @@ class NotificacionDeudaWorker(
             manager.notify(1002, notif)
             Result.success()
         } catch (e: Exception) {
+            CrashLogger.log(e, "NotificacionDeudaWorker")
             Result.retry()
         }
     }

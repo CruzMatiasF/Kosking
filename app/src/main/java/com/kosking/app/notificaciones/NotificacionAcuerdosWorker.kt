@@ -13,6 +13,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.kosking.app.MainActivity
 import com.kosking.app.R
 import com.kosking.app.modelo.Cliente
+import com.kosking.app.util.CrashLogger
 import kotlinx.coroutines.tasks.await
 
 class NotificacionAcuerdosWorker(
@@ -77,6 +78,7 @@ class NotificacionAcuerdosWorker(
 
             Result.success()
         } catch (e: Exception) {
+            CrashLogger.log(e, "NotificacionAcuerdosWorker")
             Result.retry()
         }
     }

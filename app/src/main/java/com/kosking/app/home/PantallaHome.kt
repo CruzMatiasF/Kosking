@@ -335,8 +335,7 @@ fun PantallaHome(
                         onCerrarSesionEmpleado = onCerrarSesionEmpleado,
                         onRegistrarse = onRegistrarse,
                         onIniciarSesion = onIniciarSesion,
-                        onAbrirPerfil = { vistaExtra = VistaExtra.Perfil },
-                        onActivarPlan = { vistaExtra = VistaExtra.ActivarPlan }
+                        onAbrirPerfil = { vistaExtra = VistaExtra.Perfil }
                     )
                     TabNav.CLIENTES -> TabClientesScreen(
                         clientesVm = clientesVm,

@@ -95,7 +95,7 @@ fun PantallaActivarPlan(
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
                     FilaFeature(Icons.AutoMirrored.Filled.Chat, "WhatsApp con clientes", "Manda el historial de deuda directo al cliente.")
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
-                    FilaFeature(Icons.Default.AllInclusive, "Clientes ilimitados", "Sin limite de 10. Crece sin restricciones.")
+                    FilaFeature(Icons.Default.Group, "Clientes ilimitados", "Sin limite de 10. Crece sin restricciones.")
                 }
             }
 

@@ -44,7 +44,6 @@ fun TabLocalScreen(
     onRegistrarse: () -> Unit,
     onIniciarSesion: () -> Unit,
     onAbrirPerfil: () -> Unit,
-    onActivarPlan: () -> Unit = {},
 ) {
     val estaLogueado = sesion.estaLogueado
     val esDueno = sesion is SesionState.Dueno
@@ -85,8 +84,7 @@ fun TabLocalScreen(
             onAbrirPerfil = { mostrarPerfilSheet = true },
             onAbrirNotificaciones = onAbrirNotificaciones,
             onVerCuaderno = onVerCuaderno,
-            onVerTodasVentas = onVerTodasVentas,
-            onActivarPlan = onActivarPlan
+            onVerTodasVentas = onVerTodasVentas
         )
         !estaLogueado -> {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

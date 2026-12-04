@@ -257,7 +257,8 @@ fun PantallaHome(
                         productosVm = productosVm,
                         esEmpleado = esEmpleado,
                         puedeVerDeuda = if (sesion is SesionState.Empleado) sesion.puedeVerDeuda else true,
-                        nombreLocal = localData?.nombre ?: ""
+                        nombreLocal = localData?.nombre ?: "",
+                        tienePlan = localData.tienePlan
                     )
                     is NavDueno.DetalleMovimiento -> PantallaDetalleMovimiento(
                         movimientoId = vista.id,
@@ -451,7 +452,8 @@ fun PantallaHome(
                             empleados = empleados,
                             movimientos = movimientos,
                             onEliminarEmpleado = { equipoVm.eliminarEmpleado(it) },
-                            vm = equipoVm
+                            vm = equipoVm,
+                            tienePlan = localData.tienePlan
                         )
                     }
                 }

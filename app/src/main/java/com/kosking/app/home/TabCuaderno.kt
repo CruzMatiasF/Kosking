@@ -35,6 +35,7 @@ internal fun TabCuaderno(
     movimientosVm: MovimientosViewModel,
     clientes: List<Cliente>,
     nombreLocal: String = "",
+    tienePlan: Boolean = false,
     onVerCliente: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -313,7 +314,7 @@ internal fun TabCuaderno(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                if (telefonoCliente.isNotBlank() && visita.movimientos.isNotEmpty()) {
+                                if (tienePlan && telefonoCliente.isNotBlank() && visita.movimientos.isNotEmpty()) {
                                     val hora = fmtHora.format(Date(visita.horaMs * 1000))
                                     IconButton(
                                         onClick = {

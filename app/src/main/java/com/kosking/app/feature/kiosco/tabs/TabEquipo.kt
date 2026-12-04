@@ -34,8 +34,30 @@ fun TabEquipo(
     empleados: List<Empleado>,
     movimientos: List<Movimiento>,
     onEliminarEmpleado: (com.kosking.app.modelo.Empleado) -> Unit,
-    vm: EquipoViewModel
+    vm: EquipoViewModel,
+    tienePlan: Boolean = false,
 ) {
+    if (!tienePlan) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(32.dp)
+            ) {
+                Icon(Icons.Default.Lock, null, Modifier.size(48.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                Text("Equipo disponible en el plan activo",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("Sumá empleados para que puedan anotar desde su propio celular.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+        return
+    }
     val vmCargando by vm.cargando.collectAsState()
     var vmError by remember { mutableStateOf<String?>(null) }
     vm.uiEvents.collectAsEffect { event ->

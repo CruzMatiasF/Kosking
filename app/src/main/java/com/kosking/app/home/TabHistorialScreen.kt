@@ -19,6 +19,7 @@ fun TabHistorialScreen(
         movimientosVm = movimientosVm,
         clientes = clientes,
         nombreLocal = localData?.nombre ?: "",
+        tienePlan = localData.tienePlan,
         onVerCliente = onVerCliente
     )
 }

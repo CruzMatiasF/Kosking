@@ -42,7 +42,8 @@ fun PantallaDetalleCliente(
     productosVm: ProductosViewModel,
     esEmpleado: Boolean = false,
     puedeVerDeuda: Boolean = true,
-    nombreLocal: String = ""
+    nombreLocal: String = "",
+    tienePlan: Boolean = false,
 ) {
     LaunchedEffect(clienteId) { movimientosVm.seleccionarCliente(clienteId) }
 
@@ -155,7 +156,7 @@ fun PantallaDetalleCliente(
                                 Text("Cobrar", style = MaterialTheme.typography.labelLarge)
                             }
                         }
-                        if (cliente.telefono.isNotBlank() && movimientos.isNotEmpty()) {
+                        if (tienePlan && cliente.telefono.isNotBlank() && movimientos.isNotEmpty()) {
                             Box {
                                 IconButton(onClick = { mostrarMenuWA = true }) {
                                     Icon(Icons.AutoMirrored.Filled.Chat, "WhatsApp")

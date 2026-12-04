@@ -10,11 +10,11 @@ object WhatsAppUtil {
         nombreCliente: String,
         nombreLocal: String,
         items: List<Triple<String, Double, Int>>,
-        tipo: String,
+        tipo: com.kosking.app.modelo.TipoMovimiento,
         hora: String
     ): String {
         val sb = StringBuilder()
-        if (tipo == "pago") {
+        if (tipo == com.kosking.app.modelo.TipoMovimiento.PAGO) {
             val montoFmt = "%.0f".format(items.sumOf { it.second })
             sb.append("✅ Hola $nombreCliente, registramos tu pago de *\$$montoFmt* en *$nombreLocal*.")
         } else {

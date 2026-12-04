@@ -35,7 +35,7 @@ private sealed class EntradaActividad {
         val clienteNombre: String,
         val descripcion: String,
         val total: Double,
-        val tipo: String,
+        val tipo: com.kosking.app.modelo.TipoMovimiento,
         override val fechaMs: Long
     ) : EntradaActividad()
 }
@@ -85,10 +85,10 @@ fun PantallaHistorialVentas(
                 }
             }.filter { it.isNotBlank() }
             val descripcion = items.joinToString(", ").ifBlank {
-                if (grupo.first().tipo == "pago") "Cobro" else "Movimiento"
+                if (grupo.first().tipoEnum == com.kosking.app.modelo.TipoMovimiento.PAGO) "Cobro" else "Movimiento"
             }
             val total   = grupo.sumOf { it.monto }
-            val tipo    = grupo.first().tipo
+            val tipo    = grupo.first().tipoEnum
             val fechaMs = grupo.minOf { it.fecha.toDate().time }
             entradas.add(EntradaActividad.EntradaMovs(clienteNombre, descripcion, total, tipo, fechaMs))
         }
@@ -246,7 +246,7 @@ fun PantallaHistorialVentas(
                                 )
                             }
                             is EntradaActividad.EntradaMovs -> {
-                                val esPago = entrada.tipo == "pago"
+                                val esPago = entrada.tipo == com.kosking.app.modelo.TipoMovimiento.PAGO
                                 ListItem(
                                     leadingContent = {
                                         Icon(

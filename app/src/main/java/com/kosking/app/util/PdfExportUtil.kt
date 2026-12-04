@@ -151,7 +151,7 @@ object PdfExportUtil {
                 // Movimientos del cliente
                 movs.forEach { mov ->
                     p.saltoPaginaSiNecesario(50f)
-                    val esCargo = mov.tipo == "cargo"
+                    val esCargo = mov.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO
                     val hora = fmtHora.format(mov.fecha.toDate())
                     val tipoLabel = if (esCargo) "Cargo" else "Pago"
                     p.canvas.drawText("$hora · $tipoLabel", MARGIN + 8f, p.y, paintGris)
@@ -229,13 +229,13 @@ object PdfExportUtil {
             // Visitas (cargos agrupados por grupoId)
             val fmtKey = SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault())
             val visitas = movActivos
-                .filter { it.tipo == "cargo" }
+                .filter { it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO }
                 .groupBy { it.grupoId.ifBlank { fmtKey.format(it.fecha.toDate()) } }
                 .entries
                 .sortedByDescending { (_, movs) -> movs.first().fecha.toDate().time }
 
             // Pagos
-            val pagos = movActivos.filter { it.tipo == "pago" }
+            val pagos = movActivos.filter { it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.PAGO }
 
             if (visitas.isNotEmpty()) {
                 p.canvas.drawText("Compras", MARGIN, p.y, paintSubtitulo)

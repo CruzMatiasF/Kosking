@@ -20,13 +20,13 @@ import com.kosking.app.modelo.ItemAnotado
 fun PantallaConfirmar(
     cliente: Cliente?,
     items: List<ItemAnotado>,
-    tipo: String,
+    tipo: com.kosking.app.modelo.TipoMovimiento,
     cargando: Boolean,
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit
 ) {
     val total = items.sumOf { it.precio * it.cantidad }
-    val esCargo = tipo == "cargo"
+    val esCargo = tipo == com.kosking.app.modelo.TipoMovimiento.CARGO
     val itemsSinPrecio = items.filter { it.precio == 0.0 }
 
     Scaffold(

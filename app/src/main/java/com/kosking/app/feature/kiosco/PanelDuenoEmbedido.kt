@@ -177,7 +177,7 @@ fun PanelDuenoEmbedido(
                 movimientosVm.agregarMovimientos(
                     clienteId = clienteId,
                     items = items.map { Triple(it.nombre, it.precio * it.cantidad, it.cantidad) },
-                    tipo = "cargo",
+                    tipo = com.kosking.app.modelo.TipoMovimiento.CARGO.valor,
                     productos = productosVm.productos.value,
                     onExito = onExito,
                     onError = onError

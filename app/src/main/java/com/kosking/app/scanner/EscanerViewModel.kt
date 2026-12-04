@@ -18,8 +18,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 internal const val PREFIJO_CLIENTE_QR = "ksk_c_"
 
-/** Usado internamente solo para distinguir "cobrar" vs "anotar" al confirmar. */
-enum class TipoMovimiento { VENTA, ANOTAR }
+/** Modo del escaner: vender con pago inmediato vs anotar en fiado. */
+enum class ModoEscaner { VENTA, ANOTAR }
 
 /** Estado inmutable de un carrito individual. */
 data class CarritoState(
@@ -27,7 +27,7 @@ data class CarritoState(
     val itemsAnotados: List<ItemAnotado> = emptyList(),
     val clienteSeleccionado: Cliente? = null,
     val busquedaCliente: String = "",
-    val tipoMovimiento: TipoMovimiento = TipoMovimiento.VENTA
+    val tipoMovimiento: ModoEscaner = ModoEscaner.VENTA
 )
 
 internal class EscanerViewModel(
@@ -77,7 +77,7 @@ internal class EscanerViewModel(
         get() = carritoActivo.busquedaCliente
         set(value) { actualizarCarritoActivo { copy(busquedaCliente = value) } }
 
-    var tipoMovimiento: TipoMovimiento
+    var tipoMovimiento: ModoEscaner
         get() = carritoActivo.tipoMovimiento
         set(value) { actualizarCarritoActivo { copy(tipoMovimiento = value) } }
 
@@ -86,7 +86,7 @@ internal class EscanerViewModel(
     var cargandoAnotacion by mutableStateOf(false)
     var codigoDesconocido by mutableStateOf<String?>(null)
     var mostrarConfirmar by mutableStateOf(false)
-    var anotacionExitosa by mutableStateOf<Triple<Cliente, List<ItemAnotado>, String>?>(null)
+    var anotacionExitosa by mutableStateOf<Triple<Cliente, List<ItemAnotado>, com.kosking.app.modelo.TipoMovimiento>?>(null)
     var ventaExitosa by mutableStateOf<Pair<List<ItemAnotado>, Double>?>(null)
     var escaneoExitoso by mutableStateOf(false)
     var irAInicio by mutableStateOf(false)
@@ -118,7 +118,8 @@ internal class EscanerViewModel(
     }
 
     fun confirmarAnotacion(cliente: Cliente) {
-        val tipo = "cargo"
+        val tipoEnum = com.kosking.app.modelo.TipoMovimiento.CARGO
+        val tipo = tipoEnum.valor
         val itemsSnap = itemsAnotados.toList()
         cargandoAnotacion = true
         movimientosVm.agregarMovimientos(
@@ -130,7 +131,7 @@ internal class EscanerViewModel(
             onExito = {
                 cargandoAnotacion = false
                 mostrarConfirmar = false
-                anotacionExitosa = Triple(cliente, itemsSnap, tipo)
+                anotacionExitosa = Triple(cliente, itemsSnap, tipoEnum)
                 eliminarCarritoActivo()
             }
         )

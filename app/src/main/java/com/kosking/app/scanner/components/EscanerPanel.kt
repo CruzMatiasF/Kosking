@@ -34,7 +34,7 @@ internal fun EscanerPanel(
     cargandoAnotacion: Boolean,
     onAgregarSugerencia: (ItemAnotado) -> Unit,
     onCambiarCantidad: (ItemAnotado, Int) -> Unit,
-    tipoMovimiento: com.kosking.app.scanner.TipoMovimiento,
+    tipoMovimiento: com.kosking.app.scanner.ModoEscaner,
     onCobrar: () -> Unit,
     onAnotar: () -> Unit,
     onClienteSelected: (Cliente) -> Unit,
@@ -274,7 +274,7 @@ internal fun EscanerPanel(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    if (tipoMovimiento == com.kosking.app.scanner.TipoMovimiento.ANOTAR) {
+                    if (tipoMovimiento == com.kosking.app.scanner.ModoEscaner.ANOTAR) {
                         PanelClientePicker(
                             clienteSeleccionado = clienteSeleccionado,
                             busquedaCliente = busquedaCliente,
@@ -292,17 +292,17 @@ internal fun EscanerPanel(
                     Button(
                         onClick = {
                             when (tipoMovimiento) {
-                                com.kosking.app.scanner.TipoMovimiento.ANOTAR -> {
+                                com.kosking.app.scanner.ModoEscaner.ANOTAR -> {
                                     val alerta = clienteSeleccionado != null &&
                                         (!clienteSeleccionado.habilitado || clienteSeleccionado.alertaEmpleado)
                                     if (alerta) mostrarAlertaCliente = true else onAnotar()
                                 }
-                                com.kosking.app.scanner.TipoMovimiento.VENTA -> onCobrar()
+                                com.kosking.app.scanner.ModoEscaner.VENTA -> onCobrar()
                             }
                         },
                         enabled = !cargandoAnotacion && when (tipoMovimiento) {
-                            com.kosking.app.scanner.TipoMovimiento.ANOTAR -> tieneCliente
-                            com.kosking.app.scanner.TipoMovimiento.VENTA -> tieneItems
+                            com.kosking.app.scanner.ModoEscaner.ANOTAR -> tieneCliente
+                            com.kosking.app.scanner.ModoEscaner.VENTA -> tieneItems
                         },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                         modifier = Modifier.fillMaxWidth().height(42.dp)
@@ -313,7 +313,7 @@ internal fun EscanerPanel(
                             Text("Continuar", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
-                    if (tipoMovimiento == com.kosking.app.scanner.TipoMovimiento.ANOTAR && !tieneCliente) {
+                    if (tipoMovimiento == com.kosking.app.scanner.ModoEscaner.ANOTAR && !tieneCliente) {
                         Text(
                             "Elegí un cliente",
                             style = MaterialTheme.typography.labelSmall,

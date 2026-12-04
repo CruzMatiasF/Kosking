@@ -106,7 +106,7 @@ fun PantallaDetalleCliente(
                 movimientosVm.agregarMovimientos(
                     clienteId = clienteId,
                     items = listOf(Triple("Pago", monto, 1)),
-                    tipo = "pago",
+                    tipo = com.kosking.app.modelo.TipoMovimiento.PAGO.valor,
                     productos = productosVm.productos.value,
                     onExito = { mostrarCobrar = false },
                     onError = { mostrarCobrar = false }

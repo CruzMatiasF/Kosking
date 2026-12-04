@@ -62,7 +62,7 @@ internal fun CardEmpleado(
                     Text(emp.nombre, fontWeight = FontWeight.Medium,
                         style = MaterialTheme.typography.bodyLarge)
                     if (ultimoMov != null) {
-                        val accion = if (ultimoMov.tipo == "cargo") "Anotó" else "Cobró"
+                        val accion = if (ultimoMov.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO) "Anotó" else "Cobró"
                         val esHoy = ultimoMov.fecha.toDate().time >= inicioDia
                         val fechaStr = if (esHoy) "hoy ${fmtHora.format(ultimoMov.fecha.toDate())}"
                                       else fmtFecha.format(ultimoMov.fecha.toDate())

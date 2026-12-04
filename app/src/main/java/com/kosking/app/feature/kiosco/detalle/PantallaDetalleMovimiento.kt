@@ -76,7 +76,7 @@ fun PantallaDetalleMovimiento(
             return@Scaffold
         }
 
-        val esCargo = movActual.tipo == "cargo"
+        val esCargo = movActual.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO
 
         Column(
             modifier = Modifier

@@ -89,7 +89,7 @@ class ClientesViewModel @Inject constructor(
                     val mov = Movimiento(
                         localId = _localId.value,
                         clienteId = clienteId,
-                        tipo = "cargo",
+                        tipo = com.kosking.app.modelo.TipoMovimiento.CARGO.valor,
                         producto = "Deuda inicial",
                         monto = deudaInicial,
                         cantidad = 1,

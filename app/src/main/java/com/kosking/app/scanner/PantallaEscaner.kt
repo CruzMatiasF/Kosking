@@ -44,10 +44,10 @@ import com.kosking.app.util.WhatsAppUtil
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectorModo(
-    modo: TipoMovimiento,
-    onModo: (TipoMovimiento) -> Unit
+    modo: ModoEscaner,
+    onModo: (ModoEscaner) -> Unit
 ) {
-    val opciones = listOf(TipoMovimiento.ANOTAR to "Anotar", TipoMovimiento.VENTA to "Vender")
+    val opciones = listOf(ModoEscaner.ANOTAR to "Anotar", ModoEscaner.VENTA to "Vender")
     SingleChoiceSegmentedButtonRow(
         modifier = Modifier
             .fillMaxWidth()
@@ -177,7 +177,7 @@ fun PantallaEscaner(
     movimientosVm: MovimientosViewModel,
     productosVm: ProductosViewModel,
     onCerrar: () -> Unit,
-    modoInicial: TipoMovimiento = TipoMovimiento.VENTA,
+    modoInicial: ModoEscaner = ModoEscaner.VENTA,
     tieneLocal: Boolean = true,
 ) {
     val context = LocalContext.current
@@ -246,13 +246,13 @@ fun PantallaEscaner(
 
     // ── Pantalla confirmar (pantalla completa superpuesta) ──
     val clienteConfirmar = escanerVm.clienteSeleccionado
-    val esVenta = escanerVm.tipoMovimiento == TipoMovimiento.VENTA
+    val esVenta = escanerVm.tipoMovimiento == ModoEscaner.VENTA
     if (escanerVm.mostrarConfirmar && (esVenta || clienteConfirmar != null)) {
         Box(modifier = Modifier.fillMaxSize()) {
             PantallaConfirmar(
                 cliente = clienteConfirmar,
                 items = escanerVm.itemsAnotados,
-                tipo = if (esVenta) "venta" else "cargo",
+                tipo = if (esVenta) com.kosking.app.modelo.TipoMovimiento.VENTA else com.kosking.app.modelo.TipoMovimiento.CARGO,
                 cargando = cargandoVm,
                 onConfirmar = {
                     if (esVenta) escanerVm.registrarVenta()

@@ -8,7 +8,7 @@ data class Movimiento(
     val id: String = "",
     val localId: String = "",
     val clienteId: String = "",
-    val tipo: String = "cargo",
+    val tipo: String = TipoMovimiento.CARGO.valor,
     val producto: String = "",
     val monto: Double = 0.0,
     val fecha: Timestamp = Timestamp.now(),
@@ -19,4 +19,6 @@ data class Movimiento(
     val disputado: Boolean = false,
     val grupoId: String = "",
     val cantidad: Int = 1
-)
+) {
+    val tipoEnum: TipoMovimiento get() = TipoMovimiento.fromString(tipo)
+}

@@ -27,7 +27,7 @@ import com.kosking.app.feature.kiosco.tabs.TabClientes
 import com.kosking.app.feature.kiosco.tabs.TabEquipo
 import com.kosking.app.feature.kiosco.tabs.TabProductos
 import com.kosking.app.scanner.PantallaEscaner
-import com.kosking.app.scanner.TipoMovimiento
+import com.kosking.app.scanner.ModoEscaner
 import com.kosking.app.perfil.PantallaPerfil
 import com.kosking.app.perfil.PantallaPrivacidad
 import com.kosking.app.perfil.PantallaPoliticaPrivacidad
@@ -95,7 +95,7 @@ fun PantallaHome(
     var vistaExtra by remember { mutableStateOf<VistaExtra>(VistaExtra.Ninguna) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var escanerModoInicial by remember { mutableStateOf(TipoMovimiento.VENTA) }
+    var escanerModoInicial by remember { mutableStateOf(ModoEscaner.VENTA) }
     var escanerDesdeWidget by remember { mutableStateOf(false) }
 
     LaunchedEffect(abrirEscaner) {
@@ -121,7 +121,7 @@ fun PantallaHome(
     }
     BackHandler(enabled = tabNav == TabNav.ESCANER && !escanerDesdeWidget) {
         tabNav = TabNav.MI_LOCAL
-        escanerModoInicial = TipoMovimiento.VENTA
+        escanerModoInicial = ModoEscaner.VENTA
     }
 
     // State needed for NavDueno sub-screens and VistaExtra overlays
@@ -292,7 +292,7 @@ fun PantallaHome(
                         clientesVm = clientesVm,
                         movimientosVm = movimientosVm,
                         productosVm = productosVm,
-                        onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = TipoMovimiento.VENTA },
+                        onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = ModoEscaner.VENTA },
                         modoInicial = escanerModoInicial,
                         tieneLocal = esDueno || esEmpleado
                     )

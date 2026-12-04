@@ -56,7 +56,7 @@ internal fun TabCuaderno(
     val paginas = remember(movimientosLocal) {
         val cal = Calendar.getInstance()
         movimientosLocal
-            .filter { !it.anulado && it.tipo == "cargo" && it.fecha.toDate().time >= inicioMes }
+            .filter { !it.anulado && it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO && it.fecha.toDate().time >= inicioMes }
             .groupBy { mov ->
                 cal.time = mov.fecha.toDate()
                 cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0)
@@ -92,7 +92,7 @@ internal fun TabCuaderno(
 
     val totalMesAnotado = remember(movimientosLocal) {
         movimientosLocal.sumOf { mov ->
-            if (!mov.anulado && mov.tipo == "cargo" && mov.fecha.toDate().time >= inicioMes) mov.monto else 0.0
+            if (!mov.anulado && mov.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO && mov.fecha.toDate().time >= inicioMes) mov.monto else 0.0
         }
     }
 
@@ -321,7 +321,7 @@ internal fun TabCuaderno(
                                                 nombreCliente = nombreCliente,
                                                 nombreLocal = nombreLocal,
                                                 items = visita.movimientos.map { Triple(it.producto, it.monto, it.cantidad) },
-                                                tipo = "cargo",
+                                                tipo = com.kosking.app.modelo.TipoMovimiento.CARGO,
                                                 hora = hora
                                             )
                                             WhatsAppUtil.abrirWhatsApp(context, telefonoCliente, mensaje)

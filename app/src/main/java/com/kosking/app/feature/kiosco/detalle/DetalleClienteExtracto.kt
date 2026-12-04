@@ -27,7 +27,7 @@ private val fmtLargo = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
 data class VisitaExtracto(
     val fecha: Date,
-    val tipo: String,
+    val tipo: com.kosking.app.modelo.TipoMovimiento,
     val conceptos: List<String>,
     val monto: Double,
     val saldoAcumulado: Double,
@@ -47,19 +47,19 @@ fun construirExtracto(movimientos: List<Movimiento>): List<VisitaExtracto> {
         .sortedBy { (_, movs) -> movs.first().fecha.toDate() }
         .map { (_, movs) ->
             val mov0 = movs.first()
-            val totalCargo = movs.filter { it.tipo == "cargo" }.sumOf { it.monto }
-            val totalPago = movs.filter { it.tipo == "pago" }.sumOf { it.monto }
+            val totalCargo = movs.filter { it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO }.sumOf { it.monto }
+            val totalPago = movs.filter { it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.PAGO }.sumOf { it.monto }
             saldo += totalCargo - totalPago
-            val esTodoPago = movs.all { it.tipo == "pago" }
+            val esTodoPago = movs.all { it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.PAGO }
             val conceptos = if (esTodoPago) {
                 listOf("Pago recibido")
             } else {
-                movs.filter { it.tipo != "pago" }
+                movs.filter { it.tipoEnum != com.kosking.app.modelo.TipoMovimiento.PAGO }
                     .map { it.producto.ifBlank { "Anotación" } }
             }
             VisitaExtracto(
                 fecha = mov0.fecha.toDate(),
-                tipo = if (esTodoPago) "pago" else "cargo",
+                tipo = if (esTodoPago) com.kosking.app.modelo.TipoMovimiento.PAGO else com.kosking.app.modelo.TipoMovimiento.CARGO,
                 conceptos = conceptos,
                 monto = if (esTodoPago) totalPago else totalCargo,
                 saldoAcumulado = saldo,
@@ -69,10 +69,10 @@ fun construirExtracto(movimientos: List<Movimiento>): List<VisitaExtracto> {
         }
 
     // Un cargo queda tachado si existe algún pago que ocurrió en igual o posterior fecha
-    val fechaUltimoPago = entradas.filter { it.tipo == "pago" }.maxOfOrNull { it.fecha.time }
+    val fechaUltimoPago = entradas.filter { it.tipo == com.kosking.app.modelo.TipoMovimiento.PAGO }.maxOfOrNull { it.fecha.time }
     val resultado = if (fechaUltimoPago != null) {
         entradas.map { e ->
-            if (e.tipo == "cargo" && e.fecha.time <= fechaUltimoPago) e.copy(tachado = true)
+            if (e.tipo == com.kosking.app.modelo.TipoMovimiento.CARGO && e.fecha.time <= fechaUltimoPago) e.copy(tachado = true)
             else e
         }
     } else entradas
@@ -106,7 +106,7 @@ fun FilaExtracto(
     visita: VisitaExtracto,
     onClick: () -> Unit
 ) {
-    val esCargo = visita.tipo != "pago"
+    val esCargo = visita.tipo != com.kosking.app.modelo.TipoMovimiento.PAGO
     val tachado = visita.tachado
     val conceptoStr = visita.conceptos.joinToString(", ")
 

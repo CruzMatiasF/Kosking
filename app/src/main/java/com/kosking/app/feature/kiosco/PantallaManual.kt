@@ -172,7 +172,7 @@ fun PantallaManual(
             PantallaConfirmar(
                 cliente = if (modo == ModoManual.ANOTAR) carrito.clienteSeleccionado else null,
                 items = carrito.items,
-                tipo = if (modo == ModoManual.VENDER) "venta" else "cargo",
+                tipo = if (modo == ModoManual.VENDER) com.kosking.app.modelo.TipoMovimiento.VENTA else com.kosking.app.modelo.TipoMovimiento.CARGO,
                 cargando = cargando,
                 onConfirmar = {
                     if (modo == ModoManual.VENDER) {

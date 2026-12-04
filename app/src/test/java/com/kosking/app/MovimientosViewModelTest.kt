@@ -6,6 +6,7 @@ import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.LocalIdRepository
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.modelo.Movimiento
+import com.kosking.app.modelo.TipoMovimiento
 import com.google.firebase.auth.FirebaseAuth
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -72,10 +73,10 @@ class MovimientosViewModelTest {
         val vm = MovimientosViewModel(movimientoRepo, productoRepo, localIdRepo)
         coEvery { movimientoRepo.anularMovimiento(any(), any(), any(), any(), any()) } returns Unit
 
-        vm.anularMovimiento("mov1", "cli1", 100.0, "cargo", "Error")
+        vm.anularMovimiento("mov1", "cli1", 100.0, TipoMovimiento.CARGO, "Error")
         advanceUntilIdle()
 
-        coVerify { movimientoRepo.anularMovimiento("mov1", "cli1", 100.0, "cargo", "Error") }
+        coVerify { movimientoRepo.anularMovimiento("mov1", "cli1", 100.0, TipoMovimiento.CARGO, "Error") }
     }
 
     @Test

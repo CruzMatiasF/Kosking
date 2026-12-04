@@ -224,7 +224,7 @@ fun PantallaDetalleMovimiento(
                                 clienteId = movParaCorregir.clienteId,
                                 montoViejo = movParaCorregir.monto,
                                 montoNuevo = nuevo,
-                                tipo = movParaCorregir.tipo
+                                tipo = movParaCorregir.tipoEnum
                             ) { mostrarDialogCorregir = false }
                         }
                     },
@@ -257,7 +257,7 @@ fun PantallaDetalleMovimiento(
                     onClick = {
                         movimientosVm.anularMovimiento(
                             movimientoId = movParaAnular.id, clienteId = movParaAnular.clienteId,
-                            monto = movParaAnular.monto, tipo = movParaAnular.tipo, motivo = motivoAnulacion
+                            monto = movParaAnular.monto, tipo = movParaAnular.tipoEnum, motivo = motivoAnulacion
                         ) {
                             mostrarDialogAnular = false
                             onVolver()

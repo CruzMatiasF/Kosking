@@ -5,7 +5,9 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.kosking.app.modelo.Movimiento
+import com.kosking.app.modelo.TipoMovimiento
 import com.kosking.app.modelo.Venta
+import com.kosking.app.util.CrashLogger
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -22,7 +24,8 @@ object MovimientoRepository : IMovimientoRepository {
             .whereGreaterThan("fecha", desdeTs)
             .orderBy("fecha", Query.Direction.DESCENDING)
             .limit(1500)
-            .addSnapshotListener { snap, _ ->
+            .addSnapshotListener { snap, error ->
+                if (error != null) { CrashLogger.log(error, "movimientosLocalFlow"); return@addSnapshotListener }
                 trySend(snap?.toObjects(Movimiento::class.java) ?: emptyList())
             }
         awaitClose { sub.remove() }
@@ -79,16 +82,16 @@ object MovimientoRepository : IMovimientoRepository {
         awaitClose { sub.remove() }
     }
 
-    override suspend fun anularMovimiento(movimientoId: String, clienteId: String, monto: Double, tipo: String, motivo: String) {
-        val delta = deltaAnulacion(com.kosking.app.modelo.TipoMovimiento.fromString(tipo), monto)
+    override suspend fun anularMovimiento(movimientoId: String, clienteId: String, monto: Double, tipo: TipoMovimiento, motivo: String) {
+        val delta = deltaAnulacion(tipo, monto)
         val batch = db.batch()
         batch.update(db.collection("movimientos").document(movimientoId), "anulado", true, "motivoAnulacion", motivo)
         batch.update(db.collection("clientes").document(clienteId), "deudaTotal", FieldValue.increment(delta))
         batch.commit().await()
     }
 
-    override suspend fun corregirMontoMovimiento(movimientoId: String, clienteId: String, montoViejo: Double, montoNuevo: Double, tipo: String) {
-        val delta = deltaCorreccion(com.kosking.app.modelo.TipoMovimiento.fromString(tipo), montoViejo, montoNuevo)
+    override suspend fun corregirMontoMovimiento(movimientoId: String, clienteId: String, montoViejo: Double, montoNuevo: Double, tipo: TipoMovimiento) {
+        val delta = deltaCorreccion(tipo, montoViejo, montoNuevo)
         val batch = db.batch()
         batch.update(db.collection("movimientos").document(movimientoId), "monto", montoNuevo)
         batch.update(db.collection("clientes").document(clienteId), "deudaTotal", FieldValue.increment(delta))

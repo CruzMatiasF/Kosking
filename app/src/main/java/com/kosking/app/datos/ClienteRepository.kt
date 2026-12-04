@@ -3,6 +3,7 @@
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.kosking.app.modelo.Cliente
+import com.kosking.app.util.CrashLogger
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -15,7 +16,8 @@ object ClienteRepository : IClienteRepository {
     override fun clientesFlow(localId: String): Flow<List<Cliente>> = callbackFlow {
         val sub = db.collection("clientes")
             .whereEqualTo("localId", localId)
-            .addSnapshotListener { snap, _ ->
+            .addSnapshotListener { snap, error ->
+                if (error != null) { CrashLogger.log(error, "clientesFlow"); return@addSnapshotListener }
                 trySend(snap?.toObjects(Cliente::class.java) ?: emptyList())
             }
         awaitClose { sub.remove() }

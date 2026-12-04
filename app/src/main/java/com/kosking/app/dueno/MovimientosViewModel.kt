@@ -12,6 +12,7 @@ import javax.inject.Inject
 import com.kosking.app.modelo.ItemAnotado
 import com.kosking.app.modelo.Movimiento
 import com.kosking.app.modelo.Producto
+import com.kosking.app.modelo.TipoMovimiento
 import com.kosking.app.modelo.Venta
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -198,7 +199,7 @@ class MovimientosViewModel @Inject constructor(
         }
     }
 
-    fun anularMovimiento(movimientoId: String, clienteId: String, monto: Double, tipo: String, motivo: String, onExito: () -> Unit = {}) {
+    fun anularMovimiento(movimientoId: String, clienteId: String, monto: Double, tipo: TipoMovimiento, motivo: String, onExito: () -> Unit = {}) {
         viewModelScope.launch {
             _cargando.value = true
             try {
@@ -216,7 +217,7 @@ class MovimientosViewModel @Inject constructor(
         }
     }
 
-    fun corregirMontoMovimiento(movimientoId: String, clienteId: String, montoViejo: Double, montoNuevo: Double, tipo: String, onExito: () -> Unit = {}) {
+    fun corregirMontoMovimiento(movimientoId: String, clienteId: String, montoViejo: Double, montoNuevo: Double, tipo: TipoMovimiento, onExito: () -> Unit = {}) {
         viewModelScope.launch {
             _cargando.value = true
             try {

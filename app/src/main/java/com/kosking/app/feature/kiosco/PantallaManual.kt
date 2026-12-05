@@ -303,7 +303,7 @@ fun PantallaManual(
                         onAgregar = {
                             if (carritos.size < 3) {
                                 val newId = (carritos.maxOf { it.id }) + 1
-                                carritos = carritos + CarritoManual(id = newId)
+                                carritos = carritos + CarritoManual(id = newId, modo = carrito.modo)
                                 carritoActivoIdx = carritos.size - 1
                             }
                         },
@@ -315,13 +315,6 @@ fun PantallaManual(
                         }
                     )
 
-                    HorizontalDivider()
-
-                    // ── Selector de modo por carrito ──
-                    SelectorModoManual(
-                        modo = carrito.modo,
-                        onModo = { updateCarrito { copy(modo = it, clienteSeleccionado = null, busquedaCliente = "", items = emptyList()) } }
-                    )
                     HorizontalDivider()
 
                     // ── Catálogo: fila categorías + fila productos ──

@@ -474,19 +474,6 @@ fun PantallaManual(
                                                     fontWeight = FontWeight.Bold,
                                                     modifier = Modifier.padding(horizontal = 2.dp)
                                                 )
-                                                IconButton(
-                                                    onClick = {
-                                                        val itemIdx2 = carrito.items.indexOf(item)
-                                                        updateCarrito {
-                                                            copy(items = items.mapIndexed { j, it ->
-                                                                if (j == itemIdx2) it.copy(cantidad = it.cantidad + 1) else it
-                                                            })
-                                                        }
-                                                    },
-                                                    modifier = Modifier.size(20.dp)
-                                                ) {
-                                                    Icon(Icons.Default.Add, null, Modifier.size(12.dp))
-                                                }
                                             }
                                             } // end else
                                             Text(

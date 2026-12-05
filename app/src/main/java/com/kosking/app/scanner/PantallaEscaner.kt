@@ -415,12 +415,6 @@ fun PantallaEscaner(
                         onClienteSelected = { escanerVm.clienteSeleccionado = it; escanerVm.busquedaCliente = "" },
                         onBusquedaChange = { escanerVm.busquedaCliente = it },
                         onLimpiarCliente = { escanerVm.clienteSeleccionado = null; escanerVm.busquedaCliente = "" },
-                        onCrearCliente = { nombre ->
-                            clientesVm.agregarCliente(nombre, "", "") {
-                                val nuevo = clientesVm.clientes.value.firstOrNull { it.nombre.equals(nombre, ignoreCase = true) }
-                                if (nuevo != null) { escanerVm.clienteSeleccionado = nuevo; escanerVm.busquedaCliente = "" }
-                            }
-                        },
                         modifier = Modifier.weight(1f)
                     )
                 }

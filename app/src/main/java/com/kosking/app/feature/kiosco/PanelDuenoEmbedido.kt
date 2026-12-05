@@ -240,12 +240,6 @@ fun PanelDuenoEmbedido(
                     onError = onError
                 )
             },
-            onCrearCliente = { nombre, onExito ->
-                clientesVm.agregarCliente(nombre, "", "") {
-                    val nuevo = clientesVm.clientes.value.firstOrNull { it.nombre.equals(nombre, ignoreCase = true) }
-                    if (nuevo != null) onExito(nuevo)
-                }
-            },
             onVentaExitosa = { total ->
                 mensajeExito = "Venta registrada — $${"%.0f".format(total)}"
             },

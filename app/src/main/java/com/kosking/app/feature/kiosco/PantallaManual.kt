@@ -58,7 +58,6 @@ fun PantallaManual(
     cargando: Boolean,
     onConfirmarVenta: (items: List<ItemAnotado>, onExito: () -> Unit, onError: () -> Unit) -> Unit,
     onConfirmarAnotacion: (clienteId: String, items: List<ItemAnotado>, onExito: () -> Unit, onError: () -> Unit) -> Unit,
-    onCrearCliente: (nombre: String, onExito: (Cliente) -> Unit) -> Unit = { _, _ -> },
     onVentaExitosa: (total: Double) -> Unit = {},
     onAnotacionExitosa: (clienteNombre: String) -> Unit = {},
     onDismiss: () -> Unit
@@ -628,7 +627,7 @@ fun PantallaManual(
                 }
 
                 // ── Dropdown flotante de clientes ──
-                if (carrito.mostrarSugerencias && (clientesFiltrados.isNotEmpty() || carrito.busquedaCliente.isNotBlank())) {
+                if (carrito.mostrarSugerencias && clientesFiltrados.isNotEmpty()) {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -666,26 +665,6 @@ fun PantallaManual(
                                     }
                                 )
                                 if (cliente != clientesFiltrados.last()) HorizontalDivider()
-                            }
-                            if (clientesFiltrados.none { it.nombre.equals(carrito.busquedaCliente.trim(), ignoreCase = true) }) {
-                                if (clientesFiltrados.isNotEmpty()) HorizontalDivider()
-                                ListItem(
-                                    headlineContent = {
-                                        Text(
-                                            "+ Crear \"${carrito.busquedaCliente.trim()}\"",
-                                            fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    },
-                                    modifier = Modifier.clickable {
-                                        val nombre = carrito.busquedaCliente.trim()
-                                        onCrearCliente(nombre) { nuevoCliente ->
-                                            updateCarrito {
-                                                copy(clienteSeleccionado = nuevoCliente, busquedaCliente = "", mostrarSugerencias = false)
-                                            }
-                                        }
-                                    }
-                                )
                             }
                         }
                     }

@@ -32,10 +32,12 @@ fun PantallaConfirmar(
     tipo: com.kosking.app.modelo.TipoMovimiento,
     cargando: Boolean,
     onConfirmar: () -> Unit,
-    onCancelar: () -> Unit
+    onCancelar: () -> Unit,
+    onTipoChanged: (com.kosking.app.modelo.TipoMovimiento) -> Unit = {}
 ) {
+    var tipoActual by remember { mutableStateOf(tipo) }
     val total = items.sumOf { it.precio * it.cantidad }
-    val esCargo = tipo == com.kosking.app.modelo.TipoMovimiento.CARGO
+    val esCargo = tipoActual == com.kosking.app.modelo.TipoMovimiento.CARGO
     val itemsSinPrecio = items.filter { it.precio == 0.0 }
     val clientesFiltrados = remember(clientes, busquedaCliente) {
         if (busquedaCliente.isBlank()) emptyList()
@@ -44,19 +46,45 @@ fun PantallaConfirmar(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        if (esCargo) "Anotar en cuenta" else "Registrar venta",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onCancelar) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+            Column {
+                TopAppBar(
+                    title = { Text("Confirmar", fontWeight = FontWeight.Bold) },
+                    navigationIcon = {
+                        IconButton(onClick = onCancelar) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+                        }
+                    }
+                )
+                val modos = listOf(
+                    com.kosking.app.modelo.TipoMovimiento.VENTA to "Vender",
+                    com.kosking.app.modelo.TipoMovimiento.CARGO to "Anotar"
+                )
+                SingleChoiceSegmentedButtonRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 8.dp)
+                ) {
+                    modos.forEachIndexed { index, (t, label) ->
+                        SegmentedButton(
+                            selected = tipoActual == t,
+                            onClick = {
+                                tipoActual = t
+                                onTipoChanged(t)
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = modos.size),
+                            label = {
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (tipoActual == t) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        )
                     }
                 }
-            )
+                HorizontalDivider()
+            }
         },
         bottomBar = {
             Column(
@@ -109,8 +137,11 @@ fun PantallaConfirmar(
                         Spacer(Modifier.width(8.dp))
                     }
                     Text(
-                        if (esCargo) "Anotar \$${total.toInt()} a ${cliente?.nombre ?: ""}"
-                        else "Confirmar venta \$${total.toInt()}",
+                        when {
+                            esCargo && cliente != null -> "Anotar \$${total.toInt()} a ${cliente.nombre}"
+                            esCargo -> "Anotar · elegí un cliente"
+                            else -> "Registrar venta · \$${total.toInt()}"
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )

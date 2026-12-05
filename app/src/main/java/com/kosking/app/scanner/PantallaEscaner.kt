@@ -247,16 +247,26 @@ fun PantallaEscaner(
     // ── Pantalla confirmar (pantalla completa superpuesta) ──
     val clienteConfirmar = escanerVm.clienteSeleccionado
     val esVenta = escanerVm.tipoMovimiento == ModoEscaner.VENTA
-    if (escanerVm.mostrarConfirmar && (esVenta || clienteConfirmar != null)) {
+    if (escanerVm.mostrarConfirmar) {
         Box(modifier = Modifier.fillMaxSize()) {
             PantallaConfirmar(
                 cliente = clienteConfirmar,
+                clientes = clientesOrdenados,
+                busquedaCliente = escanerVm.carritoActivo.busquedaCliente,
+                onBusquedaChanged = { q -> escanerVm.busquedaCliente = q },
+                onClienteSeleccionado = { c -> escanerVm.clienteSeleccionado = c; escanerVm.busquedaCliente = "" },
+                onLimpiarCliente = { escanerVm.clienteSeleccionado = null; escanerVm.busquedaCliente = "" },
                 items = escanerVm.itemsAnotados,
                 tipo = if (esVenta) com.kosking.app.modelo.TipoMovimiento.VENTA else com.kosking.app.modelo.TipoMovimiento.CARGO,
                 cargando = cargandoVm,
+                onTipoChanged = { nuevoTipo ->
+                    escanerVm.tipoMovimiento = if (nuevoTipo == com.kosking.app.modelo.TipoMovimiento.VENTA)
+                        ModoEscaner.VENTA else ModoEscaner.ANOTAR
+                    if (nuevoTipo == com.kosking.app.modelo.TipoMovimiento.VENTA) { escanerVm.clienteSeleccionado = null; escanerVm.busquedaCliente = "" }
+                },
                 onConfirmar = {
-                    if (esVenta) escanerVm.registrarVenta()
-                    else escanerVm.confirmarAnotacion(clienteConfirmar!!)
+                    if (escanerVm.tipoMovimiento == ModoEscaner.VENTA) escanerVm.registrarVenta()
+                    else escanerVm.confirmarAnotacion(escanerVm.clienteSeleccionado ?: return@PantallaConfirmar)
                 },
                 onCancelar = { escanerVm.mostrarConfirmar = false }
             )
@@ -318,6 +328,7 @@ fun PantallaEscaner(
                     CamaraEscaner(
                         onCodigo = { codigo -> escanerVm.onCodigo(codigo) },
                         isYaDetecto = { escanerVm.yaDetecto.get() },
+                        pausado = escanerVm.buscandoProducto,
                         buscandoProducto = escanerVm.buscandoProducto,
                         modifier = Modifier.fillMaxSize()
                     )

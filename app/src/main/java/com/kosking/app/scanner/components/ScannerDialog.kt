@@ -62,6 +62,7 @@ fun ScannerDialog(
                         }
                     },
                     isYaDetecto = { yaDetecto.get() },
+                    pausado = false,
                     buscandoProducto = false,
                     modifier = Modifier.fillMaxSize()
                 )

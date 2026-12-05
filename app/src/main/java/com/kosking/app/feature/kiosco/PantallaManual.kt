@@ -165,8 +165,8 @@ fun PantallaManual(
         // ── Pantalla confirmar ──────────────────────────────────────────────
         if (mostrarConfirmar) {
             PantallaConfirmar(
-                cliente = if (carrito.modo == ModoManual.ANOTAR) carrito.clienteSeleccionado else null,
-                clientes = if (carrito.modo == ModoManual.ANOTAR) clientes else emptyList(),
+                cliente = carrito.clienteSeleccionado,
+                clientes = clientes,
                 busquedaCliente = carrito.busquedaCliente,
                 onBusquedaChanged = { q -> updateCarrito { copy(busquedaCliente = q, mostrarSugerencias = q.isNotBlank()) } },
                 onClienteSeleccionado = { c -> updateCarrito { copy(clienteSeleccionado = c, busquedaCliente = "", mostrarSugerencias = false) } },
@@ -174,6 +174,15 @@ fun PantallaManual(
                 items = carrito.items,
                 tipo = if (carrito.modo == ModoManual.VENDER) com.kosking.app.modelo.TipoMovimiento.VENTA else com.kosking.app.modelo.TipoMovimiento.CARGO,
                 cargando = cargando,
+                onTipoChanged = { nuevoTipo ->
+                    updateCarrito {
+                        copy(
+                            modo = if (nuevoTipo == com.kosking.app.modelo.TipoMovimiento.VENTA) ModoManual.VENDER else ModoManual.ANOTAR,
+                            clienteSeleccionado = if (nuevoTipo == com.kosking.app.modelo.TipoMovimiento.VENTA) null else clienteSeleccionado,
+                            busquedaCliente = ""
+                        )
+                    }
+                },
                 onConfirmar = {
                     if (carrito.modo == ModoManual.VENDER) {
                         val itemsConfirmados = carrito.items

@@ -71,7 +71,8 @@ fun PantallaHistorialVentas(
               .forEach { entradas.add(EntradaActividad.EntradaVenta(it)) }
 
         val movsFiltrados = movimientos.filter {
-            !it.anulado && it.fecha.toDate().time >= limite90Dias
+            !it.anulado && it.fecha.toDate().time >= limite90Dias &&
+                it.tipoEnum != com.kosking.app.modelo.TipoMovimiento.CARGO
         }
         // Agrupar por grupoId; si está vacío cada movimiento es su propia entrada
         val grupos = movsFiltrados.groupBy { if (it.grupoId.isBlank()) it.id else it.grupoId }
@@ -104,7 +105,7 @@ fun PantallaHistorialVentas(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
-                title = { Text("Historial de actividad", fontWeight = FontWeight.Bold) },
+                title = { Text("Historial de ventas", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
@@ -184,7 +185,7 @@ fun PantallaHistorialVentas(
                             val resumen = buildString {
                                 if (cantVentas > 0) append("$cantVentas venta${if (cantVentas != 1) "s" else ""}")
                                 if (cantVentas > 0 && cantMovs > 0) append(" · ")
-                                if (cantMovs > 0) append("$cantMovs anotac${if (cantMovs != 1) "iones" else "ión"}")
+                                if (cantMovs > 0) append("$cantMovs cobro${if (cantMovs != 1) "s" else ""}")
                             }
                             Text(
                                 resumen,

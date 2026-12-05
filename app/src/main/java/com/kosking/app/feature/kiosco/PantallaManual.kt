@@ -246,34 +246,14 @@ fun PantallaManual(
                 )
             },
             bottomBar = {
-                val total = carrito.items.sumOf { it.precio * it.cantidad }
                 val puedeConfirmar = carrito.items.isNotEmpty()
                 Surface(shadowElevation = 8.dp) {
-                    Column(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Total",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                "$${"%.0f".format(total)}",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (total > 0) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                         Button(
                             onClick = { mostrarConfirmar = true },
                             enabled = puedeConfirmar && !cargando,
@@ -282,7 +262,7 @@ fun PantallaManual(
                                 .height(48.dp)
                         ) {
                             Text(
-                                if (carrito.modo == ModoManual.VENDER) "Cobrar" else "Anotar",
+                                "Continuar",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -362,13 +342,15 @@ fun PantallaManual(
                     // ── Mitad inferior: carrito (remito) ──
                     Column(modifier = Modifier.weight(1f)) {
                         val LINEAS_REMITO = 6
+                        val totalRemito = carrito.items.sumOf { it.precio * it.cantidad }
                         Column(modifier = Modifier.fillMaxSize()) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .padding(horizontal = 16.dp, vertical = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     "Producto",
@@ -384,10 +366,13 @@ fun PantallaManual(
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                 )
                                 Text(
-                                    "Total",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.width(56.dp),
+                                    if (totalRemito > 0) "$${"%.0f".format(totalRemito)}" else "Total",
+                                    style = if (totalRemito > 0) MaterialTheme.typography.labelMedium
+                                            else MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (totalRemito > 0) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (totalRemito > 0) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.width(64.dp),
                                     textAlign = androidx.compose.ui.text.style.TextAlign.End
                                 )
                             }

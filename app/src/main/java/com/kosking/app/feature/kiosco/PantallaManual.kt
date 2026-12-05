@@ -5,6 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -226,21 +229,70 @@ fun PantallaManual(
             topBar = {
                 TopAppBar(
                     title = {
-                        Text(
-                            if (carrito.modo == ModoManual.VENDER) "Vender" else "Anotar",
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            carritos.forEachIndexed { idx, c ->
+                                val esActivo = idx == carritoActivoIdx
+                                val cantItems = c.items.sumOf { it.cantidad }
+                                Surface(
+                                    onClick = { carritoActivoIdx = idx },
+                                    shape = RoundedCornerShape(50),
+                                    color = if (esActivo) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.surfaceVariant,
+                                    modifier = Modifier.height(28.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            "Cliente ${idx + 1}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (esActivo) MaterialTheme.colorScheme.onPrimary
+                                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        if (cantItems > 0) Text(
+                                            "·$cantItems",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (esActivo) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                        )
+                                        if (esActivo && carritos.size > 1) Icon(
+                                            Icons.Default.Close, null,
+                                            Modifier.size(12.dp).clickable {
+                                                carritos = carritos.filterIndexed { i, _ -> i != idx }
+                                                carritoActivoIdx = minOf(carritoActivoIdx, carritos.size - 1)
+                                            },
+                                            tint = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f)
+                                        )
+                                    }
+                                }
+                            }
+                            if (carritos.size < 2) {
+                                Surface(
+                                    onClick = {
+                                        val newId = (carritos.maxOf { it.id }) + 1
+                                        carritos = carritos + CarritoManual(id = newId, modo = carrito.modo)
+                                        carritoActivoIdx = carritos.size - 1
+                                    },
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.Add, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
                     },
                     navigationIcon = {
                         IconButton(onClick = onDismiss) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
-                        }
-                    },
-                    actions = {
-                        if (carrito.items.isNotEmpty()) {
-                            TextButton(onClick = { updateCarrito { copy(items = emptyList()) } }) {
-                                Text("Limpiar", style = MaterialTheme.typography.labelSmall)
-                            }
                         }
                     }
                 )
@@ -285,31 +337,8 @@ fun PantallaManual(
 
                 Column(modifier = Modifier.fillMaxSize()) {
 
-                    // ── Selector de carritos ──
-                    SelectorCarritoManual(
-                        carritos = carritos,
-                        activoIdx = carritoActivoIdx,
-                        onSeleccionar = { carritoActivoIdx = it },
-                        onAgregar = {
-                            if (carritos.size < 3) {
-                                val newId = (carritos.maxOf { it.id }) + 1
-                                carritos = carritos + CarritoManual(id = newId, modo = carrito.modo)
-                                carritoActivoIdx = carritos.size - 1
-                            }
-                        },
-                        onCerrar = { idx ->
-                            if (carritos.size > 1) {
-                                carritos = carritos.filterIndexed { i, _ -> i != idx }
-                                carritoActivoIdx = minOf(carritoActivoIdx, carritos.size - 1)
-                            }
-                        }
-                    )
-
-                    HorizontalDivider()
-
-                    // ── Catálogo: fila categorías + fila productos ──
+                    // ── Catálogo: chips de categorías + grilla de productos ──
                     Column(modifier = Modifier.weight(1f)) {
-                        // Fila 1: categorías (chips horizontales)
                         androidx.compose.foundation.lazy.LazyRow(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -319,77 +348,46 @@ fun PantallaManual(
                                 val seleccionada = carrito.categoriaSeleccionada == cat
                                 FilterChip(
                                     selected = seleccionada,
-                                    onClick = {
-                                        updateCarrito {
-                                            copy(categoriaSeleccionada = if (seleccionada) null else cat)
-                                        }
-                                    },
+                                    onClick = { updateCarrito { copy(categoriaSeleccionada = if (seleccionada) null else cat) } },
                                     label = { Text(cat, style = MaterialTheme.typography.labelMedium) }
                                 )
                             }
                         }
                         HorizontalDivider()
-                        // Fila 2: productos (más usados si sin filtro, filtrados si hay categoría)
-                        androidx.compose.foundation.lazy.LazyRow(
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(3),
+                            contentPadding = PaddingValues(10.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxSize()
                         ) {
                             items(productosFiltrados, key = { it.id }) { prod ->
-                                val cant = carrito.items
-                                    .firstOrNull { it.productoId == prod.id }?.cantidad ?: 0
-                                ProductoManualCard(
-                                    prod = prod,
-                                    cantEnCarrito = cant,
-                                    onClick = { agregar(prod) }
-                                )
+                                val cant = carrito.items.firstOrNull { it.productoId == prod.id }?.cantidad ?: 0
+                                ProductoManualCard(prod = prod, cantEnCarrito = cant, onClick = { agregar(prod) })
                             }
                         }
                     }
 
                     HorizontalDivider()
 
-                    // ── Mitad inferior: carrito (remito) ──
-                    Column(modifier = Modifier.weight(1f)) {
-                        val LINEAS_REMITO = 6
-                        val totalRemito = carrito.items.sumOf { it.precio * it.cantidad }
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    "Producto",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    "Cant.",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.width(36.dp),
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                )
-                                Text(
-                                    if (totalRemito > 0) "$${"%.0f".format(totalRemito)}" else "Total",
-                                    style = if (totalRemito > 0) MaterialTheme.typography.labelMedium
-                                            else MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (totalRemito > 0) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (totalRemito > 0) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.width(64.dp),
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.End
-                                )
-                            }
-                            HorizontalDivider()
-
-                            val totalLineas = maxOf(LINEAS_REMITO, carrito.items.size)
-                            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    // ── Remito fijo (3 filas) ──
+                    Column {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .padding(horizontal = 16.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Producto", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                            Text("Cant.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(36.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Text("Total", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(60.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        }
+                        HorizontalDivider()
+                        val FILAS_FIJAS = 3
+                        val totalLineas = maxOf(FILAS_FIJAS, carrito.items.size)
+                        LazyColumn(modifier = Modifier.heightIn(max = (44 * FILAS_FIJAS).dp)) {
                                 items(totalLineas) { i ->
                                     val item = carrito.items.getOrNull(i)
                                     Row(

@@ -298,8 +298,8 @@ fun KoskingNavHost(
             PantallaConfigurarLocal(
                 localData = local,
                 cargando = cargando,
-                onGuardar = { nombre, direccion, telefono, horarios ->
-                    localVm.actualizarLocalCompleto(nombre, direccion, telefono, horarios) {
+                onGuardar = { nombre, direccion, telefono ->
+                    localVm.actualizarLocalCompleto(nombre, direccion, telefono) {
                         nav.popBackStack()
                     }
                 },

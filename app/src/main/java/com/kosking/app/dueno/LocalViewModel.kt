@@ -156,7 +156,6 @@ class LocalViewModel @Inject constructor(
         nombre: String,
         direccion: String,
         telefono: String,
-        horarios: Map<String, com.kosking.app.modelo.HorarioDia>,
         onExito: () -> Unit = {}
     ) {
         viewModelScope.launch {
@@ -166,7 +165,6 @@ class LocalViewModel @Inject constructor(
                     nombre = nombre,
                     direccion = direccion,
                     telefono = telefono,
-                    horarios = horarios
                 ) ?: return@launch
                 localRepo.actualizarLocal(local)
                 _nombreLocal.value = nombre

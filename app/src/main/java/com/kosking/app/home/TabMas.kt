@@ -158,7 +158,7 @@ internal fun TabMas(
                 SeccionHeader("MI LOCAL")
                 Card(modifier = Modifier.fillMaxWidth()) {
                     MasItem(Icons.Default.Settings, "Ajustes del local",
-                        "Nombre, horarios, límite de crédito, empleados", onConfiguracion)
+                        "Nombre, dirección, teléfono, empleados", onConfiguracion)
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                     MasItem(Icons.Default.Groups, "Mi Equipo",
                         "Empleados, accesos y actividad", onMiEquipo)

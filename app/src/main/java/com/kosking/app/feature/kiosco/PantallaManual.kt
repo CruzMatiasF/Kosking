@@ -257,13 +257,6 @@ fun PantallaManual(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            "$${"%.0f".format(total)}",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (total > 0) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                         Button(
                             onClick = { mostrarConfirmar = true },
                             enabled = puedeConfirmar && !cargando,
@@ -277,6 +270,13 @@ fun PantallaManual(
                                 fontWeight = FontWeight.Bold
                             )
                         }
+                        Text(
+                            "$${"%.0f".format(total)}",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (total > 0) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }

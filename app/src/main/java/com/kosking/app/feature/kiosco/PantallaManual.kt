@@ -5,9 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -327,77 +324,42 @@ fun PantallaManual(
                     )
                     HorizontalDivider()
 
-                    // ── Mitad superior: catálogo ──
+                    // ── Catálogo: fila categorías + fila productos ──
                     Column(modifier = Modifier.weight(1f)) {
-                        if (carrito.categoriaSeleccionada == null) {
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(3),
-                                contentPadding = PaddingValues(10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                items(categorias) { cat ->
-                                    Card(
-                                        onClick = {
-                                            updateCarrito { copy(categoriaSeleccionada = cat) }
-                                        },
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = MaterialTheme.colorScheme.secondaryContainer
-                                        ),
-                                        modifier = Modifier.aspectRatio(1f)
-                                    ) {
-                                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                            Text(
-                                                cat,
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                                modifier = Modifier.padding(6.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                InputChip(
-                                    selected = true,
+                        // Fila 1: categorías (chips horizontales)
+                        androidx.compose.foundation.lazy.LazyRow(
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(categorias) { cat ->
+                                val seleccionada = carrito.categoriaSeleccionada == cat
+                                FilterChip(
+                                    selected = seleccionada,
                                     onClick = {
-                                        updateCarrito { copy(categoriaSeleccionada = null) }
+                                        updateCarrito {
+                                            copy(categoriaSeleccionada = if (seleccionada) null else cat)
+                                        }
                                     },
-                                    label = {
-                                        Text(
-                                            carrito.categoriaSeleccionada!!,
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                    },
-                                    trailingIcon = {
-                                        Icon(Icons.Default.Close, null, Modifier.size(14.dp))
-                                    }
+                                    label = { Text(cat, style = MaterialTheme.typography.labelMedium) }
                                 )
                             }
-                            androidx.compose.foundation.lazy.LazyRow(
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                items(productosFiltrados, key = { it.id }) { prod ->
-                                    val cant = carrito.items
-                                        .firstOrNull { it.productoId == prod.id }?.cantidad ?: 0
-                                    ProductoManualCard(
-                                        prod = prod,
-                                        cantEnCarrito = cant,
-                                        onClick = { agregar(prod) }
-                                    )
-                                }
+                        }
+                        HorizontalDivider()
+                        // Fila 2: productos (más usados si sin filtro, filtrados si hay categoría)
+                        androidx.compose.foundation.lazy.LazyRow(
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(productosFiltrados, key = { it.id }) { prod ->
+                                val cant = carrito.items
+                                    .firstOrNull { it.productoId == prod.id }?.cantidad ?: 0
+                                ProductoManualCard(
+                                    prod = prod,
+                                    cantEnCarrito = cant,
+                                    onClick = { agregar(prod) }
+                                )
                             }
                         }
                     }

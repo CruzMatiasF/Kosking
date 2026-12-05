@@ -642,7 +642,7 @@ private fun ProductoManualCard(
             containerColor = if (cantEnCarrito > 0) MaterialTheme.colorScheme.primaryContainer
                             else MaterialTheme.colorScheme.surfaceVariant
         ),
-        modifier = Modifier.width(110.dp)
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -681,9 +681,18 @@ private fun ProductoManualCard(
                     prod.nombre,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (prod.detalle.isNotBlank()) {
+                    Text(
+                        prod.detalle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Text(
                     if (prod.ultimoPrecio > 0) "$${"%.0f".format(prod.ultimoPrecio)}" else "—",
                     style = MaterialTheme.typography.bodyMedium,

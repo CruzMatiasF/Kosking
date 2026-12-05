@@ -29,6 +29,7 @@ fun PantallaActivarPlan(
     val context = LocalContext.current
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text("Activar mi local") },

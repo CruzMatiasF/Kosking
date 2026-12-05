@@ -45,6 +45,7 @@ fun PantallaConfigurarPerfil(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text("Información personal") },

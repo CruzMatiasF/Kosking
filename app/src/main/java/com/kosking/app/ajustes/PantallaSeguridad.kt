@@ -95,6 +95,7 @@ fun PantallaSeguridad(onVolver: () -> Unit) {
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text("Seguridad") },

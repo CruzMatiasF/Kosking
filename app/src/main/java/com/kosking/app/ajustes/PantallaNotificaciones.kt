@@ -25,6 +25,7 @@ fun PantallaNotificaciones(
     var notifAcuerdos by remember { mutableStateOf(PreferenciasRepository.getNotifAcuerdos(context)) }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text("Notificaciones") },

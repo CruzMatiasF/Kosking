@@ -48,6 +48,7 @@ fun PantallaDetalleMovimiento(
     var montoCorregido by remember { mutableStateOf("") }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text("Detalle del movimiento") },

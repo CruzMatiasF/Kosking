@@ -45,6 +45,7 @@ fun PantallaConfirmar(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             Column {
                 TopAppBar(

@@ -439,6 +439,7 @@ fun PantallaHome(
                     onActivarPlan = { vistaExtra = VistaExtra.ActivarPlan }
                 )
                 is VistaExtra.MiEquipo -> Scaffold(
+                    contentWindowInsets = WindowInsets(0.dp),
                     topBar = {
                         @OptIn(ExperimentalMaterial3Api::class)
                         TopAppBar(

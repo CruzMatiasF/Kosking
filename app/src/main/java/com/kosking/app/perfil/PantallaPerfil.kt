@@ -26,6 +26,7 @@ fun PantallaPerfil(
     onPrivacidad: () -> Unit,
 ) {
     Scaffold(
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text("Perfil") },

@@ -196,6 +196,7 @@ internal fun PantallaProducto(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text(if (esEdicion) "Editar producto" else "Nuevo producto") },

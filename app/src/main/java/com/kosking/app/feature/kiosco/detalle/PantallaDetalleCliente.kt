@@ -132,6 +132,7 @@ fun PantallaDetalleCliente(
 
     Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
                 Row(

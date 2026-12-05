@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 fun PantallaAcercaDe(onVolver: () -> Unit, onPrivacidad: () -> Unit = {}) {
     val context = LocalContext.current
     Scaffold(
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text("Acerca de Kosking") },

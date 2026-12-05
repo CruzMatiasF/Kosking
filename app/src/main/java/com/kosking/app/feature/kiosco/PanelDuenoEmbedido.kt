@@ -223,7 +223,7 @@ fun PanelDuenoEmbedido(
     // Pantalla manual (Vender o Anotar)
     modoManual?.let { modo ->
         PantallaManual(
-            modo = modo,
+            modoInicial = modo,
             productos = productos,
             clientes = clientes,
             cargando = cargando,

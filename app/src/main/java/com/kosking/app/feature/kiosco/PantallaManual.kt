@@ -41,6 +41,7 @@ enum class ModoManual { VENDER, ANOTAR }
 /** Estado inmutable de un carrito en la pantalla manual. */
 private data class CarritoManual(
     val id: Int,
+    val modo: ModoManual = ModoManual.VENDER,
     val items: List<ItemAnotado> = emptyList(),
     val clienteSeleccionado: Cliente? = null,
     val busquedaCliente: String = "",
@@ -51,7 +52,7 @@ private data class CarritoManual(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaManual(
-    modo: ModoManual,
+    modoInicial: ModoManual = ModoManual.VENDER,
     productos: List<Producto>,
     clientes: List<Cliente>,
     cargando: Boolean,
@@ -61,7 +62,7 @@ fun PantallaManual(
     onAnotacionExitosa: (clienteNombre: String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    var carritos by remember { mutableStateOf(listOf(CarritoManual(id = 1))) }
+    var carritos by remember { mutableStateOf(listOf(CarritoManual(id = 1, modo = modoInicial))) }
     var carritoActivoIdx by remember { mutableStateOf(0) }
     var mostrarConfirmar by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -170,12 +171,12 @@ fun PantallaManual(
         // ── Pantalla confirmar ──────────────────────────────────────────────
         if (mostrarConfirmar) {
             PantallaConfirmar(
-                cliente = if (modo == ModoManual.ANOTAR) carrito.clienteSeleccionado else null,
+                cliente = if (carrito.modo == ModoManual.ANOTAR) carrito.clienteSeleccionado else null,
                 items = carrito.items,
-                tipo = if (modo == ModoManual.VENDER) com.kosking.app.modelo.TipoMovimiento.VENTA else com.kosking.app.modelo.TipoMovimiento.CARGO,
+                tipo = if (carrito.modo == ModoManual.VENDER) com.kosking.app.modelo.TipoMovimiento.VENTA else com.kosking.app.modelo.TipoMovimiento.CARGO,
                 cargando = cargando,
                 onConfirmar = {
-                    if (modo == ModoManual.VENDER) {
+                    if (carrito.modo == ModoManual.VENDER) {
                         val itemsConfirmados = carrito.items
                         onConfirmarVenta(itemsConfirmados, {
                             mostrarConfirmar = false
@@ -230,7 +231,7 @@ fun PantallaManual(
                 TopAppBar(
                     title = {
                         Text(
-                            if (modo == ModoManual.VENDER) "Vender" else "Anotar",
+                            if (carrito.modo == ModoManual.VENDER) "Vender" else "Anotar",
                             fontWeight = FontWeight.Bold
                         )
                     },
@@ -251,7 +252,7 @@ fun PantallaManual(
             bottomBar = {
                 val total = carrito.items.sumOf { it.precio * it.cantidad }
                 val puedeConfirmar = carrito.items.isNotEmpty() &&
-                    (modo == ModoManual.VENDER || carrito.clienteSeleccionado != null)
+                    (carrito.modo == ModoManual.VENDER || carrito.clienteSeleccionado != null)
                 Surface(shadowElevation = 8.dp) {
                     Column(
                         modifier = Modifier
@@ -286,7 +287,7 @@ fun PantallaManual(
                                 .height(48.dp)
                         ) {
                             Text(
-                                if (modo == ModoManual.VENDER) "Cobrar" else "Anotar",
+                                if (carrito.modo == ModoManual.VENDER) "Cobrar" else "Anotar",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -321,8 +322,15 @@ fun PantallaManual(
 
                     HorizontalDivider()
 
+                    // ── Selector de modo por carrito ──
+                    SelectorModoManual(
+                        modo = carrito.modo,
+                        onModo = { updateCarrito { copy(modo = it, clienteSeleccionado = null, busquedaCliente = "", items = emptyList()) } }
+                    )
+                    HorizontalDivider()
+
                     // ── Buscador de cliente (solo Anotar) ──
-                    if (modo == ModoManual.ANOTAR) {
+                    if (carrito.modo == ModoManual.ANOTAR) {
                         if (carrito.clienteSeleccionado == null) {
                             OutlinedTextField(
                                 value = carrito.busquedaCliente,
@@ -625,7 +633,7 @@ fun PantallaManual(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                             .padding(
-                                top = if (modo == ModoManual.ANOTAR) 68.dp else 0.dp
+                                top = if (carrito.modo == ModoManual.ANOTAR) 68.dp else 0.dp
                             )
                             .zIndex(10f)
                             .shadow(8.dp, RoundedCornerShape(12.dp)),
@@ -662,6 +670,29 @@ fun PantallaManual(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SelectorModoManual(
+    modo: ModoManual,
+    onModo: (ModoManual) -> Unit
+) {
+    val opciones = listOf(ModoManual.VENDER to "Vender", ModoManual.ANOTAR to "Anotar")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        opciones.forEach { (tipo, label) ->
+            FilterChip(
+                selected = modo == tipo,
+                onClick = { onModo(tipo) },
+                label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

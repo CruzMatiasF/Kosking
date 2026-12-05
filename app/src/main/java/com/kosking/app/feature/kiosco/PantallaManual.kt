@@ -488,7 +488,6 @@ fun PantallaManual(
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
                                     )
                                 }
-                            }
                         }
                     }
                 }
@@ -497,6 +496,7 @@ fun PantallaManual(
         }
     }
 }
+
 
 @Composable
 private fun SelectorModoManual(

@@ -40,6 +40,7 @@ internal fun EscanerPanel(
     onClienteSelected: (Cliente) -> Unit,
     onBusquedaChange: (String) -> Unit,
     onLimpiarCliente: () -> Unit,
+    onCrearCliente: (nombre: String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var categoriaSeleccionada by remember { mutableStateOf<String?>(null) }
@@ -253,6 +254,18 @@ internal fun EscanerPanel(
                             modifier = Modifier.clickable { onClienteSelected(cliente) }
                         )
                         HorizontalDivider()
+                    }
+                    if (filtradosCliente.none { it.nombre.equals(busquedaCliente.trim(), ignoreCase = true) }) {
+                        ListItem(
+                            headlineContent = {
+                                Text(
+                                    "+ Crear \"${busquedaCliente.trim()}\"",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            modifier = Modifier.clickable { onCrearCliente(busquedaCliente.trim()) }
+                        )
                     }
                 }
             }

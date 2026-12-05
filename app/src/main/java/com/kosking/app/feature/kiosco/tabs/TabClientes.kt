@@ -58,11 +58,12 @@ fun TabClientes(
             })
     }
 
-    Column(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 12.dp, top = 4.dp),
+                .padding(start = 4.dp, end = 4.dp, top = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onVolver != null) {
@@ -78,6 +79,13 @@ fun TabClientes(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
+            IconButton(onClick = { vistaLista = !vistaLista }) {
+                Icon(
+                    if (vistaLista) Icons.Default.GridView else Icons.AutoMirrored.Filled.ViewList,
+                    contentDescription = "Cambiar vista",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         val limite = ClientesViewModel.LIMITE_CLIENTES_GRATIS
         if (clientes.size >= (limite * 0.8).toInt()) {
@@ -101,12 +109,8 @@ fun TabClientes(
         BarraFiltrosClientes(
             busqueda = busqueda,
             orden = orden,
-            vistaLista = vistaLista,
             onBusquedaChange = { busqueda = it },
             onOrdenChange = { orden = it },
-            onVistaChange = { vistaLista = it },
-            onAgregarCliente = onAgregarCliente,
-            esEmpleado = esEmpleado
         )
 
         if (cargandoInicial && clientes.isEmpty()) {
@@ -231,6 +235,15 @@ fun TabClientes(
                 item { Spacer(Modifier.height(80.dp)) }
             }
         }
+    } // end Column
+    if (!esEmpleado) {
+        FloatingActionButton(
+            onClick = onAgregarCliente,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+        ) {
+            Icon(Icons.Default.PersonAdd, "Agregar cliente")
+        }
     }
+    } // end Box
 }
 

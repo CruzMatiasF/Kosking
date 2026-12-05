@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,16 +29,11 @@ import java.util.Date
 internal fun BarraFiltrosClientes(
     busqueda: String,
     orden: String,
-    vistaLista: Boolean,
     onBusquedaChange: (String) -> Unit,
     onOrdenChange: (String) -> Unit,
-    onVistaChange: (Boolean) -> Unit,
-    onAgregarCliente: () -> Unit,
-    esEmpleado: Boolean = false
 ) {
     var mostrarOrden by remember { mutableStateOf(false) }
 
-    // Fila: buscador + agregar
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -69,7 +63,6 @@ internal fun BarraFiltrosClientes(
                 Icon(Icons.Default.Close, "Limpiar", Modifier.size(16.dp).clickable { onBusquedaChange("") }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        // Ordenar
         Box {
             IconButton(onClick = { mostrarOrden = true }, modifier = Modifier.size(44.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Icon(Icons.Default.SwapVert, "Ordenar", Modifier.size(20.dp))
@@ -80,18 +73,7 @@ internal fun BarraFiltrosClientes(
                 DropdownMenuItem(text = { Text("Última visita") }, onClick = { onOrdenChange("visita"); mostrarOrden = false }, leadingIcon = { if (orden == "visita") Icon(Icons.Default.Check, null, Modifier.size(16.dp)) })
             }
         }
-        // Vista
-        IconButton(onClick = { onVistaChange(!vistaLista) }, modifier = Modifier.size(44.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-            Icon(if (vistaLista) Icons.Default.GridView else Icons.AutoMirrored.Filled.ViewList, "Vista", Modifier.size(20.dp))
-        }
-        // Agregar
-        if (!esEmpleado) {
-            FilledIconButton(onClick = onAgregarCliente, modifier = Modifier.size(44.dp)) {
-                Icon(Icons.Default.PersonAdd, "Agregar cliente", Modifier.size(20.dp))
-            }
-        }
     }
-
 }
 
 @Composable

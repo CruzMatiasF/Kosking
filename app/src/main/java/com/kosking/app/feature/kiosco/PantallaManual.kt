@@ -246,20 +246,30 @@ fun PantallaManual(
                 )
             },
             bottomBar = {
+                val total = carrito.items.sumOf { it.precio * it.cantidad }
                 val puedeConfirmar = carrito.items.isNotEmpty()
                 Surface(shadowElevation = 8.dp) {
-                    Box(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Text(
+                            "$${"%.0f".format(total)}",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (total > 0) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Button(
                             onClick = { mostrarConfirmar = true },
                             enabled = puedeConfirmar && !cargando,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
+                                .weight(1f)
+                                .height(52.dp)
                         ) {
                             Text(
                                 "Continuar",

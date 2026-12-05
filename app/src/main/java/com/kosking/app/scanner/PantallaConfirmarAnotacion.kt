@@ -1,8 +1,10 @@
 package com.kosking.app.scanner
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -10,8 +12,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.modelo.ItemAnotado
 
@@ -19,6 +23,11 @@ import com.kosking.app.modelo.ItemAnotado
 @Composable
 fun PantallaConfirmar(
     cliente: Cliente?,
+    clientes: List<Cliente> = emptyList(),
+    busquedaCliente: String = "",
+    onBusquedaChanged: (String) -> Unit = {},
+    onClienteSeleccionado: (Cliente) -> Unit = {},
+    onLimpiarCliente: () -> Unit = {},
     items: List<ItemAnotado>,
     tipo: com.kosking.app.modelo.TipoMovimiento,
     cargando: Boolean,
@@ -28,6 +37,10 @@ fun PantallaConfirmar(
     val total = items.sumOf { it.precio * it.cantidad }
     val esCargo = tipo == com.kosking.app.modelo.TipoMovimiento.CARGO
     val itemsSinPrecio = items.filter { it.precio == 0.0 }
+    val clientesFiltrados = remember(clientes, busquedaCliente) {
+        if (busquedaCliente.isBlank()) emptyList()
+        else clientes.filter { it.nombre.contains(busquedaCliente, ignoreCase = true) }.take(5)
+    }
 
     Scaffold(
         topBar = {
@@ -84,7 +97,7 @@ fun PantallaConfirmar(
                 }
                 Button(
                     onClick = onConfirmar,
-                    enabled = !cargando,
+                    enabled = !cargando && (!esCargo || cliente != null),
                     modifier = Modifier.fillMaxWidth().height(56.dp)
                 ) {
                     if (cargando) {
@@ -108,10 +121,88 @@ fun PantallaConfirmar(
             }
         }
     ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        // ── Búsqueda de cliente (modo Anotar) ──
+        if (esCargo) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                if (cliente == null) {
+                    OutlinedTextField(
+                        value = busquedaCliente,
+                        onValueChange = onBusquedaChanged,
+                        placeholder = { Text("¿A quién anotamos?") },
+                        leadingIcon = { Icon(Icons.Default.Person, null, Modifier.size(18.dp)) },
+                        trailingIcon = {
+                            if (busquedaCliente.isNotBlank())
+                                IconButton(onClick = { onBusquedaChanged("") }) {
+                                    Icon(Icons.Default.Clear, null, Modifier.size(16.dp))
+                                }
+                        },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        shape = MaterialTheme.shapes.medium
+                    )
+                    if (clientesFiltrados.isNotEmpty()) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .padding(top = 68.dp)
+                                .zIndex(10f)
+                                .shadow(8.dp, RoundedCornerShape(12.dp)),
+                            shape = RoundedCornerShape(12.dp),
+                            tonalElevation = 4.dp
+                        ) {
+                            Column {
+                                clientesFiltrados.forEach { c ->
+                                    ListItem(
+                                        headlineContent = { Text(c.nombre, fontWeight = FontWeight.Medium) },
+                                        supportingContent = {
+                                            if (c.deudaTotal > 0)
+                                                Text(
+                                                    "Debe \$${c.deudaTotal.toInt()}",
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                        },
+                                        modifier = Modifier.clickable { onClienteSeleccionado(c) }
+                                    )
+                                    if (c != clientesFiltrados.last()) HorizontalDivider()
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Default.Person, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            cliente.nombre,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = { onLimpiarCliente() },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(Icons.Default.Close, null, Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
+            HorizontalDivider()
+        }
+
         LazyColumn(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+                .weight(1f)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
@@ -196,5 +287,6 @@ fun PantallaConfirmar(
                 if (item != items.last()) HorizontalDivider(thickness = 0.5.dp)
             }
         }
+        } // end Column
     }
 }

@@ -25,7 +25,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kosking.app.modelo.Cliente
@@ -82,11 +81,6 @@ fun PantallaManual(
             .filter { carrito.categoriaSeleccionada == null || it.categoria.ifBlank { "Otros" } == carrito.categoriaSeleccionada }
             .sortedByDescending { it.vecesUsado }
     }
-    val clientesFiltrados = remember(clientes, carrito.busquedaCliente) {
-        if (carrito.busquedaCliente.isBlank()) emptyList()
-        else clientes.filter { it.nombre.contains(carrito.busquedaCliente, ignoreCase = true) }.take(5)
-    }
-
     var productoParaGramos by remember { mutableStateOf<Producto?>(null) }
     var gramosTexto by remember { mutableStateOf("") }
 
@@ -172,6 +166,11 @@ fun PantallaManual(
         if (mostrarConfirmar) {
             PantallaConfirmar(
                 cliente = if (carrito.modo == ModoManual.ANOTAR) carrito.clienteSeleccionado else null,
+                clientes = if (carrito.modo == ModoManual.ANOTAR) clientes else emptyList(),
+                busquedaCliente = carrito.busquedaCliente,
+                onBusquedaChanged = { q -> updateCarrito { copy(busquedaCliente = q, mostrarSugerencias = q.isNotBlank()) } },
+                onClienteSeleccionado = { c -> updateCarrito { copy(clienteSeleccionado = c, busquedaCliente = "", mostrarSugerencias = false) } },
+                onLimpiarCliente = { updateCarrito { copy(clienteSeleccionado = null, busquedaCliente = "", mostrarSugerencias = false) } },
                 items = carrito.items,
                 tipo = if (carrito.modo == ModoManual.VENDER) com.kosking.app.modelo.TipoMovimiento.VENTA else com.kosking.app.modelo.TipoMovimiento.CARGO,
                 cargando = cargando,
@@ -251,8 +250,7 @@ fun PantallaManual(
             },
             bottomBar = {
                 val total = carrito.items.sumOf { it.precio * it.cantidad }
-                val puedeConfirmar = carrito.items.isNotEmpty() &&
-                    (carrito.modo == ModoManual.VENDER || carrito.clienteSeleccionado != null)
+                val puedeConfirmar = carrito.items.isNotEmpty()
                 Surface(shadowElevation = 8.dp) {
                     Column(
                         modifier = Modifier
@@ -328,72 +326,6 @@ fun PantallaManual(
                         onModo = { updateCarrito { copy(modo = it, clienteSeleccionado = null, busquedaCliente = "", items = emptyList()) } }
                     )
                     HorizontalDivider()
-
-                    // ── Buscador de cliente (solo Anotar) ──
-                    if (carrito.modo == ModoManual.ANOTAR) {
-                        if (carrito.clienteSeleccionado == null) {
-                            OutlinedTextField(
-                                value = carrito.busquedaCliente,
-                                onValueChange = { q ->
-                                    updateCarrito {
-                                        copy(busquedaCliente = q, mostrarSugerencias = q.isNotBlank())
-                                    }
-                                },
-                                placeholder = { Text("Buscar cliente…") },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Person, null, Modifier.size(18.dp))
-                                },
-                                trailingIcon = {
-                                    if (carrito.busquedaCliente.isNotBlank())
-                                        IconButton(
-                                            onClick = {
-                                                updateCarrito {
-                                                    copy(busquedaCliente = "", mostrarSugerencias = false)
-                                                }
-                                            }
-                                        ) {
-                                            Icon(Icons.Default.Clear, null, Modifier.size(16.dp))
-                                        }
-                                },
-                                singleLine = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                shape = MaterialTheme.shapes.medium
-                            )
-                        } else {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Person, null,
-                                    Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    carrito.clienteSeleccionado!!.nombre,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                IconButton(
-                                    onClick = {
-                                        updateCarrito {
-                                            copy(clienteSeleccionado = null, busquedaCliente = "")
-                                        }
-                                    },
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(Icons.Default.Close, null, Modifier.size(16.dp))
-                                }
-                            }
-                        }
-                        HorizontalDivider()
-                    }
 
                     // ── Mitad superior: catálogo ──
                     Column(modifier = Modifier.weight(1f)) {
@@ -626,49 +558,6 @@ fun PantallaManual(
                     }
                 }
 
-                // ── Dropdown flotante de clientes ──
-                if (carrito.mostrarSugerencias && clientesFiltrados.isNotEmpty()) {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .padding(
-                                top = if (carrito.modo == ModoManual.ANOTAR) 68.dp else 0.dp
-                            )
-                            .zIndex(10f)
-                            .shadow(8.dp, RoundedCornerShape(12.dp)),
-                        shape = RoundedCornerShape(12.dp),
-                        tonalElevation = 4.dp
-                    ) {
-                        Column {
-                            clientesFiltrados.forEach { cliente ->
-                                ListItem(
-                                    headlineContent = {
-                                        Text(cliente.nombre, fontWeight = FontWeight.Medium)
-                                    },
-                                    supportingContent = {
-                                        if (cliente.deudaTotal > 0)
-                                            Text(
-                                                "Deuda: $${"%.0f".format(cliente.deudaTotal)}",
-                                                color = MaterialTheme.colorScheme.error,
-                                                style = MaterialTheme.typography.bodySmall
-                                            )
-                                    },
-                                    modifier = Modifier.clickable {
-                                        updateCarrito {
-                                            copy(
-                                                clienteSeleccionado = cliente,
-                                                busquedaCliente = "",
-                                                mostrarSugerencias = false
-                                            )
-                                        }
-                                    }
-                                )
-                                if (cliente != clientesFiltrados.last()) HorizontalDivider()
-                            }
-                        }
-                    }
-                }
             }
         }
     }

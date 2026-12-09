@@ -116,6 +116,7 @@ dependencies {
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)
+    implementation(libs.billing.ktx)
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

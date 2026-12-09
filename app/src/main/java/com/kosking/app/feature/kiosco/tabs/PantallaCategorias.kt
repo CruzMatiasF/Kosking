@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kosking.app.modelo.CategoriaLocal
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PantallaCategorias(
@@ -67,7 +68,8 @@ internal fun PantallaCategorias(
                         Spacer(Modifier.width(4.dp))
                         Text("Nueva")
                     }
-                }
+                },
+                windowInsets = WindowInsets(0.dp)
             )
         }
     ) { padding ->
@@ -92,7 +94,7 @@ internal fun PantallaCategorias(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        "Creá categorías para organizar tus productos.\nPodés indicar si se venden por unidad o por peso.",
+                        "Creá categorías para organizar tus productos.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center

@@ -104,7 +104,8 @@ private fun formatearFechaExtracto(fecha: Date): String {
 @Composable
 fun FilaExtracto(
     visita: VisitaExtracto,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onCompartir: (() -> Unit)? = null,
 ) {
     val esCargo = visita.tipo != com.kosking.app.modelo.TipoMovimiento.PAGO
     val tachado = visita.tachado
@@ -198,6 +199,16 @@ fun FilaExtracto(
                         "Saldo $${ "%,.0f".format(visita.saldoAcumulado) }",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            if (onCompartir != null) {
+                IconButton(onClick = onCompartir, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        Icons.Default.Share,
+                        contentDescription = "Compartir comprobante",
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

@@ -47,7 +47,8 @@ private val slides = listOf(
 @Composable
 fun PantallaOnboarding(
     onEmpezar: () -> Unit,
-    onSaltar: () -> Unit
+    onSaltar: () -> Unit,
+    onYaTengoCuenta: () -> Unit = {},
 ) {
     val pagerState = rememberPagerState(pageCount = { slides.size })
     val scope = rememberCoroutineScope()
@@ -116,6 +117,12 @@ fun PantallaOnboarding(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
+            }
+            if (esUltimaSlide) {
+                TextButton(onClick = onYaTengoCuenta) {
+                    Text("Ya tengo cuenta — Iniciar sesión",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }

@@ -36,12 +36,12 @@ import com.kosking.app.perfil.PantallaConfigurarPerfil
 import com.kosking.app.ajustes.PantallaSeguridad
 import com.kosking.app.ajustes.PantallaConfiguracion
 import com.kosking.app.ajustes.PantallaAcercaDe
-import com.kosking.app.ajustes.PantallaNotificaciones
-import com.kosking.app.ajustes.PantallaActivarPlan
+import com.kosking.app.ajustes.PantallaMiPlan
 import com.kosking.app.ajustes.PantallaApariencia
 import com.kosking.app.ajustes.PantallaExportar
 import com.kosking.app.ajustes.PantallaSoporte
-import com.kosking.app.modelo.tienePlan
+import com.kosking.app.datos.PreferenciasRepository
+import com.kosking.app.modelo.puedeUsarFeaturesPremium
 import kotlinx.coroutines.launch
 
 private val VistaExtraSaver = Saver<VistaExtra, Int>(
@@ -54,14 +54,13 @@ private val VistaExtraSaver = Saver<VistaExtra, Int>(
             is VistaExtra.PoliticaPrivacidad -> 4
             is VistaExtra.ConfigurarPerfil -> 5
             is VistaExtra.Configuracion    -> 6
-            is VistaExtra.Notificaciones   -> 7
             is VistaExtra.Apariencia       -> 8
             is VistaExtra.Exportar         -> 9
             is VistaExtra.MiEquipo         -> 10
             is VistaExtra.Soporte          -> 11
             is VistaExtra.AcercaDe         -> 12
             is VistaExtra.Alertas          -> 13
-            is VistaExtra.ActivarPlan      -> 14
+            is VistaExtra.MiPlan           -> 14
         }
     },
     restore = { n ->
@@ -72,14 +71,13 @@ private val VistaExtraSaver = Saver<VistaExtra, Int>(
             4  -> VistaExtra.PoliticaPrivacidad
             5  -> VistaExtra.ConfigurarPerfil
             6  -> VistaExtra.Configuracion
-            7  -> VistaExtra.Notificaciones
             8  -> VistaExtra.Apariencia
             9  -> VistaExtra.Exportar
             10 -> VistaExtra.MiEquipo
             11 -> VistaExtra.Soporte
             12 -> VistaExtra.AcercaDe
             13 -> VistaExtra.Alertas
-            14 -> VistaExtra.ActivarPlan
+            14 -> VistaExtra.MiPlan
             else -> VistaExtra.Ninguna
         }
     }
@@ -93,14 +91,13 @@ internal sealed class VistaExtra {
     object PoliticaPrivacidad : VistaExtra()
     object ConfigurarPerfil : VistaExtra()
     object Configuracion : VistaExtra()
-    object Notificaciones : VistaExtra()
     object Apariencia : VistaExtra()
     object Exportar : VistaExtra()
     object MiEquipo : VistaExtra()
     object Soporte : VistaExtra()
     object AcercaDe : VistaExtra()
     object Alertas : VistaExtra()
-    object ActivarPlan : VistaExtra()
+    object MiPlan : VistaExtra()
 }
 
 internal enum class TabNav(val titulo: String) {
@@ -121,10 +118,6 @@ fun PantallaHome(
     equipoVm: EquipoViewModel,
     movimientosVm: MovimientosViewModel,
     productosVm: ProductosViewModel,
-    onSoyDueno: () -> Unit,
-    onSoyEmpleado: () -> Unit,
-    onIniciarSesion: () -> Unit,
-    onRegistrarse: () -> Unit = {},
     onCerrarSesionCuenta: () -> Unit,
     onCerrarSesionEmpleado: () -> Unit = {},
     onMiLocal: () -> Unit = {},
@@ -152,11 +145,9 @@ fun PantallaHome(
 
     LaunchedEffect(abrirEscaner) {
         if (abrirEscaner) {
-            if (localData.tienePlan) {
+            if (esDueno || esEmpleado) {
                 tabNav = TabNav.ESCANER
                 escanerDesdeWidget = true
-            } else {
-                vistaExtra = VistaExtra.ActivarPlan
             }
             onEscanerConsumido()
         }
@@ -185,21 +176,15 @@ fun PantallaHome(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            val sinRol = estaLogueado && !esDueno && !esEmpleado
-            if (!enSubPantalla && (esDueno || sinRol || esEmpleado) && tabNav != TabNav.ESCANER) {
+            if (!enSubPantalla && (esDueno || esEmpleado) && tabNav != TabNav.ESCANER) {
                 NavigationBar {
                     TabNav.entries.forEach { tab ->
-                        val deshabilitada = sinRol && (tab == TabNav.CLIENTES || tab == TabNav.HISTORIAL)
                         if (tab == TabNav.ESCANER) {
                             NavigationBarItem(
                                 selected = false,
                                 onClick = {
-                                    if (localData.tienePlan) {
-                                        tabNav = TabNav.ESCANER
-                                        escanerDesdeWidget = false
-                                    } else {
-                                        vistaExtra = VistaExtra.ActivarPlan
-                                    }
+                                    tabNav = TabNav.ESCANER
+                                    escanerDesdeWidget = false
                                 },
                                 icon = {
                                     Surface(
@@ -217,11 +202,7 @@ fun PantallaHome(
                         } else {
                             NavigationBarItem(
                                 selected = tabNav == tab,
-                                onClick = {
-                                    if (deshabilitada) scope.launch { snackbarHostState.showSnackbar("Primero creá tu local para acceder a esta sección") }
-                                    else tabNav = tab
-                                },
-                                enabled = !deshabilitada,
+                                onClick = { tabNav = tab },
                                 icon = {
                                     Icon(
                                         when (tab) {
@@ -242,13 +223,15 @@ fun PantallaHome(
             }
         }
     ) { padding ->
-        Box(modifier = Modifier.padding(padding)) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.weight(1f)) {
             // NavDueno sub-screens — render over any tab when active
             if (vistaDueno !is NavDueno.Panel) {
                 when (val vista = vistaDueno) {
                     is NavDueno.AgregarCliente -> PantallaAgregarCliente(
                         onVolver = { vistaDueno = NavDueno.Panel },
-                        onActivarPlan = { vistaDueno = NavDueno.Panel; vistaExtra = VistaExtra.ActivarPlan },
                         vm = clientesVm
                     )
                     is NavDueno.DetalleCliente -> PantallaDetalleCliente(
@@ -261,7 +244,7 @@ fun PantallaHome(
                         esEmpleado = esEmpleado,
                         puedeVerDeuda = if (sesion is SesionState.Empleado) sesion.puedeVerDeuda else true,
                         nombreLocal = localData?.nombre ?: "",
-                        tienePlan = localData.tienePlan
+                        puedeUsarFeaturesPremium = localData.puedeUsarFeaturesPremium
                     )
                     is NavDueno.DetalleMovimiento -> PantallaDetalleMovimiento(
                         movimientoId = vista.id,
@@ -279,15 +262,13 @@ fun PantallaHome(
                         nombreLocal = localData?.nombre ?: "",
                         onVolver = { vistaDueno = NavDueno.Panel },
                         onEliminarCliente = { c -> clientesVm.eliminarCliente(c) },
-                        esEmpleado = esEmpleado
+                        esEmpleado = esEmpleado,
                     )
                     is NavDueno.HistorialVentas -> {
                         val ventasLocal by movimientosVm.ventasLocal.collectAsState()
-                        val clienteMap = remember(clientes) { clientes.associateBy { it.id } }
                         PantallaHistorialVentas(
                             ventas = ventasLocal,
-                            movimientos = movimientos,
-                            clienteMap = clienteMap,
+                            nombreLocal = localData?.nombre ?: "",
                             onVolver = { vistaDueno = NavDueno.Panel }
                         )
                     }
@@ -315,15 +296,13 @@ fun PantallaHome(
             } else {
                 // Tab content
                 when (tabNav) {
-                    TabNav.MI_LOCAL -> TabLocalScreen(
+                    TabNav.MI_LOCAL -> TabInicioScreen(
                         sesion = sesion,
                         localVm = localVm,
                         clientesVm = clientesVm,
                         equipoVm = equipoVm,
                         movimientosVm = movimientosVm,
                         productosVm = productosVm,
-                        snackbarHostState = snackbarHostState,
-                        scope = scope,
                         onVerClientes = { vistaDueno = NavDueno.Clientes },
                         onAbrirAgregarCliente = { vistaDueno = NavDueno.AgregarCliente },
                         onAbrirDetalleCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
@@ -333,9 +312,8 @@ fun PantallaHome(
                         onVerCuaderno = { tabNav = TabNav.HISTORIAL },
                         onVerTodasVentas = { vistaDueno = NavDueno.HistorialVentas },
                         onCerrarSesionEmpleado = onCerrarSesionEmpleado,
-                        onRegistrarse = onRegistrarse,
-                        onIniciarSesion = onIniciarSesion,
-                        onAbrirPerfil = { vistaExtra = VistaExtra.Perfil }
+                        onAbrirPerfil = { vistaExtra = VistaExtra.Perfil },
+                        onActivarPlan = { vistaExtra = VistaExtra.MiPlan },
                     )
                     TabNav.CLIENTES -> TabClientesScreen(
                         clientesVm = clientesVm,
@@ -345,42 +323,50 @@ fun PantallaHome(
                         onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
                         onAgregarCliente = { vistaDueno = NavDueno.AgregarCliente }
                     )
-                    TabNav.ESCANER -> PantallaEscaner(
-                        localVm = localVm,
-                        clientesVm = clientesVm,
-                        movimientosVm = movimientosVm,
-                        productosVm = productosVm,
-                        onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = ModoEscaner.VENTA },
-                        modoInicial = escanerModoInicial,
-                        tieneLocal = esDueno || esEmpleado
-                    )
-                    TabNav.HISTORIAL -> TabHistorialScreen(
+                    TabNav.ESCANER -> if (!esDueno && !esEmpleado) {
+                        EscanerSinLocal(
+                            onCrearLocal = { tabNav = TabNav.MAS },
+                            onCerrar = { tabNav = TabNav.MI_LOCAL }
+                        )
+                    } else {
+                        PantallaEscaner(
+                            localVm = localVm,
+                            clientesVm = clientesVm,
+                            movimientosVm = movimientosVm,
+                            productosVm = productosVm,
+                            onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = ModoEscaner.VENTA },
+                            onVerPlanes = { vistaExtra = VistaExtra.MiPlan },
+                            modoInicial = escanerModoInicial,
+                            tieneLocal = esDueno || esEmpleado,
+                            esEmpleado = esEmpleado
+                        )
+                    }
+                    TabNav.HISTORIAL -> TabCuadernoScreen(
                         movimientosVm = movimientosVm,
                         clientesVm = clientesVm,
                         localVm = localVm,
                         onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) }
                     )
-                    TabNav.MAS -> TabMasScreen(
+                    TabNav.MAS -> TabMas(
                         sesion = sesion,
-                        onSoyDueno = { onSoyDueno(); tabNav = TabNav.MI_LOCAL },
-                        onSoyEmpleado = onSoyEmpleado,
-                        onIniciarSesion = onIniciarSesion,
-                        onRegistrarse = onRegistrarse,
                         onCerrarSesion = onCerrarSesionCuenta,
                         onConfigurarPerfil = { vistaExtra = VistaExtra.ConfigurarPerfil },
                         onAbrirPerfil = { vistaExtra = VistaExtra.Perfil },
                         onConfiguracion = { if (esDueno) onMiLocal() else vistaExtra = VistaExtra.Configuracion },
-                        onNotificaciones = { vistaExtra = VistaExtra.Notificaciones },
                         onApariencia = { vistaExtra = VistaExtra.Apariencia },
                         onExportar = { vistaExtra = VistaExtra.Exportar },
                         onMiEquipo = { vistaExtra = VistaExtra.MiEquipo },
+                        onMiPlan = { vistaExtra = VistaExtra.MiPlan },
                         onSoporte = { vistaExtra = VistaExtra.Soporte },
                         onAcercaDe = { vistaExtra = VistaExtra.AcercaDe }
                     )
                 }
             }
 
-            // VistaExtra overlays — render on top of everything
+        } // end Box weight(1f)
+        } // end Column
+
+            // VistaExtra overlays — render on top of everything, full screen
             when (vistaExtra) {
                 is VistaExtra.Perfil -> PantallaPerfil(
                     nombreUsuario = nombreUsuario,
@@ -419,10 +405,6 @@ fun PantallaHome(
                     onSoporte = { vistaExtra = VistaExtra.Soporte },
                     onCerrarSesion = onCerrarSesionCuenta
                 )
-                is VistaExtra.Notificaciones -> PantallaNotificaciones(
-                    esDueno = esDueno,
-                    onVolver = { vistaExtra = VistaExtra.Ninguna }
-                )
                 is VistaExtra.Alertas -> PantallaAlertas(
                     clientes = clientes,
                     onVolver = { vistaExtra = VistaExtra.Ninguna }
@@ -436,10 +418,9 @@ fun PantallaHome(
                     localVm = localVm,
                     movimientosVm = movimientosVm,
                     onVolver = { vistaExtra = VistaExtra.Ninguna },
-                    onActivarPlan = { vistaExtra = VistaExtra.ActivarPlan }
+                    onVerPlanes = { vistaExtra = VistaExtra.MiPlan }
                 )
                 is VistaExtra.MiEquipo -> Scaffold(
-                    contentWindowInsets = WindowInsets(0.dp),
                     topBar = {
                         @OptIn(ExperimentalMaterial3Api::class)
                         TopAppBar(
@@ -458,8 +439,8 @@ fun PantallaHome(
                             movimientos = movimientos,
                             onEliminarEmpleado = { equipoVm.eliminarEmpleado(it) },
                             vm = equipoVm,
-                            tienePlan = localData.tienePlan,
-                            onActivarPlan = { vistaExtra = VistaExtra.ActivarPlan }
+                            puedeUsarFeaturesPremium = localData.puedeUsarFeaturesPremium,
+                            onVerPlanes = { vistaExtra = VistaExtra.MiPlan }
                         )
                     }
                 }
@@ -470,72 +451,69 @@ fun PantallaHome(
                     onVolver = { vistaExtra = VistaExtra.Ninguna },
                     onPrivacidad = { vistaExtra = VistaExtra.PoliticaPrivacidad }
                 )
-                is VistaExtra.ActivarPlan -> PantallaActivarPlan(
-                    localId = localData?.id ?: "",
-                    localNombre = localData?.nombre ?: "",
-                    onVolver = { vistaExtra = VistaExtra.Ninguna }
+                is VistaExtra.MiPlan -> PantallaMiPlan(
+                    onVolver = { vistaExtra = VistaExtra.Ninguna },
+                    localVm = localVm,
                 )
                 else -> {}
             }
-        }
+        } // end Box fillMaxSize
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PerfilSheet(
-    sesion: SesionState,
-    onDismiss: () -> Unit,
-    onConfigurarPerfil: () -> Unit
+private fun EscanerSinLocal(
+    onCrearLocal: () -> Unit,
+    onCerrar: () -> Unit,
 ) {
-    val estaLogueado = sesion.estaLogueado
-    val nombreUsuario = sesion.nombre
-    val esDueno = sesion is SesionState.Dueno
-    val esEmpleado = sesion is SesionState.Empleado
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (estaLogueado && nombreUsuario.isNotBlank()) {
-                Surface(
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(64.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Text(
-                            nombreUsuario.first().uppercase(),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = onCerrar) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
                     }
                 }
-                Text(nombreUsuario, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    when {
-                        esDueno -> "Dueño de local"
-                        esEmpleado -> "Empleado"
-                        else -> "Sin local asignado"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                Icon(Icons.Default.Person, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("No iniciaste sesión", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            HorizontalDivider()
-            Button(onClick = onConfigurarPerfil, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Settings, null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Configurar perfil")
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                Icons.Default.QrCodeScanner, null,
+                modifier = Modifier.size(64.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.height(20.dp))
+            Text(
+                "Escáner de código de barras",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Para usar el escáner necesitás crear tu local o unirte al de un dueño.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Spacer(Modifier.height(32.dp))
+            Button(
+                onClick = onCrearLocal,
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                Text("Crear o unirme a un local", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
         }
     }
 }
+

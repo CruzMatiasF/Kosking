@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kosking.app.modelo.Producto
+import com.kosking.app.modelo.esPorPeso
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,6 +127,10 @@ internal fun ScannerProductoCard(
                         Text("$cantEnCarrito")
                     }
                 }
+                if (prod.esPorPeso) {
+                    Text("⚖", style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(2.dp))
+                }
             }
             Column(modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp)) {
                 Text(
@@ -182,8 +187,16 @@ internal fun ItemRemitoRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (item.gramos > 0) {
+                Text(
+                    "${item.gramos}g",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
-        // Controles cantidad
+        // Controles cantidad (ocultos para productos por peso)
+        if (item.gramos == 0) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(
                 onClick = { onCambiarCantidad(item, item.cantidad - 1) },
@@ -204,6 +217,7 @@ internal fun ItemRemitoRow(
             ) {
                 Icon(Icons.Default.Add, null, Modifier.size(16.dp))
             }
+        }
         }
         // Precio
         Text(

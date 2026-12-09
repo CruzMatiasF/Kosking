@@ -6,6 +6,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.storage.FirebaseStorage
 import com.kosking.app.modelo.Producto
+import com.kosking.app.modelo.esPorPeso
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -42,9 +43,14 @@ object ProductoRepository : IProductoRepository {
             val precioUnit = if (cantidad > 0) precio / cantidad else precio
             val existente = productosEnMemoria.firstOrNull { it.nombre.equals(nombre, ignoreCase = true) }
             if (existente != null) {
+                // Productos por peso: no pisar ultimoPrecio (ya es precio/100g, no el precio del pesaje)
+                val updates: Map<String, Any> = if (existente.esPorPeso)
+                    mapOf("vecesUsado" to FieldValue.increment(1))
+                else
+                    mapOf("ultimoPrecio" to precioUnit, "vecesUsado" to FieldValue.increment(1))
                 batch.set(
                     db.collection("productos").document(existente.id),
-                    mapOf("ultimoPrecio" to precioUnit, "vecesUsado" to FieldValue.increment(1)),
+                    updates,
                     SetOptions.merge()
                 )
             } else {

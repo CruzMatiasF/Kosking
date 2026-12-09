@@ -27,7 +27,7 @@ import kotlinx.coroutines.tasks.await
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val usuarioRepo: IUsuarioRepository,
 ) : ViewModel() {
 

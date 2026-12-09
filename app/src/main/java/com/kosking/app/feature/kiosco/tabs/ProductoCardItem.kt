@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kosking.app.modelo.Producto
+import com.kosking.app.modelo.esPorPeso
 
 @Composable
 internal fun ProductoCard(
@@ -86,6 +87,16 @@ internal fun ProductoCard(
                         Icon(Icons.Default.AddAPhoto, null, Modifier.size(28.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                     }
+                    if (prod.esPorPeso) {
+                        Surface(
+                            modifier = Modifier.align(Alignment.BottomStart).padding(4.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+                        ) {
+                            Text("⚖", style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                        }
+                    }
                 }
                 Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -129,7 +140,8 @@ internal fun ProductoCard(
                     } else if (prod.ultimoPrecio > 0) {
                         Row(verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("$${"%.0f".format(prod.ultimoPrecio)}",
+                            Text(
+                                "$${"%.0f".format(prod.ultimoPrecio)}${if (prod.esPorPeso) "/100g" else ""}",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
                                 modifier = if (!esEmpleado) Modifier.clickable { editandoPrecio = true } else Modifier)
@@ -196,7 +208,13 @@ internal fun ProductoListItem(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(editandoPrecio) { if (editandoPrecio) focusRequester.requestFocus() }
     ListItem(
-        headlineContent = { Text(prod.nombre, fontWeight = FontWeight.Medium) },
+        headlineContent = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(prod.nombre, fontWeight = FontWeight.Medium)
+                if (prod.esPorPeso) Text("⚖", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary)
+            }
+        },
         supportingContent = {
             Column {
                 if (prod.detalle.isNotBlank()) {
@@ -267,7 +285,8 @@ internal fun ProductoListItem(
                 } else if (prod.ultimoPrecio > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("$${"%.0f".format(prod.ultimoPrecio)}",
+                        Text(
+                            "$${"%.0f".format(prod.ultimoPrecio)}${if (prod.esPorPeso) "/100g" else ""}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,

@@ -88,24 +88,6 @@ fun TabClientes(
                 )
             }
         }
-        val limite = ClientesViewModel.LIMITE_CLIENTES_GRATIS
-        if (clientes.size >= (limite * 0.8).toInt()) {
-            Surface(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                shape = MaterialTheme.shapes.small,
-                color = if (clientes.size >= limite) MaterialTheme.colorScheme.errorContainer
-                        else MaterialTheme.colorScheme.secondaryContainer
-            ) {
-                Text(
-                    if (clientes.size >= limite) "Límite alcanzado: ${clientes.size}/$limite clientes"
-                    else "${clientes.size}/$limite clientes — te quedan ${limite - clientes.size}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (clientes.size >= limite) MaterialTheme.colorScheme.onErrorContainer
-                            else MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                )
-            }
-        }
 
         BarraFiltrosClientes(
             busqueda = busqueda,

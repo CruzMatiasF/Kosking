@@ -16,5 +16,5 @@ data class Producto(
     val unidadVenta: String = ""
 )
 
-val Producto.esPorPeso: Boolean get() = unidadVenta == "100g" || unidadVenta == "1kg"
-val Producto.divisorPeso: Double get() = if (unidadVenta == "1kg") 1000.0 else 100.0
+val Producto.esPorPeso: Boolean get() = unidadVenta == "kg" || unidadVenta == "1kg"
+val Producto.divisorPeso: Double get() = 100.0

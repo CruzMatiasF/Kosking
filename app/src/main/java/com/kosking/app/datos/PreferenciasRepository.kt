@@ -17,14 +17,6 @@ object PreferenciasRepository {
         prefs(context).edit().putBoolean(KEY_ONBOARDING_VISTO, true).commit()
     }
 
-    fun getNotifDeuda(context: Context) = prefs(context).getBoolean("notif_deuda", true)
-    fun setNotifDeuda(context: Context, value: Boolean) =
-        prefs(context).edit().putBoolean("notif_deuda", value).apply()
-
-    fun getNotifAcuerdos(context: Context) = prefs(context).getBoolean("notif_acuerdos", true)
-    fun setNotifAcuerdos(context: Context, value: Boolean) =
-        prefs(context).edit().putBoolean("notif_acuerdos", value).apply()
-
     fun getLimiteDefault(context: Context) = prefs(context).getFloat("limite_default", 0f).toDouble()
     fun setLimiteDefault(context: Context, value: Double) =
         prefs(context).edit().putFloat("limite_default", value.toFloat()).apply()

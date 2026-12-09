@@ -3,13 +3,9 @@ package com.kosking.app.dueno
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import android.content.Context
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
-import com.kosking.app.notificaciones.SyncClienteCountWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.tasks.await
 import com.kosking.app.util.CrashLogger
@@ -37,7 +33,7 @@ import com.kosking.app.util.UiEvent
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocalViewModel @Inject constructor(
-    @ApplicationContext private val appContext: Context,
+    @param:ApplicationContext private val appContext: Context,
     private val localRepo: ILocalRepository,
     private val usuarioRepo: IUsuarioRepository,
     private val productoRepo: IProductoRepository,
@@ -100,17 +96,8 @@ class LocalViewModel @Inject constructor(
         if (usuario.localId.isNotBlank()) {
             _localId.value = usuario.localId
             localIdRepo.set(usuario.localId)
-            enqueueSyncClienteCount()
         }
         _cargandoInicial.value = false
-    }
-
-    private fun enqueueSyncClienteCount() {
-        WorkManager.getInstance(appContext).enqueueUniqueWork(
-            "sync_cliente_count",
-            ExistingWorkPolicy.KEEP,
-            OneTimeWorkRequestBuilder<SyncClienteCountWorker>().build()
-        )
     }
 
     fun crearLocal(
@@ -193,6 +180,33 @@ class LocalViewModel @Inject constructor(
         localIdRepo.clear()
         _nombreLocal.value = ""
         _nombreDueno.value = ""
+    }
+
+    fun iniciarTrial() {
+        viewModelScope.launch {
+            val localId = resolverLocalId() ?: return@launch
+            val local = localData.value ?: return@launch
+            if (local.trialVence != null) return@launch
+            try {
+                val vence = com.google.firebase.Timestamp(
+                    System.currentTimeMillis() / 1000 + 30L * 24 * 60 * 60, 0
+                )
+                FirebaseFirestore.getInstance()
+                    .collection("locales").document(localId)
+                    .update("trialVence", vence)
+                    .await()
+            } catch (e: Exception) {
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo activar la prueba. Intentá de nuevo."))
+            }
+        }
+    }
+
+    suspend fun activarPlan(purchaseToken: String) {
+        val localId = resolverLocalId() ?: error("localId no disponible")
+        FirebaseFirestore.getInstance()
+            .collection("locales").document(localId)
+            .update("planPago", true, "purchaseToken", purchaseToken)
+            .await()
     }
 
     suspend fun resolverLocalId(): String? {

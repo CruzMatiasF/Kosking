@@ -15,19 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.lazy.items
 import androidx.hilt.navigation.compose.hiltViewModel
-
-private val tiposLocales = listOf(
-    "Kiosco", "Almacén", "Maxikiosco", "Peluquería", "Farmacia", "Verdulería", "Ropa", "Ferretería", "Corralón", "Otro"
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaCrearLocal(
     onLocalCreado: () -> Unit,
     onVolver: (() -> Unit)? = null,
-    tipoInicial: String = "Kiosco",
     vm: LocalViewModel = hiltViewModel()
 ) {
     val cargando by vm.cargando.collectAsState()
@@ -37,7 +31,40 @@ fun PantallaCrearLocal(
     }
     var nombre by remember { mutableStateOf("") }
     var direccion by remember { mutableStateOf("") }
-    var tipo by remember { mutableStateOf(tipoInicial) }
+    var localCreado by remember { mutableStateOf(false) }
+
+    if (localCreado) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("🎉", style = MaterialTheme.typography.displayMedium)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "¡Tu local está listo!",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Ya podés anotar fiaditos, registrar pagos y ver el historial de cada cliente.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(32.dp))
+            Button(
+                onClick = onLocalCreado,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+            ) {
+                Text("Empezar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+        }
+        return
+    }
 
     Scaffold(
         topBar = {
@@ -101,29 +128,6 @@ fun PantallaCrearLocal(
             shape = RoundedCornerShape(12.dp)
         )
 
-        Spacer(Modifier.height(12.dp))
-
-        // Tipo — chips horizontales
-        Text(
-            "Tipo de local",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(8.dp))
-        androidx.compose.foundation.lazy.LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            items(tiposLocales) { t ->
-                FilterChip(
-                    selected = tipo == t,
-                    onClick = { tipo = t },
-                    label = { Text(t) }
-                )
-            }
-        }
-
         error?.let {
             Spacer(Modifier.height(12.dp))
             Text(it, color = MaterialTheme.colorScheme.error,
@@ -136,9 +140,9 @@ fun PantallaCrearLocal(
             onClick = {
                 vm.crearLocal(
                     nombre = nombre.trim(),
-                    tipo = tipo,
+                    tipo = "Kiosco",
                     direccion = direccion.trim(),
-                    onExito = onLocalCreado
+                    onExito = { localCreado = true }
                 )
             },
             enabled = !cargando && nombre.isNotBlank(),

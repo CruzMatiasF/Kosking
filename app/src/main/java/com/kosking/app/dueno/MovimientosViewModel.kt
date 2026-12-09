@@ -139,7 +139,7 @@ class MovimientosViewModel @Inject constructor(
                 val total = items.sumOf { it.precio * it.cantidad }
                 val venta = Venta(
                     localId = localIdRepo.localId.value,
-                    items = items.map { "${it.nombre} x${it.cantidad}" },
+                    items = items.map { if (it.gramos > 0) "${it.nombre} ${it.gramos}g" else "${it.nombre} x${it.cantidad}" },
                     total = total,
                     registradoPorUid = uid,
                     registradoPorNombre = _nombreDueno.value

@@ -7,11 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -22,24 +20,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun TabMas(
     sesion: SesionState,
-    onSoyDueno: () -> Unit,
-    onSoyEmpleado: () -> Unit,
-    onIniciarSesion: () -> Unit,
-    onRegistrarse: () -> Unit = {},
     onCerrarSesion: () -> Unit,
     onConfigurarPerfil: () -> Unit,
     onAbrirPerfil: () -> Unit = {},
     onConfiguracion: () -> Unit,
-    onNotificaciones: () -> Unit = {},
     onApariencia: () -> Unit = {},
     onExportar: () -> Unit = {},
     onMiEquipo: () -> Unit = {},
+    onMiPlan: () -> Unit = {},
     onSoporte: () -> Unit = {},
     onAcercaDe: () -> Unit,
 ) {
@@ -58,96 +51,42 @@ internal fun TabMas(
     ) {
 
         // ── PERFIL / CUENTA ──────────────────────────────────────────
-        if (!estaLogueado) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onAbrirPerfil)
+                .padding(vertical = 4.dp)
+        ) {
             Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .align(Alignment.CenterHorizontally),
+                modifier = Modifier.size(52.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Person, null, Modifier.size(32.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    nombreUsuario.firstOrNull()?.uppercase() ?: "?",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             }
-            Text(
-                "Administrá tu negocio con Kosking",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-            Text(
-                "Creá tu local o unite al de tu empleador.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-            Spacer(Modifier.height(4.dp))
-            Button(
-                onClick = onRegistrarse,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) { Text("Crear cuenta") }
-            OutlinedButton(
-                onClick = onIniciarSesion,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Filled.Login, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Iniciar sesión")
+            Column(modifier = Modifier.weight(1f)) {
+                Text(nombreUsuario.ifBlank { "Mi cuenta" },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold)
+                Text(
+                    when {
+                        esDueno -> "Dueño de local"
+                        esEmpleado -> "Empleado"
+                        else -> "Sin local asignado"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-        } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onAbrirPerfil)
-                    .padding(vertical = 4.dp)
-            ) {
-                Box(
-                    modifier = Modifier.size(52.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        nombreUsuario.firstOrNull()?.uppercase() ?: "?",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(nombreUsuario.ifBlank { "Mi cuenta" },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold)
-                    Text(
-                        when {
-                            esDueno -> "Dueño de local"
-                            esEmpleado -> "Empleado"
-                            else -> "Sin local asignado"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Icon(Icons.Default.ChevronRight, null, Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-
-        if (estaLogueado && !esDueno && !esEmpleado) {
-            Spacer(Modifier.height(4.dp))
-            SeccionHeader("MI LOCAL")
-            Card(modifier = Modifier.fillMaxWidth()) {
-                MasItem(Icons.Default.Store, "Crear mi local",
-                    "Administrá tu negocio con Kosking", onSoyDueno)
-                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                MasItem(Icons.Default.Badge, "Unirme a un kiosco",
-                    "Ingresá el código que te dio el dueño", onSoyEmpleado)
-            }
+            Icon(Icons.Default.ChevronRight, null, Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         if (estaLogueado) {
@@ -165,6 +104,9 @@ internal fun TabMas(
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                     MasItem(Icons.Default.PictureAsPdf, "Exportar datos",
                         "Generá PDFs del resumen del día o historial", onExportar)
+                    HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                    MasItem(Icons.Default.Star, "Mi plan",
+                        "Gratis, prueba o plan premium", onMiPlan)
                 }
             }
 
@@ -172,9 +114,6 @@ internal fun TabMas(
             Spacer(Modifier.height(4.dp))
             SeccionHeader("PREFERENCIAS")
             Card(modifier = Modifier.fillMaxWidth()) {
-                MasItem(Icons.Default.Notifications, "Notificaciones",
-                    "Alertas de deudas y acuerdos", onNotificaciones)
-                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 MasItem(Icons.Default.Palette, "Apariencia",
                     "Tema claro, oscuro o según el sistema", onApariencia)
             }
@@ -214,16 +153,6 @@ internal fun TabMas(
                 Icon(Icons.AutoMirrored.Filled.Logout, null, Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Cerrar sesión")
-            }
-        } else {
-            // No logueado: solo sección APP
-            Spacer(Modifier.height(4.dp))
-            SeccionHeader("APP")
-            Card(modifier = Modifier.fillMaxWidth()) {
-                MasItem(Icons.AutoMirrored.Filled.HelpOutline, "Ayuda y soporte",
-                    "WhatsApp, correo y preguntas frecuentes", onSoporte)
-                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                MasItem(Icons.Default.Info, "Acerca de Kosking", "Versión y créditos", onAcercaDe)
             }
         }
 

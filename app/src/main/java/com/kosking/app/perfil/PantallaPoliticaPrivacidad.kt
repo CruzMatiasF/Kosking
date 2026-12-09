@@ -25,7 +25,6 @@ fun PantallaPoliticaPrivacidad(onVolver: () -> Unit) {
     )
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text("Política de privacidad") },

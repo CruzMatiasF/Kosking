@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -62,11 +63,20 @@ fun TabProductos(
             categorias = local?.categorias ?: emptyList()
         }
     }
+    // Incluye categorías ya usadas en productos aunque no estén en local.categorias
+    val categoriasParaForm = remember(categorias, productos) {
+        val nombresGuardados = categorias.map { it.nombre }.toSet()
+        val deProductos = productos.map { it.categoria }
+            .filter { it.isNotBlank() && it !in nombresGuardados }
+            .distinct()
+            .map { CategoriaLocal(it) }
+        (categorias + deProductos).sortedBy { it.nombre }
+    }
     var mostrarCategorias by remember { mutableStateOf(false) }
 
     if (mostrarCategorias) {
         PantallaCategorias(
-            categorias = categorias,
+            categorias = categoriasParaForm,
             onGuardar = { nombre, oldNombre -> vm?.guardarCategoria(nombre, oldNombre) },
             onEliminar = { vm?.eliminarCategoria(it) },
             onVolver = { mostrarCategorias = false }
@@ -79,6 +89,7 @@ fun TabProductos(
     val scope = rememberCoroutineScope()
     var mostrarDialog by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf<Producto?>(null) }
+    var ultimaEdicion by remember { mutableStateOf<Producto?>(null) }
     var mostrarEscanerProducto by remember { mutableStateOf(false) }
     var codigoEscaneado by remember { mutableStateOf("") }
     var nombreEscaneado by remember { mutableStateOf("") }
@@ -167,7 +178,7 @@ fun TabProductos(
     if (mostrarDialog) {
         DialogProducto(
             producto = editando,
-            categorias = categorias,
+            categorias = categoriasParaForm,
             cargando = cargando,
             codigoInicial = if (editando == null) codigoEscaneado else "",
             nombreInicial = if (editando == null) nombreEscaneado else "",
@@ -176,6 +187,14 @@ fun TabProductos(
             onGuardar = { nombre, precio, categoria, imagenUri, codigoBarras, detalle, unidadVenta ->
                 onGuardar(nombre, precio, categoria, editando?.id, imagenUri, codigoBarras, detalle, unidadVenta) {
                     val desdeEscaner = viaEscaner
+                    ultimaEdicion = editando?.copy(
+                        nombre = nombre.trim(),
+                        ultimoPrecio = precio,
+                        categoria = categoria,
+                        detalle = detalle.trim(),
+                        unidadVenta = unidadVenta,
+                        codigoBarras = codigoBarras.trim()
+                    )
                     mostrarDialog = false
                     editando = null
                     codigoEscaneado = ""
@@ -276,7 +295,7 @@ fun TabProductos(
                         Icon(Icons.Default.QrCodeScanner, "Escanear", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { mostrarCategorias = true }) {
-                        Icon(Icons.Default.Label, "Categorías", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.AutoMirrored.Filled.Label, "Categorías", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -398,7 +417,11 @@ fun TabProductos(
                             ProductoListItem(
                                 prod = prod,
                                 esEmpleado = esEmpleado,
-                                onEditar = { editando = prod; mostrarDialog = true },
+                                onEditar = {
+                                    val override = ultimaEdicion
+                                    editando = if (override != null && override.id == prod.id) { ultimaEdicion = null; override } else prod
+                                    mostrarDialog = true
+                                },
                                 onEliminar = { mostrarConfirmarEliminar = prod },
                                 onGuardarPrecio = { nuevoPrecio ->
                                     onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta) {}
@@ -433,7 +456,11 @@ fun TabProductos(
                                     ProductoCard(
                                         prod = prod,
                                         esEmpleado = esEmpleado,
-                                        onEditar = { editando = prod; mostrarDialog = true },
+                                        onEditar = {
+                                            val override = ultimaEdicion
+                                            editando = if (override != null && override.id == prod.id) { ultimaEdicion = null; override } else prod
+                                            mostrarDialog = true
+                                        },
                                         onEliminar = { onEliminar(prod) },
                                         onGuardarPrecio = { nuevoPrecio ->
                                             onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta) {}

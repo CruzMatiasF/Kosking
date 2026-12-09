@@ -17,19 +17,13 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.kosking.app.datos.PreferenciasRepository
 import com.kosking.app.navegacion.KoskingNavHost
 import com.kosking.app.ajustes.PantallaBloqueo
-import com.kosking.app.notificaciones.NotificacionDeudaWorker
-import com.kosking.app.notificaciones.NotificacionAcuerdosWorker
 import com.kosking.app.ui.theme.KoskingTheme
 import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -54,7 +48,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         habilitarPersistenciaOffline()
         pedirPermisoNotificacionSiNecesario()
-        programarNotificaciones()
         _accionWidget.value = intent?.getStringExtra("accion")
         setContent {
             val context = this
@@ -115,17 +108,4 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun programarNotificaciones() {
-        val wm = WorkManager.getInstance(this)
-        wm.enqueueUniquePeriodicWork(
-            "recordatorio_deuda",
-            ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<NotificacionDeudaWorker>(2, TimeUnit.DAYS).build()
-        )
-        wm.enqueueUniquePeriodicWork(
-            "chequeo_acuerdos_diario",
-            ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<NotificacionAcuerdosWorker>(1, TimeUnit.DAYS).build()
-        )
-    }
 }

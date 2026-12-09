@@ -76,7 +76,6 @@ fun PantallaAlertas(
     val alertas = remember(clientes) { generarAlertas(clientes) }
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = {

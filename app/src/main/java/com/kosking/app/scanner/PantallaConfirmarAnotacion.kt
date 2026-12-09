@@ -300,7 +300,13 @@ fun PantallaConfirmar(
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium
                         )
-                        if (item.cantidad > 1) {
+                        if (item.gramos > 0) {
+                            Text(
+                                "${item.gramos}g",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else if (item.cantidad > 1) {
                             Text(
                                 "x${item.cantidad}  ·  \$${item.precio.toInt()} c/u",
                                 style = MaterialTheme.typography.bodySmall,

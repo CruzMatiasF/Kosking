@@ -26,6 +26,7 @@ internal fun LazyListScope.seccionHoy(
     ventas: List<Venta> = emptyList(),
     onVerCuaderno: () -> Unit = {},
     onVerTodasVentas: () -> Unit = {},
+    onCompartirVenta: ((Venta) -> Unit)? = null,
     esEmpleado: Boolean = false
 ) {
     item {
@@ -80,9 +81,24 @@ internal fun LazyListScope.seccionHoy(
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
                     } else null,
                     trailingContent = {
-                        Text(fmtHora.format(venta.fecha.toDate()),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (onCompartirVenta != null) {
+                                IconButton(
+                                    onClick = { onCompartirVenta(venta) },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Share,
+                                        contentDescription = "Compartir comprobante",
+                                        modifier = Modifier.size(16.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Text(fmtHora.format(venta.fecha.toDate()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 )
                 HorizontalDivider()

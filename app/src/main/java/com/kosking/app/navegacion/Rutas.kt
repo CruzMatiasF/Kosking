@@ -1,7 +1,7 @@
 package com.kosking.app.navegacion
 
 object Rutas {
-    const val EXPLORAR = "explorar"
+    const val INICIO = "inicio"
     const val LOGIN = "login"
     const val REGISTRO = "registro"
     const val CREAR_LOCAL = "crear_local"
@@ -9,9 +9,6 @@ object Rutas {
     const val DETALLE_MOVIMIENTO = "detalle_movimiento/{movimientoId}"
     const val ONBOARDING = "onboarding"
     const val CONFIGURAR_LOCAL = "configurar_local"
-    const val ELEGIR_RUBRO = "elegir_rubro"
-    const val DESCARGANDO_RUBRO = "descargando_rubro/{tipo}"
 
     fun detalleMovimiento(movimientoId: String) = "detalle_movimiento/$movimientoId"
-    fun descargandoRubro(tipo: String) = "descargando_rubro/$tipo"
 }

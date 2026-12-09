@@ -1,4 +1,4 @@
-[
+﻿[
   {"nombre": "Coca Cola 250ml", "categoria": "Gaseosas"},
   {"nombre": "Coca Cola 500ml", "categoria": "Gaseosas"},
   {"nombre": "Coca Cola 1L", "categoria": "Gaseosas"},
@@ -202,5 +202,34 @@
   {"nombre": "Vela x2", "categoria": "Varios"},
   {"nombre": "Sobres kraft x10", "categoria": "Varios"},
   {"nombre": "Lapicera Bic azul", "categoria": "Varios"},
-  {"nombre": "Lapicera Bic roja", "categoria": "Varios"}
+  {"nombre": "Lapicera Bic roja", "categoria": "Varios"},
+
+  {"nombre": "Mortadela", "categoria": "Fiambres y quesos"},
+  {"nombre": "Jamón cocido", "categoria": "Fiambres y quesos"},
+  {"nombre": "Jamón crudo", "categoria": "Fiambres y quesos"},
+  {"nombre": "Salame", "categoria": "Fiambres y quesos"},
+  {"nombre": "Salamín", "categoria": "Fiambres y quesos"},
+  {"nombre": "Chorizo", "categoria": "Fiambres y quesos"},
+  {"nombre": "Paleta", "categoria": "Fiambres y quesos"},
+  {"nombre": "Queso cuartirolo", "categoria": "Fiambres y quesos"},
+  {"nombre": "Queso port salut", "categoria": "Fiambres y quesos"},
+  {"nombre": "Queso cremoso", "categoria": "Fiambres y quesos"},
+  {"nombre": "Queso mozzarella", "categoria": "Fiambres y quesos"},
+  {"nombre": "Queso provolone", "categoria": "Fiambres y quesos"},
+  {"nombre": "Queso reggianito", "categoria": "Fiambres y quesos"},
+
+  {"nombre": "Pan francés", "categoria": "Panadería"},
+  {"nombre": "Pan francés x unidad", "categoria": "Panadería"},
+  {"nombre": "Factura suelta", "categoria": "Panadería"},
+  {"nombre": "Medialuna suelta", "categoria": "Panadería"},
+  {"nombre": "Croissant suelta", "categoria": "Panadería"},
+  {"nombre": "Bizcochuelo", "categoria": "Panadería"},
+  {"nombre": "Pan de campo", "categoria": "Panadería"},
+  {"nombre": "Pan árabe", "categoria": "Panadería"},
+
+  {"nombre": "Aceitunas verdes", "categoria": "Almacén"},
+  {"nombre": "Aceitunas negras", "categoria": "Almacén"},
+  {"nombre": "Aceitunas rellenas", "categoria": "Almacén"},
+  {"nombre": "Pepinos encurtidos", "categoria": "Almacén"},
+  {"nombre": "Aceitunas en conserva", "categoria": "Almacén"}
 ]

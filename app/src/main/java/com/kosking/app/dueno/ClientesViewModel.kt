@@ -72,10 +72,6 @@ class ClientesViewModel @Inject constructor(
         viewModelScope.launch {
             _cargando.value = true
             try {
-                if (clientes.value.size >= LIMITE_CLIENTES_GRATIS) {
-                    _uiEvents.trySend(UiEvent.AbrirActivarPlan)
-                    return@launch
-                }
                 val cliente = Cliente(
                     localId = localIdRepo.localId.value,
                     nombre = nombre,
@@ -135,7 +131,4 @@ class ClientesViewModel @Inject constructor(
         }
     }
 
-    companion object {
-        const val LIMITE_CLIENTES_GRATIS = 10
-    }
 }

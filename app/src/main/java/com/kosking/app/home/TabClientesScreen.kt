@@ -27,6 +27,6 @@ fun TabClientesScreen(
         onVerCliente = onVerCliente,
         onAgregarCliente = if (esEmpleado) { {} } else onAgregarCliente,
         nombreLocal = localData?.nombre ?: "",
-        esEmpleado = esEmpleado
+        esEmpleado = esEmpleado,
     )
 }

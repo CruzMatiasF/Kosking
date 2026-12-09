@@ -11,6 +11,7 @@ object CatalogoRepository {
 
     private val db = FirebaseFirestore.getInstance()
     private var cache: List<ItemCatalogo>? = null
+    private var migradoEnEstaSession = false
 
     suspend fun buscar(context: Context, query: String): List<ItemCatalogo> {
         if (query.isBlank()) return emptyList()
@@ -22,8 +23,9 @@ object CatalogoRepository {
     }
 
     suspend fun migrarSiVacio(context: Context) {
+        if (migradoEnEstaSession) return
         val snap = db.collection("catalogo_base").limit(1).get().await()
-        if (!snap.isEmpty) return
+        if (!snap.isEmpty) { migradoEnEstaSession = true; return }
         val items = cargarDelJson(context)
         if (items.isEmpty()) return
         items.chunked(500).forEach { lote ->
@@ -36,6 +38,7 @@ object CatalogoRepository {
             }
             batch.commit().await()
         }
+        migradoEnEstaSession = true
     }
 
     private suspend fun cargarDeFirestore(context: Context): List<ItemCatalogo> {

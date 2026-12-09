@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.dueno.MovimientosViewModel
-import com.kosking.app.modelo.tienePlan
+import com.kosking.app.modelo.puedeUsarFeaturesPremium
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.util.PdfExportUtil
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +28,7 @@ fun PantallaExportar(
     localVm: LocalViewModel,
     movimientosVm: MovimientosViewModel,
     onVolver: () -> Unit,
-    onActivarPlan: () -> Unit = {},
+    onVerPlanes: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val movimientos by movimientosVm.movimientosLocal.collectAsState()
@@ -38,7 +38,6 @@ fun PantallaExportar(
     val scope = rememberCoroutineScope()
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text("Exportar datos") },
@@ -50,7 +49,7 @@ fun PantallaExportar(
             )
         }
     ) { padding ->
-        if (!localData.tienePlan) {
+        if (!localData.puedeUsarFeaturesPremium) {
             Box(
                 Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center
@@ -66,14 +65,12 @@ fun PantallaExportar(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Text("Genera reportes PDF del dia y compártilos con un toque.",
+                    Text("Genera reportes PDF del día y compártilos con un toque.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Spacer(Modifier.height(4.dp))
-                    Button(onClick = onActivarPlan) {
-                        Text("Activar mi local")
-                    }
+                    Button(onClick = onVerPlanes) { Text("Ver planes") }
                 }
             }
             return@Scaffold

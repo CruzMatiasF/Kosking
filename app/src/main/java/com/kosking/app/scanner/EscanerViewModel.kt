@@ -12,6 +12,8 @@ import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.modelo.ItemAnotado
+import com.kosking.app.modelo.Producto
+import com.kosking.app.modelo.esPorPeso
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
@@ -48,7 +50,7 @@ internal class EscanerViewModel(
     }
 
     fun agregarCarrito() {
-        if (carritos.size >= 3) return
+        if (carritos.size >= 2) return
         val newId = (carritos.maxOf { it.id }) + 1
         carritos = carritos + CarritoState(id = newId)
         carritoActivoIdx = carritos.size - 1
@@ -95,6 +97,9 @@ internal class EscanerViewModel(
     private var ultimoCodigo = ""
     private var ultimoCodigoTs = 0L
 
+    // Producto por peso encontrado via scan de código — la UI muestra el dialog de gramos
+    var productoEscaneadoPeso by mutableStateOf<Producto?>(null)
+
     fun resetear() {
         carritos = listOf(CarritoState(id = 1))
         carritoActivoIdx = 0
@@ -124,7 +129,10 @@ internal class EscanerViewModel(
         cargandoAnotacion = true
         movimientosVm.agregarMovimientos(
             clienteId = cliente.id,
-            items = itemsSnap.map { Triple(it.nombre, it.precio * it.cantidad, it.cantidad) },
+            items = itemsSnap.map { item ->
+                val nombre = if (item.gramos > 0) "${item.nombre} ${item.gramos}g" else item.nombre
+                Triple(nombre, item.precio * item.cantidad, item.cantidad)
+            },
             tipo = tipo,
             productos = productosVm.productos.value,
             onError = { cargandoAnotacion = false },
@@ -200,11 +208,16 @@ internal class EscanerViewModel(
                 val enLocal = productos.firstOrNull { it.codigoBarras == codigo }
                 buscandoProducto = false
                 if (enLocal != null) {
-                    agregarALista(ItemAnotado(enLocal.nombre, enLocal.ultimoPrecio, enLocal.id))
-                    escaneoExitoso = true
-                    delay(400)
-                    escaneoExitoso = false
-                    yaDetecto.set(false)
+                    if (enLocal.esPorPeso) {
+                        productoEscaneadoPeso = enLocal
+                        yaDetecto.set(false)
+                    } else {
+                        agregarALista(ItemAnotado(enLocal.nombre, enLocal.ultimoPrecio, enLocal.id))
+                        escaneoExitoso = true
+                        delay(400)
+                        escaneoExitoso = false
+                        yaDetecto.set(false)
+                    }
                 } else {
                     codigoDesconocido = codigo
                     yaDetecto.set(false)

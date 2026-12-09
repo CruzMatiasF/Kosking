@@ -4,10 +4,10 @@ import androidx.compose.runtime.*
 import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.dueno.MovimientosViewModel
-import com.kosking.app.modelo.tienePlan
+import com.kosking.app.modelo.puedeUsarFeaturesPremium
 
 @Composable
-fun TabHistorialScreen(
+fun TabCuadernoScreen(
     movimientosVm: MovimientosViewModel,
     clientesVm: ClientesViewModel,
     localVm: LocalViewModel,
@@ -20,7 +20,7 @@ fun TabHistorialScreen(
         movimientosVm = movimientosVm,
         clientes = clientes,
         nombreLocal = localData?.nombre ?: "",
-        tienePlan = localData.tienePlan,
+        puedeUsarFeaturesPremium = localData.puedeUsarFeaturesPremium,
         onVerCliente = onVerCliente
     )
 }

@@ -24,7 +24,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-internal fun TabPanelDueno(
+internal fun PanelInicio(
     clientes: List<Cliente>,
     movimientosLocal: List<Movimiento>,
     ventasHoy: Double = 0.0,
@@ -46,7 +46,8 @@ internal fun TabPanelDueno(
     onAbrirNotificaciones: () -> Unit = {},
     onAgregarCliente: () -> Unit = {},
     onVerCuaderno: () -> Unit = {},
-    onVerTodasVentas: () -> Unit = {}
+    onVerTodasVentas: () -> Unit = {},
+    onCompartirVenta: ((com.kosking.app.modelo.Venta) -> Unit)? = null
 ) {
     val clienteMap = remember(clientes) { clientes.associateBy { it.id } }
 
@@ -155,6 +156,7 @@ internal fun TabPanelDueno(
             ventas = ventasDeHoy,
             onVerCuaderno = onVerCuaderno,
             onVerTodasVentas = onVerTodasVentas,
+            onCompartirVenta = onCompartirVenta,
             esEmpleado = esEmpleado
         )
 

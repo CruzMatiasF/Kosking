@@ -264,8 +264,11 @@ internal fun PantallaProducto(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        nombre = item.nombre
-                                        busqueda = item.nombre
+                                        // Separar tamaño del nombre: "Coca Cola 500ml" → nombre="Coca Cola", detalle="500ml"
+                                        val partes = separarNombreYTamano(item.nombre)
+                                        nombre = partes.first
+                                        busqueda = partes.first
+                                        if (partes.second.isNotBlank()) detalle = partes.second
                                         if (item.categoria.isNotBlank()) categoria = item.categoria
                                         mostrarSugerencias = false
                                     }
@@ -287,34 +290,65 @@ internal fun PantallaProducto(
                 }
             }
 
-            // ── Precio ───────────────────────────────────────────────────
-            OutlinedTextField(
-                value = precioTexto,
-                onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
-                label = { Text("Precio $") },
-                placeholder = { Text("Ej: 1500") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // ── Tamaño + Unidad de venta ──────────────────────────────────
-            OutlinedTextField(
-                value = detalle,
-                onValueChange = { detalle = it },
-                label = { Text("Tamaño") },
-                placeholder = { Text("Ej: 500ml, 1L, 250g") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth()
-            )
+            // ── ¿Cómo se vende? ───────────────────────────────────────────
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("¿Cómo se vende?", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = unidadVenta == "", onClick = { unidadVenta = "" }, label = { Text("Por unidad") })
-                    FilterChip(selected = unidadVenta == "1kg", onClick = { unidadVenta = "1kg" }, label = { Text("Por kg") })
-                    FilterChip(selected = unidadVenta == "granel", onClick = { unidadVenta = "granel" }, label = { Text("A granel") })
+                    FilterChip(selected = unidadVenta == "kg", onClick = { unidadVenta = "kg" }, label = { Text("Por kilo") })
+                }
+            }
+
+            // ── Precio ───────────────────────────────────────────────────
+            OutlinedTextField(
+                value = precioTexto,
+                onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
+                label = { Text(if (unidadVenta == "kg") "Precio / 100g $" else "Precio $") },
+                placeholder = { Text(if (unidadVenta == "kg") "Ej: 800 (cada 100g)" else "Ej: 1500") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // ── Tamaño (solo para productos por unidad) ───────────────────
+            if (unidadVenta != "kg") {
+                OutlinedTextField(
+                    value = detalle,
+                    onValueChange = { detalle = it },
+                    label = { Text("Tamaño / variante") },
+                    placeholder = { Text("Ej: 500ml, 1L, 250g, x6") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // ── Categoría ─────────────────────────────────────────────────
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Categoría", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (categoria.isNotBlank()) {
+                    AssistChip(
+                        onClick = {},
+                        label = { Text(categoria) },
+                        leadingIcon = { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) },
+                        trailingIcon = {
+                            Icon(
+                                Icons.Default.Close, "Quitar",
+                                Modifier.size(14.dp).clickable { categoria = "" }
+                            )
+                        }
+                    )
+                }
+                val disponiblesCat = categorias.filter { it.nombre != categoria }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(disponiblesCat, key = { it.nombre }) { cat ->
+                        SuggestionChip(
+                            onClick = { categoria = cat.nombre },
+                            label = { Text(cat.nombre, style = MaterialTheme.typography.labelMedium) }
+                        )
+                    }
                 }
             }
 
@@ -409,34 +443,23 @@ internal fun PantallaProducto(
                         )
                     }
 
-                    // ── Categoría ─────────────────────────────────────────
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Categoría", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        if (categoria.isNotBlank()) {
-                            AssistChip(
-                                onClick = {},
-                                label = { Text(categoria) },
-                                leadingIcon = { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) },
-                                trailingIcon = {
-                                    Icon(
-                                        Icons.Default.Close, "Quitar",
-                                        Modifier.size(14.dp).clickable { categoria = "" }
-                                    )
-                                }
-                            )
-                        }
-                        val disponibles = categorias.filter { it.nombre != categoria }
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(disponibles, key = { it.nombre }) { cat ->
-                                SuggestionChip(
-                                    onClick = { categoria = cat.nombre },
-                                    label = { Text(cat.nombre, style = MaterialTheme.typography.labelMedium) }
-                                )
-                            }
-                        }
-                    }
                 }
             }
         }
+    }
+}
+
+// "Coca Cola 500ml" → Pair("Coca Cola", "500ml")
+// "Arroz Gallo Largo Fino 500g" → Pair("Arroz Gallo Largo Fino", "500g")
+// "Pan lactal Bimbo Blanco" → Pair("Pan lactal Bimbo Blanco", "")
+private fun separarNombreYTamano(nombreCompleto: String): Pair<String, String> {
+    val regex = Regex("""(\d+(?:[.,]\d+)?\s*(?:ml|ML|l|L|g|G|kg|KG|gr|GR|cc|CC|lt|LT|x\d+))$""")
+    val match = regex.find(nombreCompleto.trim())
+    return if (match != null) {
+        val tamano = match.value.trim()
+        val nombre = nombreCompleto.removeSuffix(tamano).trim()
+        Pair(nombre, tamano)
+    } else {
+        Pair(nombreCompleto.trim(), "")
     }
 }

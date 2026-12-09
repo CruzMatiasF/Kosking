@@ -11,6 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.google.firebase.auth.FirebaseAuth
+import com.kosking.app.autenticacion.PantallaElegirRol
 import com.kosking.app.autenticacion.PantallaLogin
 import com.kosking.app.autenticacion.PantallaRegistro
 import com.kosking.app.dueno.local.PantallaCrearLocal
@@ -25,8 +26,6 @@ import com.kosking.app.empleado.EmpleadoViewModel
 import com.kosking.app.empleado.PantallaIngresarCodigo
 import com.kosking.app.home.PantallaHome
 import com.kosking.app.autenticacion.PantallaOnboarding
-import com.kosking.app.autenticacion.PantallaElegirRubro
-import com.kosking.app.autenticacion.PantallaDescargandoRubro
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -35,14 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kosking.app.datos.PreferenciasRepository
 import com.kosking.app.datos.SesionState
-
-private sealed class DestinoPostLogin {
-    object CrearLocal : DestinoPostLogin()
-    object IngresarCodigo : DestinoPostLogin()
-}
 
 @Composable
 fun KoskingNavHost(
@@ -61,9 +56,6 @@ fun KoskingNavHost(
     val sesionVm: SesionViewModel = viewModel(
         factory = SesionViewModel.Factory(localVm, empleadoVm)
     )
-    var destinoPostLogin by remember { mutableStateOf<DestinoPostLogin?>(null) }
-    var tipoRubroElegido by remember { mutableStateOf("Kiosco") }
-
     val sesion by sesionVm.sesion.collectAsState()
     val estaLogueado = sesion.estaLogueado
     val nombreUsuario by sesionVm.nombreUsuario.collectAsState()
@@ -100,28 +92,33 @@ fun KoskingNavHost(
 
     NavHost(
         navController = nav,
-        startDestination = if (onboardingVisto) Rutas.EXPLORAR else Rutas.ONBOARDING
+        startDestination = if (onboardingVisto) Rutas.INICIO else Rutas.ONBOARDING
     ) {
 
         composable(Rutas.ONBOARDING) {
             PantallaOnboarding(
                 onEmpezar = {
                     PreferenciasRepository.marcarOnboardingVisto(context)
-                    nav.navigate(Rutas.EXPLORAR) {
+                    nav.navigate(Rutas.REGISTRO) {
                         popUpTo(Rutas.ONBOARDING) { inclusive = true }
                     }
-                    nav.navigate(Rutas.REGISTRO)
                 },
                 onSaltar = {
                     PreferenciasRepository.marcarOnboardingVisto(context)
-                    nav.navigate(Rutas.EXPLORAR) {
+                    nav.navigate(Rutas.INICIO) {
+                        popUpTo(Rutas.ONBOARDING) { inclusive = true }
+                    }
+                },
+                onYaTengoCuenta = {
+                    PreferenciasRepository.marcarOnboardingVisto(context)
+                    nav.navigate(Rutas.LOGIN) {
                         popUpTo(Rutas.ONBOARDING) { inclusive = true }
                     }
                 }
             )
         }
 
-        composable(Rutas.EXPLORAR) {
+        composable(Rutas.INICIO) {
             val pendingMigracion by empleadoVm.pendingMigracion.collectAsState()
 
             // Cerrar el splash de inmediato — Firebase Auth persiste localmente (síncrono).
@@ -151,61 +148,47 @@ fun KoskingNavHost(
                 )
             }
 
-            PantallaHome(
-                abrirEscaner = abrirEscaner,
-                onEscanerConsumido = onEscanerConsumido,
-                sesion = sesion,
-                localVm = localVm,
-                clientesVm = clientesVm,
-                equipoVm = equipoVm,
-                movimientosVm = movimientosVm,
-                productosVm = productosVm,
-                onSoyDueno = {
-                    when {
-                        !estaLogueado -> {
-                            destinoPostLogin = DestinoPostLogin.CrearLocal
-                            nav.navigate(Rutas.REGISTRO)
-                        }
-                        else -> nav.navigate(Rutas.ELEGIR_RUBRO)
-                    }
-                },
-                onSoyEmpleado = {
-                    when {
-                        !estaLogueado -> {
-                            destinoPostLogin = DestinoPostLogin.IngresarCodigo
-                            nav.navigate(Rutas.LOGIN)
-                        }
-                        else -> nav.navigate(Rutas.INGRESAR_CODIGO)
-                    }
-                },
-                onTemaChanged = onTemaChanged,
-                onIniciarSesion = { nav.navigate(Rutas.LOGIN) },
-                onRegistrarse = { nav.navigate(Rutas.REGISTRO) },
-                onCerrarSesionCuenta = {
-                    empleadoVm.cerrarCuenta()
-                    localVm.cerrarSesion()
-                    nav.navigate(Rutas.EXPLORAR) { popUpTo(0) { inclusive = true } }
-                },
-                onCerrarSesionEmpleado = {
-                    empleadoVm.cerrarSesion()
-                    localVm.cerrarSesion()
-                },
-                onMiLocal = { nav.navigate(Rutas.CONFIGURAR_LOCAL) },
-            )
+            when (sesion) {
+                is SesionState.Cargando -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator() }
+                is SesionState.SinCuenta -> PantallaBienvenida(
+                    onRegistrarse = { nav.navigate(Rutas.REGISTRO) },
+                    onIniciarSesion = { nav.navigate(Rutas.LOGIN) }
+                )
+                is SesionState.SinRol -> PantallaElegirRol(
+                    nombre = nombreUsuario,
+                    onSoyDueno = { nav.navigate(Rutas.CREAR_LOCAL) },
+                    onSoyEmpleado = { nav.navigate(Rutas.INGRESAR_CODIGO) }
+                )
+                else -> PantallaHome(
+                    abrirEscaner = abrirEscaner,
+                    onEscanerConsumido = onEscanerConsumido,
+                    sesion = sesion,
+                    localVm = localVm,
+                    clientesVm = clientesVm,
+                    equipoVm = equipoVm,
+                    movimientosVm = movimientosVm,
+                    productosVm = productosVm,
+                    onTemaChanged = onTemaChanged,
+                    onCerrarSesionCuenta = {
+                        empleadoVm.cerrarCuenta()
+                        localVm.cerrarSesion()
+                        nav.navigate(Rutas.INICIO) { popUpTo(0) { inclusive = true } }
+                    },
+                    onCerrarSesionEmpleado = {
+                        empleadoVm.cerrarSesion()
+                        localVm.cerrarSesion()
+                    },
+                    onMiLocal = { nav.navigate(Rutas.CONFIGURAR_LOCAL) },
+                )
+            }
         }
 
         composable(Rutas.LOGIN) {
             PantallaLogin(
-                onLoginExitoso = {
-                    nav.popBackStack()
-                    val destino = destinoPostLogin
-                    destinoPostLogin = null
-                    when (destino) {
-                        DestinoPostLogin.CrearLocal -> nav.navigate(Rutas.ELEGIR_RUBRO)
-                        DestinoPostLogin.IngresarCodigo -> nav.navigate(Rutas.INGRESAR_CODIGO)
-                        null -> {}
-                    }
-                },
+                onLoginExitoso = { nav.popBackStack() },
                 onIrARegistro = { nav.navigate(Rutas.REGISTRO) },
                 onVolver = { nav.popBackStack() }
             )
@@ -213,50 +196,20 @@ fun KoskingNavHost(
 
         composable(Rutas.REGISTRO) {
             PantallaRegistro(
-                onRegistroExitoso = {
-                    nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
-                    val destino = destinoPostLogin
-                    destinoPostLogin = null
-                    when (destino) {
-                        DestinoPostLogin.CrearLocal -> nav.navigate(Rutas.ELEGIR_RUBRO)
-                        DestinoPostLogin.IngresarCodigo -> nav.navigate(Rutas.INGRESAR_CODIGO)
-                        null -> {}
+                onRegistroExitoso = { nav.popBackStack(Rutas.INICIO, inclusive = false) },
+                onIrALogin = {
+                    nav.navigate(Rutas.LOGIN) {
+                        popUpTo(Rutas.REGISTRO) { inclusive = true }
                     }
                 },
-                onIrALogin = { nav.navigate(Rutas.LOGIN) },
                 onVolver = { nav.popBackStack() }
-            )
-        }
-
-        composable(Rutas.ELEGIR_RUBRO) {
-            PantallaElegirRubro(
-                onRubroElegido = { tipo ->
-                    tipoRubroElegido = tipo
-                    nav.navigate(Rutas.descargandoRubro(tipo))
-                }
-            )
-        }
-
-        composable(
-            Rutas.DESCARGANDO_RUBRO,
-            arguments = listOf(navArgument("tipo") { type = NavType.StringType })
-        ) { back ->
-            val tipo = back.arguments?.getString("tipo") ?: "Kiosco"
-            PantallaDescargandoRubro(
-                tipo = tipo,
-                onListo = {
-                    nav.navigate(Rutas.CREAR_LOCAL) {
-                        popUpTo(Rutas.ELEGIR_RUBRO) { inclusive = true }
-                    }
-                }
             )
         }
 
         composable(Rutas.CREAR_LOCAL) {
             PantallaCrearLocal(
-                onLocalCreado = { nav.popBackStack(Rutas.EXPLORAR, inclusive = false) },
-                onVolver = { nav.popBackStack(Rutas.EXPLORAR, inclusive = false) },
-                tipoInicial = tipoRubroElegido,
+                onLocalCreado = { nav.popBackStack(Rutas.INICIO, inclusive = false) },
+                onVolver = { nav.popBackStack(Rutas.INICIO, inclusive = false) },
                 vm = localVm
             )
         }
@@ -264,7 +217,7 @@ fun KoskingNavHost(
         composable(Rutas.INGRESAR_CODIGO) {
             PantallaIngresarCodigo(
                 onEmpleadoVerificado = {
-                    nav.popBackStack(Rutas.EXPLORAR, inclusive = false)
+                    nav.popBackStack(Rutas.INICIO, inclusive = false)
                 },
                 onVolver = { nav.popBackStack() },
                 vm = empleadoVm
@@ -307,5 +260,48 @@ fun KoskingNavHost(
             )
         }
 
+    }
+}
+
+@Composable
+private fun PantallaBienvenida(
+    onRegistrarse: () -> Unit,
+    onIniciarSesion: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("🏪", style = MaterialTheme.typography.displayMedium)
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "Kosking",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Manejá los fiaditos de tu local de forma simple.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(40.dp))
+        Button(
+            onClick = onRegistrarse,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+        ) {
+            Text("Crear cuenta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = onIniciarSesion,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+        ) {
+            Text("Ya tengo cuenta — Iniciar sesión", style = MaterialTheme.typography.titleSmall)
+        }
     }
 }

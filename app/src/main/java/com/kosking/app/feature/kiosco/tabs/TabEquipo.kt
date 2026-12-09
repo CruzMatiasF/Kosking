@@ -35,10 +35,10 @@ fun TabEquipo(
     movimientos: List<Movimiento>,
     onEliminarEmpleado: (com.kosking.app.modelo.Empleado) -> Unit,
     vm: EquipoViewModel,
-    tienePlan: Boolean = false,
-    onActivarPlan: () -> Unit = {},
+    puedeUsarFeaturesPremium: Boolean = false,
+    onVerPlanes: () -> Unit = {},
 ) {
-    if (!tienePlan) {
+    if (!puedeUsarFeaturesPremium) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -56,9 +56,7 @@ fun TabEquipo(
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Spacer(Modifier.height(4.dp))
-                Button(onClick = onActivarPlan) {
-                    Text("Activar mi local")
-                }
+                Button(onClick = onVerPlanes) { Text("Ver planes") }
             }
         }
         return

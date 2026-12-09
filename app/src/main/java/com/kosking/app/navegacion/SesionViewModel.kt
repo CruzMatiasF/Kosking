@@ -44,13 +44,15 @@ class SesionViewModel(
             else combine(
                 _nombreUsuario,
                 localVm.localId,
+                localVm.cargandoInicial,
                 empleadoVm.tieneSession,
                 empleadoVm.localId,
-                empleadoVm.puedeVerDeuda
-            ) { nombre, duenoLocalId, esEmpleado, empleadoLocalId, puedeVerDeuda ->
+            ) { nombre, duenoLocalId, cargando, esEmpleado, empleadoLocalId ->
                 when {
+                    cargando -> SesionState.Cargando
                     esEmpleado && empleadoLocalId.isNotBlank() ->
-                        SesionState.Empleado(nombre, empleadoLocalId, puedeVerDeuda)
+                        SesionState.Empleado(nombre, empleadoLocalId,
+                            empleadoVm.puedeVerDeuda.value)
                     duenoLocalId.isNotBlank() -> SesionState.Dueno(nombre, duenoLocalId)
                     else -> SesionState.SinRol(nombre)
                 }

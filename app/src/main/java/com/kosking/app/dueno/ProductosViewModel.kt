@@ -71,8 +71,24 @@ class ProductosViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private var syncProductosHecho = false
+    private var categoriasInicializadas = false
 
     init {
+        viewModelScope.launch {
+            localData.first { it != null }?.let { local ->
+                if (!categoriasInicializadas && local.categorias.isEmpty()) {
+                    categoriasInicializadas = true
+                    val predefinidas = listOf(
+                        "Bebidas con gas", "Agua y jugos", "Lácteos", "Fiambres y quesos",
+                        "Panadería", "Golosinas", "Snacks", "Cigarrillos",
+                        "Limpieza", "Higiene personal", "Enlatados", "Cereales y galletitas",
+                        "Congelados", "Otros"
+                    ).map { CategoriaLocal(it) }
+                    try { localRepo.actualizarLocal(local.copy(categorias = predefinidas)) }
+                    catch (e: Exception) { CrashLogger.log(e, "inicializarCategorias") }
+                }
+            }
+        }
         if (!syncProductosHecho) viewModelScope.launch {
             val lista = withTimeoutOrNull(10_000L) { productos.first { it.isNotEmpty() } }
             if (!syncProductosHecho && lista != null) {

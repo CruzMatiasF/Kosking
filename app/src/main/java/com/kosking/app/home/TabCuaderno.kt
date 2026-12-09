@@ -12,21 +12,21 @@ import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.modelo.Cliente
+import com.kosking.app.modelo.ItemAnotado
 import com.kosking.app.modelo.Movimiento
-import com.kosking.app.util.WhatsAppUtil
+import com.kosking.app.modelo.TipoMovimiento
+import com.kosking.app.scanner.PantallaExitoAnotacion
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -35,11 +35,31 @@ internal fun TabCuaderno(
     movimientosVm: MovimientosViewModel,
     clientes: List<Cliente>,
     nombreLocal: String = "",
-    tienePlan: Boolean = false,
+    puedeUsarFeaturesPremium: Boolean = false,
     onVerCliente: (String) -> Unit = {}
 ) {
-    val context = LocalContext.current
     val movimientosLocal by movimientosVm.movimientosLocal.collectAsState()
+    var visitaParaCompartir by remember { mutableStateOf<VisitaAgrupada?>(null) }
+
+    visitaParaCompartir?.let { visita ->
+        val clientesMap2 = remember(clientes) { clientes.associateBy { it.id } }
+        val nombreClienteOverlay = clientesMap2[visita.clienteId]?.nombre ?: "Cliente"
+        PantallaExitoAnotacion(
+            nombreCliente = nombreClienteOverlay,
+            nombreLocal = nombreLocal.ifBlank { "Mi local" },
+            items = visita.movimientos.map { mov ->
+                ItemAnotado(
+                    nombre = mov.producto.ifBlank { "Anotación" },
+                    precio = if (mov.cantidad > 0) mov.monto / mov.cantidad else mov.monto,
+                    cantidad = mov.cantidad.coerceAtLeast(1)
+                )
+            },
+            tipo = TipoMovimiento.CARGO,
+            onListo = { visitaParaCompartir = null }
+        )
+        return
+    }
+
 
     val inicioMes = remember {
         Calendar.getInstance().apply {
@@ -314,26 +334,16 @@ internal fun TabCuaderno(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                if (tienePlan && telefonoCliente.isNotBlank() && visita.movimientos.isNotEmpty()) {
-                                    val hora = fmtHora.format(Date(visita.horaMs * 1000))
+                                if (visita.movimientos.isNotEmpty()) {
                                     IconButton(
-                                        onClick = {
-                                            val mensaje = WhatsAppUtil.ticketVisita(
-                                                nombreCliente = nombreCliente,
-                                                nombreLocal = nombreLocal,
-                                                items = visita.movimientos.map { Triple(it.producto, it.monto, it.cantidad) },
-                                                tipo = com.kosking.app.modelo.TipoMovimiento.CARGO,
-                                                hora = hora
-                                            )
-                                            WhatsAppUtil.abrirWhatsApp(context, telefonoCliente, mensaje)
-                                        },
+                                        onClick = { visitaParaCompartir = visita },
                                         modifier = Modifier.size(32.dp)
                                     ) {
                                         Icon(
-                                            Icons.AutoMirrored.Filled.Chat,
-                                            contentDescription = "Enviar ticket",
+                                            Icons.Default.Share,
+                                            contentDescription = "Compartir comprobante",
                                             modifier = Modifier.size(16.dp),
-                                            tint = com.kosking.app.feature.kiosco.ColorWhatsApp
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }

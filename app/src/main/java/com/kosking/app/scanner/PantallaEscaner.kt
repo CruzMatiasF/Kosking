@@ -23,11 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.content.ContextCompat
 import com.kosking.app.dueno.ClientesViewModel
@@ -38,10 +36,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import com.kosking.app.datos.OpenFoodFactsRepository
 import com.kosking.app.modelo.ItemAnotado
+import com.kosking.app.modelo.Producto
+import com.kosking.app.modelo.TipoMovimiento
+import com.kosking.app.modelo.divisorPeso
+import com.kosking.app.modelo.esPorPeso
+import com.kosking.app.modelo.puedeUsarFeaturesPremium
 import com.kosking.app.scanner.components.*
-import com.kosking.app.util.WhatsAppUtil
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectorModo(
     modo: ModoEscaner,
@@ -86,8 +87,8 @@ private fun SelectorCarrito(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Siempre 3 slots fijos: carritos existentes + botón "+" + placeholders vacíos
-        repeat(3) { idx ->
+        // Siempre 2 slots fijos: carritos existentes + botón "+" + placeholder vacío
+        repeat(2) { idx ->
             Box(modifier = Modifier.weight(1f)) {
                 when {
                     idx < carritos.size -> {
@@ -114,7 +115,7 @@ private fun SelectorCarrito(
                                     color = if (esActivo) MaterialTheme.colorScheme.onSecondaryContainer
                                             else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
                                 if (esActivo && carritos.size > 1) {
@@ -169,7 +170,6 @@ private fun SelectorCarrito(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaEscaner(
     localVm: LocalViewModel,
@@ -177,13 +177,34 @@ fun PantallaEscaner(
     movimientosVm: MovimientosViewModel,
     productosVm: ProductosViewModel,
     onCerrar: () -> Unit,
+    onVerPlanes: () -> Unit = {},
     modoInicial: ModoEscaner = ModoEscaner.VENTA,
     tieneLocal: Boolean = true,
+    esEmpleado: Boolean = false,
 ) {
     val context = LocalContext.current
     val escanerVm: EscanerViewModel = viewModel(factory = EscanerViewModel.factory(movimientosVm, productosVm, localVm, clientesVm))
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+
+    val localData by localVm.localData.collectAsState()
+    val cargandoLocal by localVm.cargandoInicial.collectAsState()
+
+    // Esperar a que cargue el local antes de decidir si bloquear
+    if (tieneLocal && cargandoLocal) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    // Mostrar lock si no puede usar el escáner
+    if (tieneLocal && !localData.puedeUsarFeaturesPremium) {
+        PantallaEscanerBloqueado(
+            esEmpleado = esEmpleado,
+            onVerPlanes = onVerPlanes,
+            onCerrar = onCerrar,
+        )
+        return
+    }
 
     val productos by productosVm.productos.collectAsState()
     val clientes by clientesVm.clientes.collectAsState()
@@ -214,6 +235,80 @@ fun PantallaEscaner(
         if (!permiso) launcher.launch(Manifest.permission.CAMERA)
         escanerVm.resetear()
         escanerVm.tipoMovimiento = modoInicial
+    }
+
+    // Dialog para productos por peso (desde sugerencia o scan de código)
+    var productoPeso by remember { mutableStateOf<Producto?>(null) }
+    var gramosEscaner by remember { mutableStateOf("") }
+
+    LaunchedEffect(escanerVm.productoEscaneadoPeso) {
+        val prod = escanerVm.productoEscaneadoPeso ?: return@LaunchedEffect
+        productoPeso = prod
+        gramosEscaner = ""
+        escanerVm.productoEscaneadoPeso = null
+    }
+
+    fun agregarProducto(prod: Producto) {
+        if (prod.esPorPeso) {
+            productoPeso = prod
+            gramosEscaner = ""
+        } else {
+            escanerVm.agregarALista(ItemAnotado(prod.nombre, prod.ultimoPrecio, prod.id))
+        }
+    }
+
+    productoPeso?.let { prod ->
+        val gramosCalculadosEsc = parsearGramosEscaner(gramosEscaner)
+        val precioPreviewEsc = if (gramosCalculadosEsc > 0) prod.ultimoPrecio * gramosCalculadosEsc / prod.divisorPeso else 0.0
+        AlertDialog(
+            onDismissRequest = { productoPeso = null; gramosEscaner = "" },
+            title = { Text(prod.nombre) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = gramosEscaner,
+                        onValueChange = { v -> gramosEscaner = v.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(7) },
+                        label = { Text("Peso (g o kg)") },
+                        placeholder = { Text("350  ó  0,350") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (gramosCalculadosEsc > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "${gramosCalculadosEsc}g",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                "= $${"%,.0f".format(precioPreviewEsc)}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (gramosCalculadosEsc > 0) {
+                            escanerVm.agregarALista(ItemAnotado(prod.nombre, precioPreviewEsc, prod.id, 1, gramosCalculadosEsc))
+                            productoPeso = null; gramosEscaner = ""
+                        }
+                    },
+                    enabled = gramosCalculadosEsc > 0
+                ) { Text("Listo") }
+            },
+            dismissButton = {
+                TextButton(onClick = { productoPeso = null; gramosEscaner = "" }) { Text("Cancelar") }
+            }
+        )
     }
 
     var mostrarDialogoSalir by remember { mutableStateOf(false) }
@@ -257,12 +352,12 @@ fun PantallaEscaner(
                 onClienteSeleccionado = { c -> escanerVm.clienteSeleccionado = c; escanerVm.busquedaCliente = "" },
                 onLimpiarCliente = { escanerVm.clienteSeleccionado = null; escanerVm.busquedaCliente = "" },
                 items = escanerVm.itemsAnotados,
-                tipo = if (esVenta) com.kosking.app.modelo.TipoMovimiento.VENTA else com.kosking.app.modelo.TipoMovimiento.CARGO,
+                tipo = if (esVenta) TipoMovimiento.VENTA else TipoMovimiento.CARGO,
                 cargando = cargandoVm,
                 onTipoChanged = { nuevoTipo ->
-                    escanerVm.tipoMovimiento = if (nuevoTipo == com.kosking.app.modelo.TipoMovimiento.VENTA)
+                    escanerVm.tipoMovimiento = if (nuevoTipo == TipoMovimiento.VENTA)
                         ModoEscaner.VENTA else ModoEscaner.ANOTAR
-                    if (nuevoTipo == com.kosking.app.modelo.TipoMovimiento.VENTA) { escanerVm.clienteSeleccionado = null; escanerVm.busquedaCliente = "" }
+                    if (nuevoTipo == TipoMovimiento.VENTA) { escanerVm.clienteSeleccionado = null; escanerVm.busquedaCliente = "" }
                 },
                 onConfirmar = {
                     if (escanerVm.tipoMovimiento == ModoEscaner.VENTA) escanerVm.registrarVenta()
@@ -274,48 +369,38 @@ fun PantallaEscaner(
         return
     }
 
-    // ── Snackbar: éxito venta ──
-    LaunchedEffect(escanerVm.ventaExitosa) {
-        val ex = escanerVm.ventaExitosa ?: return@LaunchedEffect
-        val pendientes = escanerVm.carritos.count { it.itemsAnotados.isNotEmpty() }
-        val sufijo = if (pendientes > 0) " · Quedan $pendientes cliente${if (pendientes > 1) "s" else ""}" else ""
-        snackbarHostState.showSnackbar(
-            message = "Venta registrada — $${"%.0f".format(ex.second)}$sufijo",
-            duration = SnackbarDuration.Short
+    // ── Pantalla de éxito (venta o anotación) ──
+    val exitoVenta = escanerVm.ventaExitosa
+    val exitoAnotacion = escanerVm.anotacionExitosa
+
+    if (exitoVenta != null) {
+        val (itemsVenta, _) = exitoVenta
+        PantallaExitoAnotacion(
+            nombreCliente = "",
+            nombreLocal = nombreLocal,
+            items = itemsVenta,
+            tipo = com.kosking.app.modelo.TipoMovimiento.VENTA,
+            onListo = {
+                escanerVm.ventaExitosa = null
+                if (escanerVm.irAInicio) onCerrar()
+            }
         )
-        escanerVm.ventaExitosa = null
+        return
     }
 
-    // ── Snackbar: éxito anotación ──
-    LaunchedEffect(escanerVm.anotacionExitosa) {
-        val ex = escanerVm.anotacionExitosa ?: return@LaunchedEffect
-        val (cliente, items, tipo) = ex
-        val pendientes = escanerVm.carritos.count { it.itemsAnotados.isNotEmpty() }
-        val result = snackbarHostState.showSnackbar(
-            message = "Anotado para ${cliente.nombre}" +
-                if (pendientes > 0) " · Quedan $pendientes cliente${if (pendientes > 1) "s" else ""}" else "",
-            actionLabel = if (cliente.telefono.isNotBlank()) "Avisar WA" else null,
-            duration = SnackbarDuration.Long
+    if (exitoAnotacion != null) {
+        val (cliente, items, tipo) = exitoAnotacion
+        PantallaExitoAnotacion(
+            nombreCliente = cliente.nombre,
+            nombreLocal = nombreLocal,
+            items = items,
+            tipo = tipo,
+            onListo = {
+                escanerVm.anotacionExitosa = null
+                if (escanerVm.irAInicio) onCerrar()
+            }
         )
-        if (result == SnackbarResult.ActionPerformed && cliente.telefono.isNotBlank()) {
-            val hora = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-            WhatsAppUtil.abrirWhatsApp(
-                context, cliente.telefono,
-                WhatsAppUtil.ticketVisita(
-                    nombreCliente = cliente.nombre,
-                    nombreLocal = nombreLocal,
-                    items = items.map { Triple(it.nombre, it.precio, it.cantidad) },
-                    tipo = tipo,
-                    hora = hora
-                )
-            )
-        }
-        escanerVm.anotacionExitosa = null
-    }
-
-    // ── Navegar a inicio cuando se confirmó el último carrito ──
-    LaunchedEffect(escanerVm.irAInicio) {
-        if (escanerVm.irAInicio) onCerrar()
+        return
     }
 
     // ── Pantalla principal ──
@@ -387,7 +472,7 @@ fun PantallaEscaner(
 
             // Panel inferior
             Surface(modifier = Modifier.fillMaxWidth().weight(1f), color = MaterialTheme.colorScheme.surface) {
-                val onCambiarCantidad: (com.kosking.app.modelo.ItemAnotado, Int) -> Unit = { item, nueva ->
+                val onCambiarCantidad: (ItemAnotado, Int) -> Unit = { item, nueva ->
                     escanerVm.itemsAnotados = if (nueva <= 0)
                         escanerVm.itemsAnotados - item
                     else
@@ -418,7 +503,11 @@ fun PantallaEscaner(
                         busquedaCliente = escanerVm.busquedaCliente,
                         filtradosCliente = filtradosCliente,
                         cargandoAnotacion = escanerVm.cargandoAnotacion,
-                        onAgregarSugerencia = { escanerVm.agregarALista(it) },
+                        onAgregarSugerencia = { item ->
+                            val prod = productos.firstOrNull { it.id == item.productoId }
+                            if (prod != null) agregarProducto(prod)
+                            else escanerVm.agregarALista(item)
+                        },
                         onCambiarCantidad = onCambiarCantidad,
                         tipoMovimiento = escanerVm.tipoMovimiento,
                         onCobrar = { escanerVm.mostrarConfirmar = true },
@@ -432,10 +521,6 @@ fun PantallaEscaner(
             }
         }
 
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
     }
 
     // ── Producto no encontrado en catálogo — buscar nombre en OpenFoodFacts ──
@@ -462,7 +547,7 @@ fun PantallaEscaner(
             onDismissRequest = { escanerVm.codigoDesconocido = null; escanerVm.yaDetecto.set(false) },
             title = { Text("Producto no encontrado") },
             text = {
-                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (buscandoSugerenciaOFF) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
@@ -481,7 +566,7 @@ fun PantallaEscaner(
                     OutlinedTextField(
                         value = precioManual,
                         onValueChange = { precioManual = it.filter { c -> c.isDigit() || c == '.' } },
-                        label = { Text("Precio \$") },
+                        label = { Text("Precio $") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
@@ -508,4 +593,68 @@ fun PantallaEscaner(
             }
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PantallaEscanerBloqueado(
+    esEmpleado: Boolean = false,
+    onVerPlanes: () -> Unit = {},
+    onCerrar: () -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = onCerrar) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(Icons.Default.QrCode, null,
+                modifier = Modifier.size(64.dp),
+                tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(20.dp))
+            Text("Escáner de código de barras",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (esEmpleado)
+                    "El escáner requiere el plan activo. Pedile al dueño que lo active."
+                else
+                    "El escáner es una función del plan premium.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center)
+            Spacer(Modifier.height(32.dp))
+            if (!esEmpleado) {
+                Button(
+                    onClick = onVerPlanes,
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                ) {
+                    Text("Ver planes", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+private fun parsearGramosEscaner(texto: String): Int {
+    val normalizado = texto.trim().replace(',', '.')
+    val valor = normalizado.toDoubleOrNull() ?: return 0
+    return if (valor in 0.001..9.999) (valor * 1000).toInt()
+    else valor.toInt()
 }

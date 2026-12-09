@@ -1,10 +1,5 @@
 ﻿package com.kosking.app.feature.kiosco
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -17,7 +12,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
-import com.kosking.app.datos.PreferenciasRepository
 import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.dueno.EquipoViewModel
 import com.kosking.app.dueno.LocalViewModel
@@ -25,10 +19,14 @@ import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
-import com.kosking.app.feature.kiosco.tabs.TabPanelDueno
+import com.kosking.app.feature.kiosco.tabs.PanelInicio
 import com.kosking.app.modelo.Cliente
+import com.kosking.app.modelo.ItemAnotado
+import com.kosking.app.modelo.TipoMovimiento
+import com.kosking.app.modelo.Venta
+import com.kosking.app.scanner.PantallaExitoAnotacion
 import com.kosking.app.ui.components.BannerOffline
-import com.kosking.app.widget.KoskingWidget
+import com.kosking.app.ui.components.BannerPlan
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,6 +49,7 @@ fun PanelDuenoEmbedido(
     onAbrirNotificaciones: () -> Unit = {},
     onVerCuaderno: () -> Unit = {},
     onVerTodasVentas: () -> Unit = {},
+    onActivarPlan: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {}
 ) {
     val clientes by clientesVm.clientes.collectAsState()
@@ -93,7 +92,6 @@ fun PanelDuenoEmbedido(
                 .also { if (localId.isNotBlank()) it.putString("local_id", localId) }
                 .also { localData?.nombre?.let { n -> if (n.isNotBlank()) it.putString("nombre_local", n) } }
                 .apply()
-            KoskingWidget.actualizarTodos(context)
         }
     }
 
@@ -112,15 +110,21 @@ fun PanelDuenoEmbedido(
         if (event is UiEvent.Snackbar) snackbarHostState.showSnackbar(event.mensaje)
     }
 
-    var mostrarBienvenida by remember {
-        mutableStateOf(!PreferenciasRepository.isBienvenidaVista(context) && !esEmpleado)
-    }
-
-    var mensajeExito by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(mensajeExito) {
-        val msg = mensajeExito ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
-        mensajeExito = null
+    var ventaParaCompartir by remember { mutableStateOf<Venta?>(null) }
+    ventaParaCompartir?.let { venta ->
+        val itemsTicket = listOf(ItemAnotado(
+            nombre = if (venta.items.isNotEmpty()) venta.items.joinToString(", ") else "Venta",
+            precio = venta.total,
+            cantidad = 1
+        ))
+        PantallaExitoAnotacion(
+            nombreCliente = "",
+            nombreLocal = localData?.nombre ?: "",
+            items = itemsTicket,
+            tipo = TipoMovimiento.VENTA,
+            onListo = { ventaParaCompartir = null }
+        )
+        return
     }
 
     Scaffold(
@@ -148,52 +152,8 @@ fun PanelDuenoEmbedido(
     ) { scaffoldPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(scaffoldPadding)) {
             BannerOffline()
-            AnimatedVisibility(
-                visible = mostrarBienvenida && localData != null,
-                enter = fadeIn() + slideInVertically(),
-                exit = fadeOut() + slideOutVertically()
-            ) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                "Bienvenido a Kosking",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            IconButton(
-                                onClick = {
-                                    mostrarBienvenida = false
-                                    PreferenciasRepository.marcarBienvenidaVista(context)
-                                },
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Close, "Cerrar",
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilaBienvenida("Toca el boton + para anotar un fiado")
-                            FilaBienvenida("Busca un cliente para ver su deuda")
-                            FilaBienvenida("Registra pagos desde el detalle del cliente")
-                        }
-                    }
-                }
-            }
-            TabPanelDueno(
+            BannerPlan(local = localData, esEmpleado = esEmpleado, onActivar = onActivarPlan)
+            PanelInicio(
                 clientes = clientes,
                 movimientosLocal = movimientosLocal,
                 ventasHoy = ventasHoy,
@@ -215,7 +175,8 @@ fun PanelDuenoEmbedido(
                 onAbrirNotificaciones = onAbrirNotificaciones,
                 onAgregarCliente = onAbrirAgregarCliente,
                 onVerCuaderno = onVerCuaderno,
-                onVerTodasVentas = onVerTodasVentas
+                onVerTodasVentas = onVerTodasVentas,
+                onCompartirVenta = { venta -> ventaParaCompartir = venta }
             )
         }
     }
@@ -225,6 +186,8 @@ fun PanelDuenoEmbedido(
         PantallaManual(
             modoInicial = modo,
             productos = productos,
+            categorias = localData?.categorias ?: emptyList(),
+            nombreLocal = localData?.nombre ?: "",
             clientes = clientes,
             cargando = cargando,
             onConfirmarVenta = { items, onExito, onError ->
@@ -233,18 +196,15 @@ fun PanelDuenoEmbedido(
             onConfirmarAnotacion = { clienteId, items, onExito, onError ->
                 movimientosVm.agregarMovimientos(
                     clienteId = clienteId,
-                    items = items.map { Triple(it.nombre, it.precio * it.cantidad, it.cantidad) },
+                    items = items.map { item ->
+                        val nombre = if (item.gramos > 0) "${item.nombre} ${item.gramos}g" else item.nombre
+                        Triple(nombre, item.precio * item.cantidad, item.cantidad)
+                    },
                     tipo = com.kosking.app.modelo.TipoMovimiento.CARGO.valor,
                     productos = productosVm.productos.value,
                     onExito = onExito,
                     onError = onError
                 )
-            },
-            onVentaExitosa = { total ->
-                mensajeExito = "Venta registrada — $${"%.0f".format(total)}"
-            },
-            onAnotacionExitosa = { nombre ->
-                mensajeExito = "Anotado para $nombre"
             },
             onDismiss = { modoManual = null }
         )
@@ -253,21 +213,3 @@ fun PanelDuenoEmbedido(
 
 }
 
-@Composable
-private fun FilaBienvenida(texto: String) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Default.CheckCircle, null,
-            modifier = Modifier.size(14.dp),
-            tint = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            texto,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-    }
-}

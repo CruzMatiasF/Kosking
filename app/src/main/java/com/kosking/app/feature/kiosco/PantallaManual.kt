@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -27,12 +29,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.modelo.ItemAnotado
 import com.kosking.app.modelo.Producto
 import com.kosking.app.modelo.divisorPeso
 import com.kosking.app.modelo.esPorPeso
+import kotlin.math.roundToInt
+import com.kosking.app.modelo.TipoMovimiento
 import com.kosking.app.scanner.PantallaConfirmar
+import com.kosking.app.scanner.PantallaExitoAnotacion
 import kotlinx.coroutines.launch
 
 enum class ModoManual { VENDER, ANOTAR }
@@ -53,12 +59,12 @@ private data class CarritoManual(
 fun PantallaManual(
     modoInicial: ModoManual = ModoManual.VENDER,
     productos: List<Producto>,
+    categorias: List<CategoriaLocal> = emptyList(),
     clientes: List<Cliente>,
     cargando: Boolean,
+    nombreLocal: String = "",
     onConfirmarVenta: (items: List<ItemAnotado>, onExito: () -> Unit, onError: () -> Unit) -> Unit,
     onConfirmarAnotacion: (clienteId: String, items: List<ItemAnotado>, onExito: () -> Unit, onError: () -> Unit) -> Unit,
-    onVentaExitosa: (total: Double) -> Unit = {},
-    onAnotacionExitosa: (clienteNombre: String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     var carritos by remember { mutableStateOf(listOf(CarritoManual(id = 1, modo = modoInicial))) }
@@ -67,14 +73,23 @@ fun PantallaManual(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    // Estado para mostrar pantalla de éxito con comprobante
+    var exitoVenta        by remember { mutableStateOf<Pair<List<ItemAnotado>, Double>?>(null) }
+    var exitoAnotacion    by remember { mutableStateOf<Triple<String, List<ItemAnotado>, TipoMovimiento>?>(null) }
+    var descartarAlListo  by remember { mutableStateOf(true) }
+
     val carrito = carritos[carritoActivoIdx]
 
     fun updateCarrito(block: CarritoManual.() -> CarritoManual) {
         carritos = carritos.mapIndexed { i, c -> if (i == carritoActivoIdx) c.block() else c }
     }
 
-    val categorias = remember(productos) {
-        productos.map { it.categoria.ifBlank { "Otros" } }.distinct().sorted()
+    val nombresCategoria = remember(categorias, productos) {
+        val deLocal = categorias.map { it.nombre }
+        val deProductos = productos.map { it.categoria.ifBlank { "Otros" } }
+            .filter { it !in deLocal }
+            .distinct()
+        (deLocal + deProductos).sorted()
     }
     val productosFiltrados = remember(productos, carrito.categoriaSeleccionada) {
         productos
@@ -83,11 +98,16 @@ fun PantallaManual(
     }
     var productoParaGramos by remember { mutableStateOf<Producto?>(null) }
     var gramosTexto by remember { mutableStateOf("") }
+    var ultimosPesos by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
 
     fun agregar(prod: Producto) {
         if (prod.esPorPeso) {
             val existente = carrito.items.firstOrNull { it.productoId == prod.id }
-            gramosTexto = if (existente != null && existente.gramos > 0) "${existente.gramos}" else ""
+            gramosTexto = when {
+                existente != null && existente.gramos > 0 -> "${existente.gramos}"
+                ultimosPesos.containsKey(prod.id) -> "${ultimosPesos[prod.id]}"
+                else -> ""
+            }
             productoParaGramos = prod
             return
         }
@@ -110,47 +130,127 @@ fun PantallaManual(
         }
     }
 
-    // Dialog gramos para productos por peso
-    productoParaGramos?.let { prod ->
-        AlertDialog(
-            onDismissRequest = { productoParaGramos = null; gramosTexto = "" },
-            title = { Text(prod.nombre) },
-            text = {
-                OutlinedTextField(
-                    value = gramosTexto,
-                    onValueChange = { gramosTexto = it.filter { c -> c.isDigit() } },
-                    label = { Text("Cantidad") },
-                    suffix = { Text("g") },
-                    singleLine = true,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
-                        imeAction = androidx.compose.ui.text.input.ImeAction.Done
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val gramos = gramosTexto.toIntOrNull() ?: 0
-                    if (gramos > 0) {
-                        val precioTotal = prod.ultimoPrecio * gramos / prod.divisorPeso
-                        val idx = carrito.items.indexOfFirst { it.productoId == prod.id }
-                        updateCarrito {
-                            if (idx >= 0)
-                                copy(items = items.mapIndexed { i, it ->
-                                    if (i == idx) it.copy(precio = precioTotal, gramos = gramos) else it
-                                })
-                            else
-                                copy(items = items + ItemAnotado(prod.nombre, precioTotal, prod.id, 1, gramos))
-                        }
-                        productoParaGramos = null; gramosTexto = ""
-                    }
-                }) { Text("Listo") }
-            },
-            dismissButton = {
-                TextButton(onClick = { productoParaGramos = null; gramosTexto = "" }) { Text("Cancelar") }
+    // BottomSheet numpad para productos por peso
+    if (productoParaGramos != null) {
+        val prod = productoParaGramos!!
+        val gramosCalculados = parsearGramos(gramosTexto)
+        val precioPreview = if (gramosCalculados > 0) prod.ultimoPrecio * gramosCalculados / prod.divisorPeso else 0.0
+
+        fun confirmarGramos() {
+            if (gramosCalculados > 0) {
+                val idx = carrito.items.indexOfFirst { it.productoId == prod.id }
+                updateCarrito {
+                    if (idx >= 0)
+                        copy(items = items.mapIndexed { i, it ->
+                            if (i == idx) it.copy(precio = precioPreview, gramos = gramosCalculados) else it
+                        })
+                    else
+                        copy(items = items + ItemAnotado(prod.nombre, precioPreview, prod.id, 1, gramosCalculados))
+                }
+                ultimosPesos = ultimosPesos + (prod.id to gramosCalculados)
+                productoParaGramos = null
+                gramosTexto = ""
             }
-        )
+        }
+
+        ModalBottomSheet(
+            onDismissRequest = { productoParaGramos = null; gramosTexto = "" },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            dragHandle = null
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 20.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(prod.nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    IconButton(onClick = { productoParaGramos = null; gramosTexto = "" }) {
+                        Icon(Icons.Default.Close, null)
+                    }
+                }
+
+                // Display peso + precio
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (gramosTexto.isEmpty()) "0 g" else "${gramosTexto} g",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (gramosTexto.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
+                                    else MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            if (gramosCalculados > 0) "= \$${"%,.0f".format(precioPreview)}" else "— ",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                // Numpad
+                val teclas = listOf("1","2","3","4","5","6","7","8","9","⌫","0","✓")
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    userScrollEnabled = false
+                ) {
+                    items(teclas) { tecla ->
+                        val esConfirmar = tecla == "✓"
+                        val esBorrar = tecla == "⌫"
+                        Surface(
+                            onClick = {
+                                when {
+                                    esConfirmar -> confirmarGramos()
+                                    esBorrar -> if (gramosTexto.isNotEmpty()) gramosTexto = gramosTexto.dropLast(1)
+                                    gramosTexto.length < 5 -> gramosTexto += tecla
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            color = when {
+                                esConfirmar && gramosCalculados > 0 -> MaterialTheme.colorScheme.primary
+                                esConfirmar -> MaterialTheme.colorScheme.surfaceVariant
+                                else -> MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(64.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    tecla,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = when {
+                                        esConfirmar && gramosCalculados > 0 -> MaterialTheme.colorScheme.onPrimary
+                                        else -> MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
     }
 
     // Todo el flujo vive dentro del mismo Dialog para garantizar foco y toques correctos
@@ -162,6 +262,28 @@ fun PantallaManual(
             decorFitsSystemWindows = false
         )
     ) {
+        // ── Pantalla de éxito / comprobante ────────────────────────────────
+        exitoVenta?.let { (items, _) ->
+            PantallaExitoAnotacion(
+                nombreCliente = "",
+                nombreLocal = nombreLocal,
+                items = items,
+                tipo = TipoMovimiento.VENTA,
+                onListo = { exitoVenta = null; if (descartarAlListo) onDismiss() }
+            )
+            return@Dialog
+        }
+        exitoAnotacion?.let { (nombre, items, tipo) ->
+            PantallaExitoAnotacion(
+                nombreCliente = nombre,
+                nombreLocal = nombreLocal,
+                items = items,
+                tipo = tipo,
+                onListo = { exitoAnotacion = null; if (descartarAlListo) onDismiss() }
+            )
+            return@Dialog
+        }
+
         // ── Pantalla confirmar ──────────────────────────────────────────────
         if (mostrarConfirmar) {
             PantallaConfirmar(
@@ -193,16 +315,11 @@ fun PantallaManual(
                                 val idx = carritoActivoIdx
                                 carritos = carritos.filterIndexed { i, _ -> i != idx }
                                 carritoActivoIdx = minOf(idx, carritos.size - 1)
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        "Venta registrada — $${"%.0f".format(total)}",
-                                        duration = SnackbarDuration.Short
-                                    )
-                                }
+                                descartarAlListo = false
                             } else {
-                                onVentaExitosa(total)
-                                onDismiss()
+                                descartarAlListo = true
                             }
+                            exitoVenta = itemsConfirmados to total
                         }, onErr)
                     } else {
                         val cliente = carrito.clienteSeleccionado ?: return@PantallaConfirmar
@@ -213,16 +330,11 @@ fun PantallaManual(
                                 val idx = carritoActivoIdx
                                 carritos = carritos.filterIndexed { i, _ -> i != idx }
                                 carritoActivoIdx = minOf(idx, carritos.size - 1)
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        "Anotado para ${cliente.nombre}",
-                                        duration = SnackbarDuration.Short
-                                    )
-                                }
+                                descartarAlListo = false
                             } else {
-                                onAnotacionExitosa(cliente.nombre)
-                                onDismiss()
+                                descartarAlListo = true
                             }
+                            exitoAnotacion = Triple(cliente.nombre, itemsConfirmados, TipoMovimiento.CARGO)
                         }, onErr)
                     }
                 },
@@ -348,18 +460,49 @@ fun PantallaManual(
 
                     // ── Catálogo: chips de categorías + grilla de productos ──
                     Column(modifier = Modifier.weight(1f)) {
-                        androidx.compose.foundation.lazy.LazyRow(
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        val chipListState = rememberLazyListState()
+                        val todasLasCategorias = remember(nombresCategoria) { listOf(null) + nombresCategoria }
+                        val filaArriba = remember(todasLasCategorias) {
+                            todasLasCategorias.filterIndexed { i, _ -> i % 2 == 0 }
+                        }
+                        val filaAbajo = remember(todasLasCategorias) {
+                            todasLasCategorias.filterIndexed { i, _ -> i % 2 == 1 }
+                        }
+                        val columnas = remember(filaArriba, filaAbajo) {
+                            filaArriba.mapIndexed { i, top -> top to filaAbajo.getOrNull(i) }
+                        }
+                        val idxSeleccionado = remember(carrito.categoriaSeleccionada, todasLasCategorias) {
+                            (todasLasCategorias.indexOf(carrito.categoriaSeleccionada).coerceAtLeast(0)) / 2
+                        }
+                        LaunchedEffect(idxSeleccionado) {
+                            chipListState.animateScrollToItem(idxSeleccionado)
+                        }
+                        LazyRow(
+                            state = chipListState,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            items(categorias) { cat ->
-                                val seleccionada = carrito.categoriaSeleccionada == cat
-                                FilterChip(
-                                    selected = seleccionada,
-                                    onClick = { updateCarrito { copy(categoriaSeleccionada = if (seleccionada) null else cat) } },
-                                    label = { Text(cat, style = MaterialTheme.typography.labelMedium) }
-                                )
+                            items(columnas) { (top, bottom) ->
+                                Column(
+                                    modifier = Modifier.width(IntrinsicSize.Max),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    FilterChip(
+                                        selected = carrito.categoriaSeleccionada == top,
+                                        onClick = { updateCarrito { copy(categoriaSeleccionada = top) } },
+                                        label = { Text(top ?: "Todos", style = MaterialTheme.typography.labelMedium) },
+                                        modifier = Modifier.fillMaxWidth().height(28.dp)
+                                    )
+                                    if (bottom != null) {
+                                        FilterChip(
+                                            selected = carrito.categoriaSeleccionada == bottom,
+                                            onClick = { updateCarrito { copy(categoriaSeleccionada = bottom) } },
+                                            label = { Text(bottom, style = MaterialTheme.typography.labelMedium) },
+                                            modifier = Modifier.fillMaxWidth().height(28.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                         HorizontalDivider()
@@ -506,126 +649,12 @@ fun PantallaManual(
     }
 }
 
-
-@Composable
-private fun SelectorModoManual(
-    modo: ModoManual,
-    onModo: (ModoManual) -> Unit
-) {
-    val opciones = listOf(ModoManual.VENDER to "Vender", ModoManual.ANOTAR to "Anotar")
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        opciones.forEach { (tipo, label) ->
-            FilterChip(
-                selected = modo == tipo,
-                onClick = { onModo(tipo) },
-                label = { Text(label, style = MaterialTheme.typography.labelMedium) },
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun SelectorCarritoManual(
-    carritos: List<CarritoManual>,
-    activoIdx: Int,
-    onSeleccionar: (Int) -> Unit,
-    onAgregar: () -> Unit,
-    onCerrar: (Int) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        repeat(3) { idx ->
-            Box(modifier = Modifier.weight(1f)) {
-                when {
-                    idx < carritos.size -> {
-                        val c = carritos[idx]
-                        val esActivo = idx == activoIdx
-                        val cantItems = c.items.sumOf { it.cantidad }
-                        Surface(
-                            onClick = { onSeleccionar(idx) },
-                            shape = RoundedCornerShape(50),
-                            color = if (esActivo) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(32.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                val label = c.clienteSeleccionado?.nombre
-                                    ?.split(" ")?.take(2)?.joinToString(" ")
-                                    ?: "Cliente ${idx + 1}"
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (esActivo) MaterialTheme.colorScheme.onPrimary
-                                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (cantItems > 0) {
-                                    Text(
-                                        "·$cantItems",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (esActivo)
-                                            MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
-                                        else
-                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                    )
-                                }
-                                if (esActivo && carritos.size > 1) {
-                                    Icon(
-                                        Icons.Default.Close, null,
-                                        Modifier
-                                            .size(12.dp)
-                                            .clickable { onCerrar(idx) },
-                                        tint = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    idx == carritos.size -> {
-                        Surface(
-                            onClick = onAgregar,
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(32.dp)
-                        ) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Default.Add, null,
-                                    Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                    else -> Spacer(modifier = Modifier.fillMaxWidth().height(32.dp))
-                }
-            }
-        }
-    }
+/** Acepta gramos enteros ("350") o formato balanza ("0,350" / "0.350" / "1.250"). */
+private fun parsearGramos(texto: String): Int {
+    val normalizado = texto.trim().replace(',', '.')
+    val valor = normalizado.toDoubleOrNull() ?: return 0
+    return if (valor in 0.001..9.999) (valor * 1000).roundToInt()
+    else valor.toInt()
 }
 
 @Composable
@@ -675,6 +704,16 @@ private fun ProductoManualCard(
                         Text("$cantEnCarrito")
                     }
                 }
+                if (prod.esPorPeso) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.BottomStart).padding(4.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = RoundedCornerShape(4.dp)
+                    ) {
+                        Text("⚖", style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                    }
+                }
             }
             Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
                 Text(
@@ -694,7 +733,7 @@ private fun ProductoManualCard(
                     )
                 }
                 Text(
-                    if (prod.ultimoPrecio > 0) "$${"%.0f".format(prod.ultimoPrecio)}" else "—",
+                    if (prod.ultimoPrecio > 0) "$${"%.0f".format(prod.ultimoPrecio)}${if (prod.esPorPeso) "/100g" else ""}" else "—",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (cantEnCarrito > 0) MaterialTheme.colorScheme.onPrimaryContainer

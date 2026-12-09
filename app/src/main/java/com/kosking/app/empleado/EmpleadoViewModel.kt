@@ -5,11 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.IEmpleadoRepository
-import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.IUsuarioRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import com.kosking.app.modelo.Empleado
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -26,18 +24,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.kosking.app.util.UiEvent
 
-data class PendingMigracion(
-    val uid: String,
-    val localId: String,
-    val cantidadProductos: Int,
-)
-
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
 class EmpleadoViewModel @Inject constructor(
     private val empleadoRepo: IEmpleadoRepository,
     private val usuarioRepo: IUsuarioRepository,
-    private val productoRepo: IProductoRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -46,9 +37,6 @@ class EmpleadoViewModel @Inject constructor(
     val uiEvents: Flow<UiEvent> = _uiEvents.receiveAsFlow()
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando
-
-    private val _pendingMigracion = MutableStateFlow<PendingMigracion?>(null)
-    val pendingMigracion: StateFlow<PendingMigracion?> = _pendingMigracion
 
     private val _localId = MutableStateFlow("")
     val localId: StateFlow<String> = _localId
@@ -169,11 +157,6 @@ class EmpleadoViewModel @Inject constructor(
                 _nombreLocal.value = nombreLocal
                 _nombreEmpleado.value = nombreEmpleado
 
-                val cantPersonales = try { productoRepo.contarProductosPersonales(uid) } catch (_: Exception) { 0 }
-                if (cantPersonales > 0) {
-                    _pendingMigracion.value = PendingMigracion(uid, localId, cantPersonales)
-                }
-
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "verificarCodigo empleado")
@@ -186,7 +169,6 @@ class EmpleadoViewModel @Inject constructor(
 
     /** Solo limpia el rol de empleado — NO cierra la cuenta Firebase. */
     fun cerrarSesion() {
-        _pendingMigracion.value = null
         viewModelScope.launch {
             desvinculandoYo = true
             try {
@@ -213,33 +195,5 @@ class EmpleadoViewModel @Inject constructor(
         viewModelScope.launch { auth.signOut() }
     }
 
-
-    fun confirmarMigracion() {
-        val pending = _pendingMigracion.value ?: return
-        _pendingMigracion.value = null
-        viewModelScope.launch {
-            try {
-                val migrados = productoRepo.migrarProductosUsuario(pending.uid, pending.localId)
-                if (migrados > 0) {
-                    _uiEvents.trySend(UiEvent.Snackbar("Se importaron $migrados producto${if (migrados == 1) "" else "s"} al local"))
-                }
-            } catch (e: Exception) {
-                CrashLogger.log(e, "confirmarMigracion")
-                _uiEvents.trySend(UiEvent.Snackbar("No se pudieron importar los productos"))
-            }
-        }
-    }
-
-    fun descartarProductosPersonales() {
-        val pending = _pendingMigracion.value ?: return
-        _pendingMigracion.value = null
-        viewModelScope.launch {
-            try {
-                productoRepo.eliminarProductosPersonales(pending.uid)
-            } catch (e: Exception) {
-                CrashLogger.log(e, "descartarProductosPersonales")
-            }
-        }
-    }
 
 }

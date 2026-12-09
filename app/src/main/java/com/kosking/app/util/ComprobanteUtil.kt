@@ -141,7 +141,7 @@ object ComprobanteUtil {
         y += textTotal + lineGap
 
         // Footer
-        canvas.drawText("📱 Kosking", W - pad, y + textSmall, paintFooter)
+        canvas.drawText("Kosking", W - pad, y + textSmall, paintFooter)
 
         return bitmap
     }

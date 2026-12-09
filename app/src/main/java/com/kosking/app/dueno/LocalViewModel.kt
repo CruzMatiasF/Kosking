@@ -10,7 +10,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.tasks.await
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.datos.ILocalRepository
-import com.kosking.app.datos.IProductoRepository
 import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.LocalIdRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -36,7 +35,6 @@ class LocalViewModel @Inject constructor(
     @param:ApplicationContext private val appContext: Context,
     private val localRepo: ILocalRepository,
     private val usuarioRepo: IUsuarioRepository,
-    private val productoRepo: IProductoRepository,
     private val localIdRepo: LocalIdRepository,
 ) : ViewModel() {
 
@@ -122,13 +120,9 @@ class LocalViewModel @Inject constructor(
                     SetOptions.merge()
                 )
                 batch.commit().await()
-                val migrados = try { productoRepo.migrarProductosUsuario(uid, localId) } catch (_: Exception) { 0 }
                 _localId.value = localId
                 localIdRepo.set(localId)
                 _nombreLocal.value = nombre
-                if (migrados > 0) {
-                    _uiEvents.trySend(UiEvent.Snackbar("Se importaron $migrados producto${if (migrados == 1) "" else "s"} al local"))
-                }
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "crearLocal")

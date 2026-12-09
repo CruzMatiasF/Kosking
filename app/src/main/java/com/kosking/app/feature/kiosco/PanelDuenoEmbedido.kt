@@ -27,7 +27,6 @@ import com.kosking.app.modelo.Venta
 import com.kosking.app.scanner.PantallaExitoAnotacion
 import com.kosking.app.ui.components.BannerOffline
 import com.kosking.app.ui.components.BannerPlan
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,9 +95,6 @@ fun PanelDuenoEmbedido(
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    data class UltimoAnotado(val cliente: Cliente, val monto: Double, val descripcion: String, val tipo: String, val items: List<Triple<String, Double, Int>> = emptyList())
-    var ultimoAnotado by remember { mutableStateOf<UltimoAnotado?>(null) }
 
     localVm.uiEvents.collectAsEffect { event ->
         if (event is UiEvent.Snackbar) snackbarHostState.showSnackbar(event.mensaje)

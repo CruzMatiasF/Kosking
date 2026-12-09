@@ -119,33 +119,9 @@ fun KoskingNavHost(
         }
 
         composable(Rutas.INICIO) {
-            val pendingMigracion by empleadoVm.pendingMigracion.collectAsState()
-
             // Cerrar el splash de inmediato — Firebase Auth persiste localmente (síncrono).
             LaunchedEffect(Unit) {
                 onStartupCompleto()
-            }
-
-            pendingMigracion?.let { pending ->
-                AlertDialog(
-                    onDismissRequest = { empleadoVm.descartarProductosPersonales() },
-                    title = { Text("Importar productos") },
-                    text = {
-                        Text(
-                            "Tenés ${pending.cantidadProductos} producto${if (pending.cantidadProductos == 1) "" else "s"} guardado${if (pending.cantidadProductos == 1) "" else "s"}. ¿Los importás al local? Los que ya existan no se duplican."
-                        )
-                    },
-                    confirmButton = {
-                        TextButton(onClick = { empleadoVm.confirmarMigracion() }) {
-                            Text("Importar")
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { empleadoVm.descartarProductosPersonales() }) {
-                            Text("No, descartar")
-                        }
-                    }
-                )
             }
 
             when (sesion) {

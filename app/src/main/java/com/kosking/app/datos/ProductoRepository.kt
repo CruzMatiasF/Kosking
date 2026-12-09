@@ -97,39 +97,6 @@ object ProductoRepository : IProductoRepository {
         db.collection("productos").document(productoId).delete().await()
     }
 
-    override suspend fun migrarProductosUsuario(uid: String, nuevoLocalId: String): Int {
-        val personalSnap = db.collection("productos").whereEqualTo("localId", uid).get().await()
-        if (personalSnap.isEmpty) return 0
-        val localSnap = db.collection("productos").whereEqualTo("localId", nuevoLocalId).get().await()
-        val nombresExistentes = localSnap.documents.mapNotNull { it.getString("nombre")?.lowercase() }.toSet()
-        val batch = db.batch()
-        var migrados = 0
-        personalSnap.documents.forEach { doc ->
-            val nombre = doc.getString("nombre")?.lowercase() ?: ""
-            if (nombre.isNotBlank() && nombre !in nombresExistentes) {
-                batch.update(doc.reference, "localId", nuevoLocalId)
-                migrados++
-            } else {
-                batch.delete(doc.reference)
-            }
-        }
-        batch.commit().await()
-        return migrados
-    }
-
-    override suspend fun contarProductosPersonales(uid: String): Int {
-        val snap = db.collection("productos").whereEqualTo("localId", uid).get().await()
-        return snap.size()
-    }
-
-    override suspend fun eliminarProductosPersonales(uid: String) {
-        val snap = db.collection("productos").whereEqualTo("localId", uid).get().await()
-        if (snap.isEmpty) return
-        val batch = db.batch()
-        snap.documents.forEach { doc -> batch.delete(doc.reference) }
-        batch.commit().await()
-    }
-
     override suspend fun buscarProductosGlobales(query: String): List<String> {
         if (query.length < 2) return emptyList()
         val catalogo = cacheGlobal ?: run {

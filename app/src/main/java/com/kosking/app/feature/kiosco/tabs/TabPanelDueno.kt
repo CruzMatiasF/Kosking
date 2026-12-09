@@ -49,8 +49,6 @@ internal fun PanelInicio(
     onVerTodasVentas: () -> Unit = {},
     onCompartirVenta: ((com.kosking.app.modelo.Venta) -> Unit)? = null
 ) {
-    val clienteMap = remember(clientes) { clientes.associateBy { it.id } }
-
     val hoy = remember { Date() }
     val fmtCompromiso = remember { SimpleDateFormat("d MMM", Locale.forLanguageTag("es-AR")) }
     val clientesVencidos = remember(clientesConDeuda) {

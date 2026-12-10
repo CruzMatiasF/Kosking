@@ -35,6 +35,7 @@ fun PantallaExportar(
     val scope = rememberCoroutineScope()
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("Exportar datos") },

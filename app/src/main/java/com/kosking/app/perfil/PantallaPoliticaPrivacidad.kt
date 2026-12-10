@@ -1,4 +1,4 @@
-package com.kosking.app.perfil
+﻿package com.kosking.app.perfil
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +25,7 @@ fun PantallaPoliticaPrivacidad(onVolver: () -> Unit) {
     )
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("Política de privacidad") },

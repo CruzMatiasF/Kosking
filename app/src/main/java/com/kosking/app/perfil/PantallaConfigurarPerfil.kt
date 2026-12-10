@@ -1,4 +1,4 @@
-package com.kosking.app.perfil
+﻿package com.kosking.app.perfil
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -45,6 +45,7 @@ fun PantallaConfigurarPerfil(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("Información personal") },

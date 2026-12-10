@@ -424,6 +424,7 @@ fun PantallaHome(
                     onVerPlanes = { vistaExtra = VistaExtra.MiPlan }
                 )
                 is VistaExtra.MiEquipo -> Scaffold(
+                    contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                     topBar = {
                         @OptIn(ExperimentalMaterial3Api::class)
                         TopAppBar(
@@ -432,7 +433,8 @@ fun PantallaHome(
                                 IconButton(onClick = { vistaExtra = VistaExtra.Ninguna }) {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
                                 }
-                            }
+                            },
+                            windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
                         )
                     }
                 ) { innerPadding ->

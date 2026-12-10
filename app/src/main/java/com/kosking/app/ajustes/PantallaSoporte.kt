@@ -22,6 +22,7 @@ fun PantallaSoporte(onVolver: () -> Unit) {
     val context = LocalContext.current
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("Ayuda y soporte") },

@@ -49,6 +49,7 @@ fun PantallaConfiguracion(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("Configuración") },

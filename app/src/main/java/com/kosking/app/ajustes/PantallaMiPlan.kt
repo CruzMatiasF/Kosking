@@ -1,4 +1,4 @@
-package com.kosking.app.ajustes
+﻿package com.kosking.app.ajustes
 
 import android.app.Activity
 import androidx.compose.foundation.layout.*
@@ -72,6 +72,7 @@ fun PantallaMiPlan(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("Mi plan") },

@@ -33,6 +33,7 @@ fun PantallaApariencia(
     )
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("Apariencia") },

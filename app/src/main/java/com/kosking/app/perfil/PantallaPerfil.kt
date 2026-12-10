@@ -1,4 +1,4 @@
-package com.kosking.app.perfil
+﻿package com.kosking.app.perfil
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,6 +26,7 @@ fun PantallaPerfil(
     onPrivacidad: () -> Unit,
 ) {
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("Perfil") },

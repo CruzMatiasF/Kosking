@@ -300,6 +300,55 @@ object PdfExportUtil {
 
     // â"€â"€ Guardar y compartir â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
+    // ── Estado de deudas ────────────────────────────────────────────────
+
+    fun generarEstadoDeudas(
+        context: Context,
+        localNombre: String,
+        clientes: List<Cliente>
+    ): Intent {
+        val doc = PdfDocument()
+        val (page, canvas) = nuevaPagina(doc, 1)
+        val p = Pagina(doc, page, canvas, MARGIN + 10f, 1)
+
+        p.cabecera(
+            "Estado de deudas — $localNombre",
+            "Generado el ${fmtFecha.format(Date())}"
+        )
+
+        val conDeuda = clientes.filter { it.deudaTotal > 0 }.sortedByDescending { it.deudaTotal }
+
+        if (conDeuda.isEmpty()) {
+            p.canvas.drawText("No hay clientes con deuda pendiente.", MARGIN, p.y, paintGris)
+        } else {
+            var totalGeneral = 0.0
+
+            conDeuda.forEachIndexed { i, cliente ->
+                p.saltoPaginaSiNecesario(30f)
+                val fondo = if (i % 2 == 0) Color.rgb(248, 248, 248) else Color.WHITE
+                p.canvas.drawRect(MARGIN, p.y - 13f, PAGE_WIDTH - MARGIN, p.y + 4f,
+                    Paint().apply { color = fondo })
+                p.canvas.drawText(cliente.nombre, MARGIN + 4f, p.y, paintNormal)
+                p.canvas.drawTextRight(moneda.format(cliente.deudaTotal), PAGE_WIDTH - MARGIN, p.y, paintMonto(true))
+                p.avanzar(LINE_H + 2f)
+                totalGeneral += cliente.deudaTotal
+            }
+
+            p.saltoPaginaSiNecesario(50f)
+            p.avanzar(4f)
+            p.canvas.drawLine(MARGIN, p.y, PAGE_WIDTH - MARGIN, p.y,
+                Paint().apply { color = Color.BLACK; strokeWidth = 1.5f })
+            p.avanzar(LINE_H + 2f)
+            p.canvas.drawText("Total adeudado:", MARGIN + 4f, p.y, paintSubtitulo)
+            p.canvas.drawTextRight(moneda.format(totalGeneral), PAGE_WIDTH - MARGIN, p.y, paintMonto(true))
+            p.avanzar(LINE_H)
+            p.canvas.drawText("${conDeuda.size} clientes con deuda", MARGIN + 4f, p.y, paintGris)
+        }
+
+        doc.finishPage(p.page)
+        return compartirPdf(context, doc, "estado_deudas_${System.currentTimeMillis()}.pdf")
+    }
+
     private fun compartirPdf(context: Context, doc: PdfDocument, nombre: String): Intent {
         val dir = File(context.cacheDir, "pdfs").also { it.mkdirs() }
         val file = File(dir, nombre)

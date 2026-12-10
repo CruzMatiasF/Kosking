@@ -34,7 +34,7 @@ fun PantallaExportar(
     val movimientos by movimientosVm.movimientosLocal.collectAsState()
     val clientes by clientesVm.clientes.collectAsState()
     val localData by localVm.localData.collectAsState()
-    var generando by remember { mutableStateOf(false) }
+    var generando by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -95,9 +95,9 @@ fun PantallaExportar(
                 icono = Icons.Default.Today,
                 titulo = "Resumen del día",
                 descripcion = "Todos los movimientos de hoy, agrupados por cliente con totales",
-                cargando = generando,
+                cargando = generando == "dia",
                 onClick = {
-                    generando = true
+                    generando = "dia"
                     scope.launch {
                         try {
                             val intent = withContext(Dispatchers.IO) {
@@ -110,9 +110,35 @@ fun PantallaExportar(
                             }
                             context.startActivity(android.content.Intent.createChooser(intent, "Compartir PDF"))
                         } catch (e: Exception) {
-                            CrashLogger.log(e, "exportarPDF")
+                            CrashLogger.log(e, "exportarResumenDia")
                         } finally {
-                            generando = false
+                            generando = null
+                        }
+                    }
+                }
+            )
+
+            ExportarCard(
+                icono = Icons.Default.People,
+                titulo = "Estado de deudas",
+                descripcion = "Lista de todos los clientes con deuda, ordenados de mayor a menor",
+                cargando = generando == "deudas",
+                onClick = {
+                    generando = "deudas"
+                    scope.launch {
+                        try {
+                            val intent = withContext(Dispatchers.IO) {
+                                PdfExportUtil.generarEstadoDeudas(
+                                    context = context,
+                                    localNombre = localData?.nombre ?: "Mi local",
+                                    clientes = clientes
+                                )
+                            }
+                            context.startActivity(android.content.Intent.createChooser(intent, "Compartir PDF"))
+                        } catch (e: Exception) {
+                            CrashLogger.log(e, "exportarEstadoDeudas")
+                        } finally {
+                            generando = null
                         }
                     }
                 }

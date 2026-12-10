@@ -63,6 +63,8 @@ class EmpleadoViewModel @Inject constructor(
 
     private var vinculacionJob: Job? = null
     private var desvinculandoYo = false
+    private var intentosFallidos = 0
+    private var bloqueadoHasta = 0L
 
     private val authListener = FirebaseAuth.AuthStateListener { fa ->
         val user = fa.currentUser
@@ -121,6 +123,13 @@ class EmpleadoViewModel @Inject constructor(
         viewModelScope.launch {
             _cargando.value = true
             try {
+                val ahora = System.currentTimeMillis()
+                if (ahora < bloqueadoHasta) {
+                    val restanteMin = ((bloqueadoHasta - ahora) / 60000) + 1
+                    _uiEvents.trySend(UiEvent.Snackbar("Demasiados intentos. Esperá $restanteMin min antes de reintentar"))
+                    return@launch
+                }
+
                 val user = auth.currentUser
                 if (user == null || user.isAnonymous) {
                     _uiEvents.trySend(UiEvent.Snackbar("Necesitás iniciar sesión para ser empleado"))
@@ -136,9 +145,17 @@ class EmpleadoViewModel @Inject constructor(
 
                 val resultado = empleadoRepo.verificarCodigoEmpleado(codigo)
                 if (resultado == null) {
-                    _uiEvents.trySend(UiEvent.Snackbar("Código incorrecto o ya usado"))
+                    intentosFallidos++
+                    if (intentosFallidos >= 3) {
+                        bloqueadoHasta = System.currentTimeMillis() + 10L * 60 * 1000
+                        intentosFallidos = 0
+                        _uiEvents.trySend(UiEvent.Snackbar("Demasiados intentos fallidos. Esperá 10 min"))
+                    } else {
+                        _uiEvents.trySend(UiEvent.Snackbar("Código incorrecto o expirado (${3 - intentosFallidos} intento${if (3 - intentosFallidos == 1) "" else "s"} restante${if (3 - intentosFallidos == 1) "" else "s"})"))
+                    }
                     return@launch
                 }
+                intentosFallidos = 0
                 val (localId, codigoDocId, nombreLocal) = resultado
 
                 val usuario = usuarioRepo.obtenerUsuario(uid)

@@ -36,6 +36,7 @@ fun PantallaApariencia(
         topBar = {
             TopAppBar(
                 title = { Text("Apariencia") },
+                windowInsets = WindowInsets(0),
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")

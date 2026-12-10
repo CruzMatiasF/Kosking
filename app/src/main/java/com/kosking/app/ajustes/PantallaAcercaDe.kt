@@ -26,6 +26,7 @@ fun PantallaAcercaDe(onVolver: () -> Unit, onPrivacidad: () -> Unit = {}) {
         topBar = {
             TopAppBar(
                 title = { Text("Acerca de Kosking") },
+                windowInsets = WindowInsets(0),
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")

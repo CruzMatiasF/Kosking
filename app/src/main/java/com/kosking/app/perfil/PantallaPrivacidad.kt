@@ -73,6 +73,7 @@ fun PantallaPrivacidad(
         topBar = {
             TopAppBar(
                 title = { Text("Privacidad") },
+                windowInsets = WindowInsets(0),
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")

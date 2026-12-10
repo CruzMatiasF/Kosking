@@ -48,6 +48,7 @@ fun PantallaConfigurarPerfil(
         topBar = {
             TopAppBar(
                 title = { Text("Información personal") },
+                windowInsets = WindowInsets(0),
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")

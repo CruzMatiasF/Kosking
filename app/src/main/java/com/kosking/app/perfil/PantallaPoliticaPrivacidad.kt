@@ -28,6 +28,7 @@ fun PantallaPoliticaPrivacidad(onVolver: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Política de privacidad") },
+                windowInsets = WindowInsets(0),
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")

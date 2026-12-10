@@ -424,10 +424,10 @@ object PdfExportUtil {
                 }
                 .sortedBy { v -> movActivos.first { it.grupoId.ifBlank { it.id } == v.movs.first().grupoId.ifBlank { v.movs.first().id } }.fecha.seconds }
 
-            // Layout 3 columnas newspaper (cada columna se llena de arriba a abajo)
-            val cols = 3
-            val colGap = 6f
-            val colW = (PAGE_WIDTH - MARGIN * 2 - colGap * (cols - 1)) / cols
+            // Layout 2 columnas newspaper (cada columna se llena de arriba a abajo)
+            val cols = 2
+            val colGap = 10f
+            val colW = (PAGE_WIDTH - MARGIN * 2 - colGap) / 2f
             val paintBorde = Paint().apply { color = Color.LTGRAY; strokeWidth = 0.5f; style = Paint.Style.STROKE }
             val LH = 13f
             val PAD = 5f
@@ -442,7 +442,7 @@ object PdfExportUtil {
                 return h
             }
 
-            // Distribuir visitas en 3 columnas por cantidad (tercio por columna)
+            // Mitad izquierda, mitad derecha (newspaper)
             val itemsPorCol = Math.ceil(visitas.size / cols.toDouble()).toInt().coerceAtLeast(1)
             val columnas = Array(cols) { ci ->
                 visitas.subList(

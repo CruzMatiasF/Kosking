@@ -40,9 +40,7 @@ import com.kosking.app.ajustes.PantallaMiPlan
 import com.kosking.app.ajustes.PantallaApariencia
 import com.kosking.app.ajustes.PantallaExportar
 import com.kosking.app.ajustes.PantallaSoporte
-import com.kosking.app.datos.PreferenciasRepository
 import com.kosking.app.modelo.puedeUsarFeaturesPremium
-import kotlinx.coroutines.launch
 
 private val VistaExtraSaver = Saver<VistaExtra, Int>(
     save = { v ->
@@ -132,7 +130,6 @@ fun PantallaHome(
     var tabNav by rememberSaveable { mutableStateOf(TabNav.MI_LOCAL) }
     var vistaExtra by rememberSaveable(stateSaver = VistaExtraSaver) { mutableStateOf<VistaExtra>(VistaExtra.Ninguna) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     var escanerModoInicial by remember { mutableStateOf(ModoEscaner.VENTA) }
     var escanerDesdeWidget by remember { mutableStateOf(false) }
 
@@ -227,7 +224,6 @@ fun PantallaHome(
             }
         }
     ) { padding ->
-        val context = androidx.compose.ui.platform.LocalContext.current
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.weight(1f)) {

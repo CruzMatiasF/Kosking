@@ -30,7 +30,7 @@ fun DialogInvitarEmpleado(
     val context = LocalContext.current
     val mensaje = if (codigo != null && codigo.isNotBlank()) {
         val local = nombreLocal.ifBlank { "Kosking" }
-        "Te invitan a unirte como empleado a *$local* en Kosking.\n\nSeguí estos pasos:\n1. Descargá la app Kosking desde Play Store\n2. Registrate o iniciá sesión\n3. Tocá \"Soy empleado\" e ingresá el código:\n\n*$codigo*\n\nEl código es de un solo uso y válido por 48 horas."
+        "Te invitan a unirte como empleado a *$local* en Kosking.\n\nSeguí estos pasos:\n1. Descargá la app Kosking desde Play Store\n2. Registrate o iniciá sesión\n3. Tocá \"Soy empleado\" e ingresá el código:\n\n*$codigo*\n\nEl código es de un solo uso y válido por 1 hora."
     } else ""
 
     AlertDialog(
@@ -80,7 +80,7 @@ fun DialogInvitarEmpleado(
                         )
                     }
                     Text(
-                        "Válido por 48 horas · Un solo uso",
+                        "Válido por 1 hora · Un solo uso",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

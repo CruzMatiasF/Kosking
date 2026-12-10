@@ -43,7 +43,7 @@ object EmpleadoRepository : IEmpleadoRepository {
         val snap = db.collection("codigosEmpleado")
             .whereEqualTo("codigo", codigo)
             .get().await()
-        val expiryMs = 48L * 60 * 60 * 1000
+        val expiryMs = 60L * 60 * 1000
         val doc = snap.documents.firstOrNull { doc ->
             doc.getBoolean("usado") == false &&
             (doc.getLong("creadoEn")?.let { System.currentTimeMillis() - it < expiryMs } ?: true)
@@ -66,7 +66,7 @@ object EmpleadoRepository : IEmpleadoRepository {
         )
         val batch = db.batch()
         batch.set(empleadoRef, empleado)
-        batch.update(codigoRef, mapOf("usado" to true, "usadoPorUid" to uid))
+        batch.delete(codigoRef)
         batch.set(usuarioRef, mapOf("empleadoLocalId" to localId, "empleadoNombreLocal" to nombreLocal), SetOptions.merge())
         batch.commit().await()
     }

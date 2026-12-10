@@ -216,34 +216,39 @@ object PdfExportUtil {
         val (page, canvas) = nuevaPagina(doc, 1)
         val p = Pagina(doc, page, canvas, MARGIN + 10f, 1)
 
-        // Cabecera con nombre + deuda
         val LH = 12f
         val PAD = 4f
+        val colGap = 5f
+        val cols = 3
+        val colW = (PAGE_WIDTH - MARGIN * 2 - colGap * (cols - 1)) / cols
+        val fmtDiaMes = SimpleDateFormat("dd/MM", Locale.getDefault())
         val paintBorde = Paint().apply { color = Color.LTGRAY; strokeWidth = 0.5f; style = Paint.Style.STROKE }
-        val paintFondoHeader = Paint().apply { color = Color.rgb(249, 250, 251) }
+        val paintFondo = Paint().apply { color = Color.rgb(249, 250, 251) }
         val paintFondoAlt = Paint().apply { color = Color.rgb(250, 250, 250) }
-        val paintRojo = Paint().apply { textSize = 9f; isFakeBoldText = true; color = Color.rgb(185, 28, 28) }
-        val paintVerde = Paint().apply { textSize = 9f; isFakeBoldText = true; color = Color.rgb(22, 101, 52) }
-        val paintPeq = Paint().apply { textSize = 8f; color = Color.BLACK }
+        val paintRojo = Paint().apply { textSize = 8f; isFakeBoldText = true; color = Color.rgb(185, 28, 28) }
+        val paintNaranja = Paint().apply { textSize = 8f; color = Color.rgb(146, 64, 14) }
+        val paintPeq = Paint().apply { textSize = 8f; color = Color.rgb(68, 68, 68) }
         val paintPeqGris = Paint().apply { textSize = 8f; color = Color.GRAY }
 
-        // Título
-        p.canvas.drawText("${cliente.nombre}", MARGIN, p.y, paintTitulo)
+        // ── Cabecera ──────────────────────────────────────────────────────
+        p.canvas.drawText(cliente.nombre, MARGIN, p.y, paintTitulo)
         p.avanzar(16f)
         p.canvas.drawText("$localNombre · Generado el ${fmtFecha.format(Date())}", MARGIN, p.y, paintGris)
 
         // Badge deuda arriba derecha
         val deudaStr = moneda.format(cliente.deudaTotal)
-        val deudaW = paintRojo.apply { textSize = 12f; isFakeBoldText = true }.measureText(deudaStr) + 20f
+        val deudaW = paintRojo.apply { textSize = 13f }.measureText(deudaStr) + 24f
         val badgeX = PAGE_WIDTH - MARGIN - deudaW
         p.canvas.drawRect(badgeX, p.y - 22f, PAGE_WIDTH - MARGIN, p.y + 4f,
             Paint().apply { color = Color.rgb(254, 242, 242) })
         p.canvas.drawRect(badgeX, p.y - 22f, PAGE_WIDTH - MARGIN, p.y + 4f, paintBorde)
-        p.canvas.drawText("Deuda actual", badgeX + 6f, p.y - 10f, paintPeqGris.apply { textSize = 8f; color = Color.rgb(153, 27, 27) })
-        p.canvas.drawText(deudaStr, badgeX + 6f, p.y + 2f, paintRojo.apply { textSize = 12f })
+        p.canvas.drawText("Deuda total", badgeX + 6f, p.y - 10f,
+            Paint().apply { textSize = 8f; color = Color.rgb(153, 27, 27) })
+        p.canvas.drawText(deudaStr, badgeX + 6f, p.y + 2f, paintRojo.apply { textSize = 13f })
 
         p.avanzar(10f)
-        p.canvas.drawLine(MARGIN, p.y, PAGE_WIDTH - MARGIN, p.y, Paint().apply { color = Color.BLACK; strokeWidth = 1.5f })
+        p.canvas.drawLine(MARGIN, p.y, PAGE_WIDTH - MARGIN, p.y,
+            Paint().apply { color = Color.BLACK; strokeWidth = 1.5f })
         p.avanzar(LH + 2f)
 
         val movActivos = movimientos.filter { !it.anulado }.sortedByDescending { it.fecha.toDate().time }
@@ -251,31 +256,51 @@ object PdfExportUtil {
         if (movActivos.isEmpty()) {
             p.canvas.drawText("Sin movimientos registrados.", MARGIN, p.y, paintGris)
         } else {
+            // Último pago
+            val ultimoPago = movActivos.firstOrNull { it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.PAGO }
+            val ultimoPagoFecha = ultimoPago?.fecha?.toDate()
+
+            // Cargos desde el último pago (o todos si nunca pagó)
             val fmtKey = SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault())
-            val visitas = movActivos
+            val cargosDesdeUltimoPago = movActivos
                 .filter { it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO }
+                .filter { ultimoPagoFecha == null || it.fecha.toDate().after(ultimoPagoFecha) }
+
+            val visitas = cargosDesdeUltimoPago
                 .groupBy { it.grupoId.ifBlank { fmtKey.format(it.fecha.toDate()) } }
                 .entries
                 .sortedByDescending { (_, movs) -> movs.first().fecha.toDate().time }
-            val pagos = movActivos.filter { it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.PAGO }
 
-            // Sección compras — 3 columnas
+            val totalNuevo = cargosDesdeUltimoPago.sumOf { it.monto }
+            val saldoAnterior = cliente.deudaTotal - totalNuevo
+
+            // ── Saldo anterior (si quedó algo del último pago) ────────────
+            if (ultimoPagoFecha != null && saldoAnterior > 0.01) {
+                val saldoStr = moneda.format(saldoAnterior)
+                val fechaPagoStr = fmtFecha.format(ultimoPagoFecha)
+                p.canvas.drawRect(MARGIN, p.y - LH, PAGE_WIDTH - MARGIN, p.y + 4f,
+                    Paint().apply { color = Color.rgb(255, 247, 237) })
+                p.canvas.drawRect(MARGIN, p.y - LH, PAGE_WIDTH - MARGIN, p.y + 4f,
+                    Paint().apply { color = Color.rgb(254, 215, 170); strokeWidth = 0.5f; style = Paint.Style.STROKE })
+                p.canvas.drawText("Saldo anterior (quedó del pago del $fechaPagoStr)", MARGIN + 6f, p.y, paintNaranja)
+                val saldoW = paintNaranja.apply { isFakeBoldText = true }.measureText(saldoStr)
+                p.canvas.drawText(saldoStr, PAGE_WIDTH - MARGIN - saldoW - 6f, p.y, paintNaranja.apply { isFakeBoldText = true })
+                p.avanzar(LH + 6f)
+            }
+
+            // ── Compras en 3 columnas ─────────────────────────────────────
             if (visitas.isNotEmpty()) {
-                p.canvas.drawText("COMPRAS", MARGIN, p.y, paintGris.apply { textSize = 8f; color = Color.GRAY })
+                p.canvas.drawText(
+                    if (ultimoPagoFecha != null) "ANOTADO DESPUÉS DEL ÚLTIMO PAGO" else "ANOTADO",
+                    MARGIN, p.y, paintPeqGris
+                )
                 p.avanzar(LH)
 
-                val cols = 3
-                val colGap = 6f
-                val colW = (PAGE_WIDTH - MARGIN * 2 - colGap * (cols - 1)) / cols
-
-                fun alturaVisita(movs: List<Movimiento>): Float {
-                    val productos = movs.filter { it.producto.isNotBlank() }
-                    return PAD + LH + 2f + productos.size * LH + PAD
-                }
+                fun alturaVisita(movs: List<Movimiento>): Float =
+                    LH + 3f + movs.filter { it.producto.isNotBlank() }.size * LH + PAD
 
                 visitas.chunked(cols).forEach { fila ->
-                    val alts = fila.map { (_, movs) -> alturaVisita(movs) }
-                    val altMax = alts.max()
+                    val altMax = fila.maxOf { (_, movs) -> alturaVisita(movs) }
 
                     if (p.y + altMax > PAGE_HEIGHT - MARGIN - 50f) {
                         doc.finishPage(p.page)
@@ -289,68 +314,38 @@ object PdfExportUtil {
                     fila.forEachIndexed { i, (_, movs) ->
                         val x = MARGIN + i * (colW + colGap)
                         val x2 = x + colW
-                        val fecha = "${SimpleDateFormat("dd/MM", Locale.getDefault()).format(movs.first().fecha.toDate())} · ${fmtHora.format(movs.first().fecha.toDate())}"
-                        val total = movs.sumOf { it.monto }
 
-                        p.canvas.drawRect(x, p.y, x2, p.y + altMax, paintFondoHeader)
+                        p.canvas.drawRect(x, p.y, x2, p.y + altMax, paintFondo)
                         p.canvas.drawRect(x, p.y, x2, p.y + altMax, paintBorde)
 
-                        // Header visita
-                        p.canvas.drawRect(x, p.y, x2, p.y + LH + PAD * 2, paintFondoHeader)
-                        p.canvas.drawLine(x, p.y + LH + PAD * 2, x2, p.y + LH + PAD * 2, paintLinea)
-                        p.canvas.drawText(fecha, x + PAD, p.y + LH, paintPeqGris.apply { textSize = 8f; color = Color.rgb(55, 65, 81) })
+                        val fecha = "${fmtDiaMes.format(movs.first().fecha.toDate())} · ${fmtHora.format(movs.first().fecha.toDate())}"
+                        val total = movs.sumOf { it.monto }
+                        p.canvas.drawText(fecha, x + PAD, p.y + LH, paintPeqGris.apply { color = Color.rgb(55, 65, 81) })
                         val totStr = "-${moneda.format(total)}"
                         val totW = paintRojo.apply { textSize = 8f }.measureText(totStr)
                         p.canvas.drawText(totStr, x2 - PAD - totW, p.y + LH, paintRojo.apply { textSize = 8f })
+                        p.canvas.drawLine(x, p.y + LH + 3f, x2, p.y + LH + 3f, paintLinea)
 
-                        // Productos
-                        var py = p.y + LH + PAD * 2 + LH
+                        var py = p.y + LH + 3f + LH
                         movs.filter { it.producto.isNotBlank() }.forEachIndexed { pi, mov ->
                             if (pi % 2 == 1) p.canvas.drawRect(x, py - LH + 2f, x2, py + 2f, paintFondoAlt)
                             val desc = if (mov.cantidad > 1) "${mov.producto} ×${mov.cantidad}" else mov.producto
-                            p.canvas.drawText(desc, x + PAD, py, paintPeq.apply { textSize = 8f; color = Color.rgb(68,68,68) })
+                            p.canvas.drawText(desc, x + PAD, py, paintPeq)
                             val pStr = moneda.format(mov.monto)
-                            val pW = paintPeqGris.apply { textSize = 8f; color = Color.GRAY }.measureText(pStr)
-                            p.canvas.drawText(pStr, x2 - PAD - pW, py, paintPeqGris.apply { textSize = 8f; color = Color.GRAY })
+                            val pW = paintPeqGris.apply { color = Color.GRAY }.measureText(pStr)
+                            p.canvas.drawText(pStr, x2 - PAD - pW, py, paintPeqGris.apply { color = Color.GRAY })
                             py += LH
                         }
                     }
                     p.y += altMax + 5f
                 }
-            }
-
-            // Pagos — también en 3 columnas
-            if (pagos.isNotEmpty()) {
-                p.avanzar(4f)
-                p.canvas.drawText("PAGOS", MARGIN, p.y, paintGris.apply { textSize = 8f; color = Color.GRAY })
+            } else if (saldoAnterior <= 0.01) {
+                p.canvas.drawText("Sin deuda pendiente.", MARGIN, p.y, paintGris)
                 p.avanzar(LH)
-
-                val colW = (PAGE_WIDTH - MARGIN * 2 - 6f * 2) / 3f
-                pagos.chunked(3).forEach { fila ->
-                    if (p.y + LH + 8f > PAGE_HEIGHT - MARGIN - 50f) {
-                        doc.finishPage(p.page)
-                        p.num++
-                        val info = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, p.num).create()
-                        p.page = doc.startPage(info)
-                        p.canvas = p.page.canvas
-                        p.y = MARGIN + 10f
-                    }
-                    fila.forEachIndexed { i, pago ->
-                        val x = MARGIN + i * (colW + 6f)
-                        val x2 = x + colW
-                        p.canvas.drawRect(x, p.y - LH + 2f, x2, p.y + 4f, paintBorde)
-                        val fechaStr = "${SimpleDateFormat("dd/MM", Locale.getDefault()).format(pago.fecha.toDate())} · ${fmtHora.format(pago.fecha.toDate())}"
-                        p.canvas.drawText(fechaStr, x + PAD, p.y, paintPeqGris.apply { textSize = 8f; color = Color.GRAY })
-                        val pStr = "+${moneda.format(pago.monto)}"
-                        val pW = paintVerde.apply { textSize = 8f }.measureText(pStr)
-                        p.canvas.drawText(pStr, x2 - PAD - pW, p.y, paintVerde.apply { textSize = 8f })
-                    }
-                    p.y += LH + 6f
-                }
             }
 
-            // Resumen final
-            if (p.y + 40f > PAGE_HEIGHT - MARGIN) {
+            // ── Total DEBE ────────────────────────────────────────────────
+            if (p.y + 30f > PAGE_HEIGHT - MARGIN) {
                 doc.finishPage(p.page)
                 p.num++
                 val info = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, p.num).create()
@@ -359,29 +354,16 @@ object PdfExportUtil {
                 p.y = MARGIN + 10f
             }
             p.avanzar(6f)
-            p.canvas.drawLine(MARGIN, p.y, PAGE_WIDTH - MARGIN, p.y, Paint().apply { color = Color.BLACK; strokeWidth = 1.5f })
-            p.avanzar(LH + 2f)
-
-            val totalCargado = visitas.sumOf { (_, movs) -> movs.sumOf { it.monto } }
-            val totalPagado = pagos.sumOf { it.monto }
-            val tileW = (PAGE_WIDTH - MARGIN * 2 - 12f) / 3f
-
-            listOf(
-                Triple("Total cargado", moneda.format(totalCargado), true),
-                Triple("Total pagado", moneda.format(totalPagado), false),
-                Triple("Deuda actual", moneda.format(cliente.deudaTotal), true)
-            ).forEachIndexed { i, (label, valor, esRojo) ->
-                val x = MARGIN + i * (tileW + 6f)
-                p.canvas.drawRect(x, p.y - LH, x + tileW, p.y + 8f, Paint().apply { color = Color.rgb(249, 250, 251) })
-                p.canvas.drawRect(x, p.y - LH, x + tileW, p.y + 8f, paintBorde)
-                p.canvas.drawText(label, x + PAD, p.y - 2f, paintPeqGris.apply { textSize = 8f; color = Color.GRAY })
-                val paint = if (esRojo) paintRojo.apply { textSize = 10f } else paintVerde.apply { textSize = 10f }
-                p.canvas.drawText(valor, x + PAD, p.y + 8f, paint)
-            }
+            p.canvas.drawLine(MARGIN, p.y, PAGE_WIDTH - MARGIN, p.y,
+                Paint().apply { color = Color.BLACK; strokeWidth = 1.5f })
+            p.avanzar(LH + 4f)
+            p.canvas.drawText("DEBE", MARGIN, p.y, paintSubtitulo.apply { textSize = 13f })
+            p.canvas.drawTextRight(moneda.format(cliente.deudaTotal), PAGE_WIDTH - MARGIN, p.y,
+                paintRojo.apply { textSize = 13f; isFakeBoldText = true })
         }
 
         doc.finishPage(p.page)
-        return compartirPdf(context, doc, "historial_${cliente.nombre.replace(" ", "_")}_${System.currentTimeMillis()}.pdf")
+        return compartirPdf(context, doc, "deuda_${cliente.nombre.replace(" ", "_")}_${System.currentTimeMillis()}.pdf")
     }
 
     // â"€â"€ Guardar y compartir â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€

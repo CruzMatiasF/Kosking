@@ -166,7 +166,12 @@ fun PantallaHome(
             else -> VistaExtra.Ninguna
         }
     }
-    BackHandler(enabled = tabNav != TabNav.MI_LOCAL && tabNav != TabNav.ESCANER) {
+    BackHandler(
+        enabled = vistaExtra is VistaExtra.Ninguna &&
+                  vistaDueno is NavDueno.Panel &&
+                  tabNav != TabNav.MI_LOCAL &&
+                  tabNav != TabNav.ESCANER
+    ) {
         tabNav = TabNav.MI_LOCAL
     }
 

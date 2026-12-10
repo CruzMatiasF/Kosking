@@ -440,8 +440,8 @@ object PdfExportUtil {
 
             var totalDia = 0.0
 
-            // altura de una visita en tabla
-            fun alturaVisita(v: Visita): Float = LH + v.movs.size * LH + PAD
+            // altura de una visita: encabezado + productos + subtotal + padding
+            fun alturaVisita(v: Visita): Float = LH + v.movs.size * LH + LH + PAD
 
             // primera mitad del día → col izq, segunda → col der
             val itemsPorCol = Math.ceil(visitas.size / 2.0).toInt().coerceAtLeast(1)
@@ -453,12 +453,11 @@ object PdfExportUtil {
             }
 
             fun dibujarVisita(canvas: Canvas, v: Visita, x: Float, x2: Float, y: Float): Float {
-                val alt = alturaVisita(v)
                 // línea separadora superior
                 canvas.drawLine(x, y, x2, y, paintSep)
                 var cy = y + LH
 
-                // hora + nombre + subtotal en la misma fila
+                // hora + nombre
                 canvas.drawText(v.hora, x, cy, paintHora)
                 val horaW = paintHora.measureText(v.hora) + 6f
                 canvas.drawText(v.nombre, x + horaW, cy, paintNegrita.apply { textSize = 9f })
@@ -469,7 +468,7 @@ object PdfExportUtil {
                 }
                 cy += LH
 
-                // productos
+                // productos con precio
                 v.movs.forEach { mov ->
                     val desc = buildString {
                         if (mov.producto.isNotBlank()) append(mov.producto) else append("Cargo")
@@ -477,18 +476,18 @@ object PdfExportUtil {
                     }
                     canvas.drawText(desc, x + 6f, cy, paintPeq)
                     val pStr = moneda.format(mov.monto)
-                    val pW = paintSubt.measureText(pStr)
-                    canvas.drawText(pStr, x2 - pW, cy, paintPeqGris.apply { textSize = 8.5f; color = Color.rgb(100, 100, 100) })
+                    val pW = paintPeqGris.apply { textSize = 8.5f; color = Color.rgb(100, 100, 100) }.measureText(pStr)
+                    canvas.drawText(pStr, x2 - pW, cy, paintPeqGris)
                     cy += LH
                 }
 
-                // subtotal alineado a la derecha
+                // subtotal al final, alineado a la derecha en rojo
                 val totStr = moneda.format(v.total)
                 val totW = paintSubt.measureText(totStr)
-                canvas.drawText(totStr, x2 - totW, y + LH, paintSubt)
+                canvas.drawText(totStr, x2 - totW, cy, paintSubt)
 
                 totalDia += v.total
-                return alt + PAD
+                return cy - y + PAD
             }
 
             val colYStart = p.y

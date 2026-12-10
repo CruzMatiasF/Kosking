@@ -269,7 +269,7 @@ object PdfExportUtil {
             val visitas = cargosDesdeUltimoPago
                 .groupBy { it.grupoId.ifBlank { fmtKey.format(it.fecha.toDate()) } }
                 .entries
-                .sortedByDescending { (_, movs) -> movs.first().fecha.toDate().time }
+                .sortedBy { (_, movs) -> movs.first().fecha.toDate().time }
 
             val totalNuevo = cargosDesdeUltimoPago.sumOf { it.monto }
             val saldoAnterior = cliente.deudaTotal - totalNuevo

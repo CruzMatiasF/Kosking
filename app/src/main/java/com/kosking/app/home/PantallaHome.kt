@@ -123,12 +123,11 @@ fun PantallaHome(
 ) {
     val esDueno = sesion is SesionState.Dueno
     val esEmpleado = sesion is SesionState.Empleado
-    val estaLogueado = sesion.estaLogueado
     val nombreUsuario = sesion.nombre
 
     var vistaDueno by remember { mutableStateOf<NavDueno>(NavDueno.Panel) }
     var tabNav by rememberSaveable { mutableStateOf(TabNav.MI_LOCAL) }
-    var vistaExtra by rememberSaveable(stateSaver = VistaExtraSaver) { mutableStateOf<VistaExtra>(VistaExtra.Ninguna) }
+    var vistaExtra by rememberSaveable(stateSaver = VistaExtraSaver) { mutableStateOf(VistaExtra.Ninguna) }
     val snackbarHostState = remember { SnackbarHostState() }
     var escanerModoInicial by remember { mutableStateOf(ModoEscaner.VENTA) }
     var escanerDesdeWidget by remember { mutableStateOf(false) }
@@ -242,7 +241,7 @@ fun PantallaHome(
                         movimientosVm = movimientosVm,
                         productosVm = productosVm,
                         esEmpleado = esEmpleado,
-                        puedeVerDeuda = if (sesion is SesionState.Empleado) sesion.puedeVerDeuda else true,
+                        puedeVerDeuda = (sesion as? SesionState.Empleado)?.puedeVerDeuda ?: true,
                         nombreLocal = localData?.nombre ?: "",
                         puedeUsarFeaturesPremium = localData.puedeUsarFeaturesPremium
                     )
@@ -291,7 +290,7 @@ fun PantallaHome(
                             onVolver = { vistaDueno = NavDueno.Panel }
                         )
                     }
-                    is NavDueno.Panel -> {} // never reached here
+                    else -> {}
                 }
             } else {
                 // Tab content
@@ -420,7 +419,7 @@ fun PantallaHome(
                     onVerPlanes = { vistaExtra = VistaExtra.MiPlan }
                 )
                 is VistaExtra.MiEquipo -> Scaffold(
-                    contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     topBar = {
                         @OptIn(ExperimentalMaterial3Api::class)
                         TopAppBar(
@@ -430,7 +429,7 @@ fun PantallaHome(
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
                                 }
                             },
-                            windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
+                            windowInsets = WindowInsets(0, 0, 0, 0)
                         )
                     }
                 ) { innerPadding ->

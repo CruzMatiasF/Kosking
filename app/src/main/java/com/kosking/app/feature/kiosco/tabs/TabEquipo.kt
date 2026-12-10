@@ -227,13 +227,14 @@ fun TabEquipo(
     }
 
     if (mostrarDialogInvitar) {
-        LaunchedEffect(Unit) {
+        LaunchedEffect(mostrarDialogInvitar) {
+            codigoGenerado = null
             vm.generarCodigoEmpleado(vm.localId.value, nombreLocal) { codigo ->
                 codigoGenerado = codigo
             }
         }
         DialogInvitarEmpleado(
-            cargando = vmCargando,
+            cargando = codigoGenerado == null,
             codigo = codigoGenerado,
             nombreLocal = nombreLocal,
             onDismiss = { mostrarDialogInvitar = false; codigoGenerado = null }
@@ -254,26 +255,5 @@ fun TabEquipo(
         )
     }
 
-    codigoGenerado?.let { codigo ->
-        AlertDialog(
-            onDismissRequest = { codigoGenerado = null },
-            title = { Text("Código de invitación") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Compartí este código con el empleado:")
-                    Text(codigo,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary)
-                    Text("El empleado lo ingresa en la app para conectarse al local. Es de un solo uso y válido por 48 horas.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { codigoGenerado = null }) { Text("Listo") }
-            }
-        )
-    }
 
 }

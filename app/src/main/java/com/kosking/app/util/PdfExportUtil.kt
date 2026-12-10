@@ -319,69 +319,119 @@ object PdfExportUtil {
         )
 
         val clientesMap = clientes.associateBy { it.id }
-
-        // Agrupar igual que en el tab: por grupoId dentro de cada cliente
         val movActivos = movimientos.filter { !it.anulado && it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO }
 
         if (movActivos.isEmpty()) {
             p.canvas.drawText("Sin anotaciones este día.", MARGIN, p.y, paintGris)
         } else {
-            // Agrupar por grupoId (mismo criterio que VisitaAgrupada)
+            data class Visita(val nombre: String, val movs: List<Movimiento>, val total: Double, val hora: String, val anotadoPor: String?)
+
             val visitas = movActivos
                 .groupBy { it.grupoId.ifBlank { it.id } }
                 .values
                 .map { grupo ->
-                    Triple(
-                        clientesMap[grupo.first().clienteId]?.nombre ?: "Cliente",
-                        grupo.sortedBy { it.producto },
-                        grupo.sumOf { it.monto }
+                    val sorted = grupo.sortedBy { it.producto }
+                    Visita(
+                        nombre = clientesMap[grupo.first().clienteId]?.nombre ?: "Cliente",
+                        movs = sorted,
+                        total = grupo.sumOf { it.monto },
+                        hora = fmtHora.format(Date(grupo.maxOf { it.fecha.seconds } * 1000)),
+                        anotadoPor = grupo.first().anotadoPorNombre.takeIf { it.isNotBlank() }
                     )
                 }
-                .sortedByDescending { (_, grupo, _) -> grupo.maxOf { it.fecha.seconds } }
+                .sortedByDescending { v -> movActivos.first { it.grupoId.ifBlank { it.id } == v.movs.first().grupoId.ifBlank { v.movs.first().id } }.fecha.seconds }
+
+            // Layout dos columnas
+            val colGap = 10f
+            val colW = (PAGE_WIDTH - MARGIN * 2 - colGap) / 2f
+            val col2X = MARGIN + colW + colGap
+            val paintBorde = Paint().apply { color = Color.LTGRAY; strokeWidth = 0.5f; style = Paint.Style.STROKE }
+            val LH = 13f  // line height compacto
+            val PAD = 5f
 
             var totalDia = 0.0
 
-            visitas.forEach { (nombreCliente, movs, totalVisita) ->
-                p.saltoPaginaSiNecesario(50f)
-
-                val anotadoPor = movs.firstOrNull()?.anotadoPorNombre?.takeIf { it.isNotBlank() }
-
-                // Encabezado cliente
-                p.canvas.drawRect(MARGIN, p.y - 13f, PAGE_WIDTH - MARGIN, p.y + 4f,
-                    Paint().apply { color = Color.rgb(240, 240, 240) })
-                p.canvas.drawText(nombreCliente, MARGIN + 4f, p.y, paintSubtitulo)
-                p.canvas.drawTextRight("-${moneda.format(totalVisita)}", PAGE_WIDTH - MARGIN, p.y, paintMonto(true))
-                p.avanzar(LINE_H + 2f)
-
-                if (anotadoPor != null) {
-                    p.canvas.drawText("Anotado por: $anotadoPor", MARGIN + 8f, p.y, paintGris)
-                    p.avanzar(LINE_H)
+            visitas.chunked(2).forEach { par ->
+                // Calcular altura necesaria para cada card
+                fun alturaCard(v: Visita): Float {
+                    var h = PAD + LH + 2f  // encabezado nombre+total
+                    h += LH                 // hora/anotadoPor
+                    v.movs.forEach { _ -> h += LH }
+                    h += PAD
+                    return h
                 }
 
-                // Productos
-                movs.forEach { mov ->
-                    p.saltoPaginaSiNecesario()
-                    val descripcion = buildString {
-                        if (mov.producto.isNotBlank()) append(mov.producto) else append("Cargo")
-                        if (mov.cantidad > 1) append(" ×${mov.cantidad}")
+                val altIzq = alturaCard(par[0])
+                val altDer = if (par.size > 1) alturaCard(par[1]) else 0f
+                val altMax = maxOf(altIzq, altDer)
+
+                if (p.y + altMax > PAGE_HEIGHT - MARGIN - 40f) {
+                    doc.finishPage(p.page)
+                    p.num++
+                    val info = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, p.num).create()
+                    p.page = doc.startPage(info)
+                    p.canvas = p.page.canvas
+                    p.y = MARGIN + 10f
+                }
+
+                fun dibujarCard(v: Visita, x: Float, shade: Boolean) {
+                    val x2 = x + colW
+                    if (shade) p.canvas.drawRect(x, p.y, x2, p.y + altMax,
+                        Paint().apply { color = Color.rgb(248, 248, 248) })
+                    p.canvas.drawRect(x, p.y, x2, p.y + altMax, paintBorde)
+
+                    var cy = p.y + PAD + LH
+                    // Nombre + total
+                    p.canvas.drawText(v.nombre, x + PAD, cy, paintSubtitulo.apply { textSize = 10f })
+                    val totalStr = "-${moneda.format(v.total)}"
+                    val tw = paintMonto(true).apply { textSize = 10f }.measureText(totalStr)
+                    p.canvas.drawText(totalStr, x2 - PAD - tw, cy, paintMonto(true).apply { textSize = 10f })
+                    cy += LH + 2f
+
+                    // Hora + anotadoPor
+                    val metaStr = if (v.anotadoPor != null) "${v.hora} · ${v.anotadoPor}" else v.hora
+                    p.canvas.drawText(metaStr, x + PAD, cy, paintGris.apply { textSize = 8f })
+                    cy += LH
+
+                    // Divisor
+                    p.canvas.drawLine(x + PAD, cy - LH / 2, x2 - PAD, cy - LH / 2, paintLinea)
+
+                    // Productos
+                    v.movs.forEach { mov ->
+                        val desc = buildString {
+                            if (mov.producto.isNotBlank()) append(mov.producto) else append("Cargo")
+                            if (mov.cantidad > 1) append(" ×${mov.cantidad}")
+                        }
+                        p.canvas.drawText(desc, x + PAD + 4f, cy, paintNormal.apply { textSize = 9f })
+                        val pStr = moneda.format(mov.monto)
+                        val pw = paintGris.apply { textSize = 9f }.measureText(pStr)
+                        p.canvas.drawText(pStr, x2 - PAD - pw, cy, paintGris.apply { textSize = 9f })
+                        cy += LH
                     }
-                    p.canvas.drawText("  · $descripcion", MARGIN + 8f, p.y, paintNormal)
-                    p.canvas.drawTextRight(moneda.format(mov.monto), PAGE_WIDTH - MARGIN, p.y, paintGris)
-                    p.avanzar(LINE_H)
+                    totalDia += v.total
                 }
 
-                p.canvas.drawLine(MARGIN, p.y, PAGE_WIDTH - MARGIN, p.y, paintLinea)
-                p.avanzar(LINE_H + 2f)
-                totalDia += totalVisita
+                dibujarCard(par[0], MARGIN, true)
+                if (par.size > 1) dibujarCard(par[1], col2X, false)
+
+                p.y += altMax + 6f
             }
 
             // Total del día
-            p.saltoPaginaSiNecesario(40f)
+            if (p.y + 40f > PAGE_HEIGHT - MARGIN) {
+                doc.finishPage(p.page)
+                p.num++
+                val info = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, p.num).create()
+                p.page = doc.startPage(info)
+                p.canvas = p.page.canvas
+                p.y = MARGIN + 10f
+            }
             p.avanzar(4f)
             p.canvas.drawLine(MARGIN, p.y, PAGE_WIDTH - MARGIN, p.y,
                 Paint().apply { color = Color.BLACK; strokeWidth = 1.5f })
-            p.avanzar(LINE_H + 2f)
-            p.canvas.drawText("TOTAL ANOTADO", MARGIN, p.y, paintSubtitulo)
+            p.avanzar(LH + 2f)
+            p.canvas.drawText("${visitas.size} clientes", MARGIN, p.y, paintGris)
+            p.canvas.drawText("TOTAL ANOTADO", MARGIN + 90f, p.y, paintSubtitulo)
             p.canvas.drawTextRight(moneda.format(totalDia), PAGE_WIDTH - MARGIN, p.y, paintMonto(true))
         }
 

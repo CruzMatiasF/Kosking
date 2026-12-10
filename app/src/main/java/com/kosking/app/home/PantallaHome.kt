@@ -166,9 +166,8 @@ fun PantallaHome(
             else -> VistaExtra.Ninguna
         }
     }
-    BackHandler(enabled = tabNav == TabNav.ESCANER && !escanerDesdeWidget) {
+    BackHandler(enabled = tabNav != TabNav.MI_LOCAL && tabNav != TabNav.ESCANER) {
         tabNav = TabNav.MI_LOCAL
-        escanerModoInicial = ModoEscaner.VENTA
     }
 
     val enSubPantalla = vistaDueno !is NavDueno.Panel || vistaExtra !is VistaExtra.Ninguna

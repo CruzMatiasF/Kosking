@@ -30,20 +30,12 @@ internal fun LazyListScope.seccionHoy(
     esEmpleado: Boolean = false
 ) {
     item {
-        val totalVentas = ventas.sumOf { it.total }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Ventas del día", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            if (totalVentas > 0) Text(
-                "🛒$${"%.0f".format(totalVentas)}",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = Verde
-            )
-        }
+        Text(
+            "Ventas del día",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp)
+        )
         if (ventas.isEmpty()) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),

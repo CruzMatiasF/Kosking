@@ -82,9 +82,9 @@ fun PantallaAgregarCliente(
                 singleLine = true,
                 supportingText = {
                     if (telefono.isNotBlank() && !telefonoValido)
-                        Text("Mínimo 8 dígitos — ej: 1134567890", color = MaterialTheme.colorScheme.error)
+                        Text("Mínimo 8 dígitos — ej: 3884123456", color = MaterialTheme.colorScheme.error)
                     else
-                        Text("Para recordarle la deuda por WhatsApp")
+                        Text("Solo el número, sin 0 ni +54 — ej: 3884123456")
                 },
                 isError = telefono.isNotBlank() && !telefonoValido
             )

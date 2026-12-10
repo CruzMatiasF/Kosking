@@ -70,7 +70,8 @@ internal fun HeroCliente(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         onBgColor = onBgColor,
                         onGuardar = { onGuardarTelefono?.invoke(telefonoTexto.trim()); editandoTelefono = false },
-                        onCancelar = { telefonoTexto = cliente.telefono; editandoTelefono = false }
+                        onCancelar = { telefonoTexto = cliente.telefono; editandoTelefono = false },
+                        placeholder = "ej: 3884123456"
                     )
                 } else if (cliente.telefono.isNotBlank() || onGuardarTelefono != null) {
                     InfoChip(
@@ -114,7 +115,8 @@ private fun ChipEditRow(
     keyboardOptions: KeyboardOptions,
     onBgColor: Color,
     onGuardar: () -> Unit,
-    onCancelar: () -> Unit
+    onCancelar: () -> Unit,
+    placeholder: String? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -125,6 +127,7 @@ private fun ChipEditRow(
             value = value,
             onValueChange = onValueChange,
             label = { Text(label) },
+            placeholder = if (placeholder != null) ({ Text(placeholder, color = onBgColor.copy(alpha = 0.5f)) }) else null,
             singleLine = true,
             keyboardOptions = keyboardOptions,
             colors = OutlinedTextFieldDefaults.colors(

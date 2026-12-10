@@ -13,7 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import com.kosking.app.util.PdfExportUtil
 import androidx.compose.material3.*
@@ -80,7 +79,6 @@ fun PantallaDetalleCliente(
     var mostrarCobrar by remember { mutableStateOf(false) }
     var editandoNombre by remember(clienteId) { mutableStateOf(false) }
     var nombreTexto by remember(cliente?.nombre) { mutableStateOf(cliente?.nombre ?: "") }
-    var mostrarMenuWA by remember { mutableStateOf(false) }
     if (mostrarConfirmarEliminar && cliente != null) {
         AlertDialog(
             onDismissRequest = { mostrarConfirmarEliminar = false },
@@ -132,9 +130,8 @@ fun PantallaDetalleCliente(
 
     Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
-        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
-            Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -157,35 +154,25 @@ fun PantallaDetalleCliente(
                                 Text("Cobrar", style = MaterialTheme.typography.labelLarge)
                             }
                         }
-                        if (puedeUsarFeaturesPremium && cliente.telefono.isNotBlank() && movimientos.isNotEmpty()) {
-                            Box {
-                                IconButton(onClick = { mostrarMenuWA = true }) {
-                                    Icon(Icons.AutoMirrored.Filled.Chat, "WhatsApp")
-                                }
-                                DropdownMenu(expanded = mostrarMenuWA, onDismissRequest = { mostrarMenuWA = false }) {
-                                    DropdownMenuItem(
-                                        text = { Text("Compartir historial PDF") },
-                                        leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) },
-                                        onClick = {
-                                            mostrarMenuWA = false
-                                            scope.launch {
-                                                try {
-                                                    val intent = withContext(Dispatchers.IO) {
-                                                        PdfExportUtil.generarHistorialCliente(
-                                                            context = context,
-                                                            localNombre = nombreLocal.ifBlank { "Mi local" },
-                                                            cliente = cliente,
-                                                            movimientos = movimientos
-                                                        )
-                                                    }
-                                                    context.startActivity(Intent.createChooser(intent, "Compartir historial"))
-                                                } catch (e: Exception) {
-                                                    CrashLogger.log(e, "compartirPDFCliente")
-                                                }
-                                            }
+                        if (puedeUsarFeaturesPremium && movimientos.isNotEmpty()) {
+                            IconButton(onClick = {
+                                scope.launch {
+                                    try {
+                                        val intent = withContext(Dispatchers.IO) {
+                                            PdfExportUtil.generarHistorialCliente(
+                                                context = context,
+                                                localNombre = nombreLocal.ifBlank { "Mi local" },
+                                                cliente = cliente,
+                                                movimientos = movimientos
+                                            )
                                         }
-                                    )
+                                        context.startActivity(Intent.createChooser(intent, "Compartir historial"))
+                                    } catch (e: Exception) {
+                                        CrashLogger.log(e, "compartirPDFCliente")
+                                    }
                                 }
+                            }) {
+                                Icon(Icons.Default.PictureAsPdf, "Compartir PDF")
                             }
                         }
                     }
@@ -224,7 +211,7 @@ fun PantallaDetalleCliente(
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp)
                             .then(if (!esEmpleado && cliente != null) Modifier.clickable { editandoNombre = true; nombreTexto = cliente.nombre } else Modifier)
                     )
                 }

@@ -65,13 +65,14 @@ internal fun HeroCliente(
                 if (editandoTelefono) {
                     ChipEditRow(
                         value = telefonoTexto,
-                        onValueChange = { telefonoTexto = it },
+                        onValueChange = { telefonoTexto = it.filter(Char::isDigit) },
                         label = "Teléfono",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         onBgColor = onBgColor,
                         onGuardar = { onGuardarTelefono?.invoke(telefonoTexto.trim()); editandoTelefono = false },
                         onCancelar = { telefonoTexto = cliente.telefono; editandoTelefono = false },
-                        placeholder = "ej: 3884123456"
+                        placeholder = "3884123456",
+                        prefix = "+54 "
                     )
                 } else if (cliente.telefono.isNotBlank() || onGuardarTelefono != null) {
                     InfoChip(
@@ -116,7 +117,8 @@ private fun ChipEditRow(
     onBgColor: Color,
     onGuardar: () -> Unit,
     onCancelar: () -> Unit,
-    placeholder: String? = null
+    placeholder: String? = null,
+    prefix: String? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -128,6 +130,7 @@ private fun ChipEditRow(
             onValueChange = onValueChange,
             label = { Text(label) },
             placeholder = if (placeholder != null) ({ Text(placeholder, color = onBgColor.copy(alpha = 0.5f)) }) else null,
+            prefix = if (prefix != null) ({ Text(prefix, color = onBgColor) }) else null,
             singleLine = true,
             keyboardOptions = keyboardOptions,
             colors = OutlinedTextFieldDefaults.colors(

@@ -74,17 +74,18 @@ fun PantallaAgregarCliente(
             val telefonoValido = telefono.isBlank() || telefono.filter { it.isDigit() }.length >= 8
             OutlinedTextField(
                 value = telefono,
-                onValueChange = { telefono = it },
+                onValueChange = { new -> telefono = new.filter { it.isDigit() } },
                 label = { Text("Teléfono (opcional)") },
                 leadingIcon = { Icon(Icons.Default.Phone, null) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                prefix = { Text("+54 ") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 supportingText = {
                     if (telefono.isNotBlank() && !telefonoValido)
                         Text("Mínimo 8 dígitos — ej: 3884123456", color = MaterialTheme.colorScheme.error)
                     else
-                        Text("Solo el número, sin 0 ni +54 — ej: 3884123456")
+                        Text("Solo el número — ej: 3884123456")
                 },
                 isError = telefono.isNotBlank() && !telefonoValido
             )

@@ -322,24 +322,17 @@ fun PantallaHome(
                         onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
                         onAgregarCliente = { vistaDueno = NavDueno.AgregarCliente }
                     )
-                    TabNav.ESCANER -> if (!esDueno && !esEmpleado) {
-                        EscanerSinLocal(
-                            onCrearLocal = { tabNav = TabNav.MAS },
-                            onCerrar = { tabNav = TabNav.MI_LOCAL }
-                        )
-                    } else {
-                        PantallaEscaner(
-                            localVm = localVm,
-                            clientesVm = clientesVm,
-                            movimientosVm = movimientosVm,
-                            productosVm = productosVm,
-                            onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = ModoEscaner.VENTA },
-                            onVerPlanes = { vistaExtra = VistaExtra.MiPlan },
-                            modoInicial = escanerModoInicial,
-                            tieneLocal = esDueno || esEmpleado,
-                            esEmpleado = esEmpleado
-                        )
-                    }
+                    TabNav.ESCANER -> PantallaEscaner(
+                        localVm = localVm,
+                        clientesVm = clientesVm,
+                        movimientosVm = movimientosVm,
+                        productosVm = productosVm,
+                        onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = ModoEscaner.VENTA },
+                        onVerPlanes = { vistaExtra = VistaExtra.MiPlan },
+                        modoInicial = escanerModoInicial,
+                        tieneLocal = true,
+                        esEmpleado = esEmpleado
+                    )
                     TabNav.HISTORIAL -> TabCuadernoScreen(
                         movimientosVm = movimientosVm,
                         clientesVm = clientesVm,
@@ -461,59 +454,4 @@ fun PantallaHome(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun EscanerSinLocal(
-    onCrearLocal: () -> Unit,
-    onCerrar: () -> Unit,
-) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    IconButton(onClick = onCerrar) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                Icons.Default.QrCodeScanner, null,
-                modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Spacer(Modifier.height(20.dp))
-            Text(
-                "Escáner de código de barras",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Para usar el escáner necesitás crear tu local o unirte al de un dueño.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            Spacer(Modifier.height(32.dp))
-            Button(
-                onClick = onCrearLocal,
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                Text("Crear o unirme a un local", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
 

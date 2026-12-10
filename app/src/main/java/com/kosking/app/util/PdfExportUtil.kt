@@ -344,12 +344,19 @@ object PdfExportUtil {
             visitas.forEach { (nombreCliente, movs, totalVisita) ->
                 p.saltoPaginaSiNecesario(50f)
 
+                val anotadoPor = movs.firstOrNull()?.anotadoPorNombre?.takeIf { it.isNotBlank() }
+
                 // Encabezado cliente
                 p.canvas.drawRect(MARGIN, p.y - 13f, PAGE_WIDTH - MARGIN, p.y + 4f,
                     Paint().apply { color = Color.rgb(240, 240, 240) })
                 p.canvas.drawText(nombreCliente, MARGIN + 4f, p.y, paintSubtitulo)
                 p.canvas.drawTextRight("-${moneda.format(totalVisita)}", PAGE_WIDTH - MARGIN, p.y, paintMonto(true))
                 p.avanzar(LINE_H + 2f)
+
+                if (anotadoPor != null) {
+                    p.canvas.drawText("Anotado por: $anotadoPor", MARGIN + 8f, p.y, paintGris)
+                    p.avanzar(LINE_H)
+                }
 
                 // Productos
                 movs.forEach { mov ->

@@ -299,19 +299,13 @@ object PdfExportUtil {
                 fun alturaVisita(movs: List<Movimiento>): Float =
                     LH + 3f + movs.filter { it.producto.isNotBlank() }.size * LH + PAD
 
-                // Distribuir visitas en 3 columnas de forma balanceada
-                val alturas = visitas.map { (_, movs) -> alturaVisita(movs) }
-                val totalAltura = alturas.sum()
-                val alturaPorCol = totalAltura / cols
-
-                // Asignar cada visita a una columna llenando verticalmente
-                val columnas = Array(cols) { mutableListOf<Map.Entry<String, List<Movimiento>>>() }
-                val alturaAcum = FloatArray(cols)
-                var colActual = 0
-                visitas.forEachIndexed { i, entrada ->
-                    columnas[colActual].add(entrada)
-                    alturaAcum[colActual] += alturas[i]
-                    if (colActual < cols - 1 && alturaAcum[colActual] >= alturaPorCol) colActual++
+                // Distribuir visitas en 3 columnas por cantidad (tercio por columna)
+                val itemsPorCol = Math.ceil(visitas.size / cols.toDouble()).toInt().coerceAtLeast(1)
+                val columnas = Array(cols) { ci ->
+                    visitas.subList(
+                        (ci * itemsPorCol).coerceAtMost(visitas.size),
+                        ((ci + 1) * itemsPorCol).coerceAtMost(visitas.size)
+                    )
                 }
 
                 fun dibujarVisita(canvas: Canvas, x: Float, y: Float, movs: List<Movimiento>): Float {
@@ -448,17 +442,13 @@ object PdfExportUtil {
                 return h
             }
 
-            // Distribuir visitas en 3 columnas de forma balanceada
-            val alturas = visitas.map { alturaCard(it) }
-            val totalAltura = alturas.sum()
-            val alturaPorCol = totalAltura / cols
-            val columnas = Array(cols) { mutableListOf<Visita>() }
-            val alturaAcum = FloatArray(cols)
-            var colActual = 0
-            visitas.forEachIndexed { i, v ->
-                columnas[colActual].add(v)
-                alturaAcum[colActual] += alturas[i]
-                if (colActual < cols - 1 && alturaAcum[colActual] >= alturaPorCol) colActual++
+            // Distribuir visitas en 3 columnas por cantidad (tercio por columna)
+            val itemsPorCol = Math.ceil(visitas.size / cols.toDouble()).toInt().coerceAtLeast(1)
+            val columnas = Array(cols) { ci ->
+                visitas.subList(
+                    (ci * itemsPorCol).coerceAtMost(visitas.size),
+                    ((ci + 1) * itemsPorCol).coerceAtMost(visitas.size)
+                )
             }
 
             fun dibujarCard(canvas: Canvas, v: Visita, x: Float, y: Float): Float {

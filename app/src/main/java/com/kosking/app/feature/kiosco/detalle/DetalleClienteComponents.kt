@@ -130,7 +130,15 @@ private fun ChipEditRow(
             onValueChange = onValueChange,
             label = { Text(label) },
             placeholder = if (placeholder != null) ({ Text(placeholder, color = onBgColor.copy(alpha = 0.5f)) }) else null,
-            prefix = if (prefix != null) ({ Text(prefix, color = onBgColor) }) else null,
+            leadingIcon = if (prefix != null) ({
+                Text(
+                    prefix,
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    color = onBgColor,
+                    modifier = androidx.compose.ui.Modifier.padding(start = 8.dp)
+                )
+            }) else null,
             singleLine = true,
             keyboardOptions = keyboardOptions,
             colors = OutlinedTextFieldDefaults.colors(

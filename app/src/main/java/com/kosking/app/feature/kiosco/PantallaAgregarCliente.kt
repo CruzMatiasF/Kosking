@@ -76,8 +76,14 @@ fun PantallaAgregarCliente(
                 value = telefono,
                 onValueChange = { new -> telefono = new.filter { it.isDigit() } },
                 label = { Text("Teléfono (opcional)") },
-                leadingIcon = { Icon(Icons.Default.Phone, null) },
-                prefix = { Text("+54 ") },
+                leadingIcon = {
+                    Text(
+                        "+54",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        modifier = androidx.compose.ui.Modifier.padding(start = 12.dp)
+                    )
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,

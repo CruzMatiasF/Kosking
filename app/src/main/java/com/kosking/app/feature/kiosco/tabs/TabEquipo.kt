@@ -4,8 +4,6 @@ import com.kosking.app.dueno.EquipoViewModel
 import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
 import com.kosking.app.feature.kiosco.DialogInvitarEmpleado
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -229,37 +227,16 @@ fun TabEquipo(
     }
 
     if (mostrarDialogInvitar) {
-        val localContext = LocalContext.current
+        LaunchedEffect(Unit) {
+            vm.generarCodigoEmpleado(vm.localId.value, nombreLocal) { codigo ->
+                codigoGenerado = codigo
+            }
+        }
         DialogInvitarEmpleado(
             cargando = vmCargando,
-            error = vmError,
-            onGenerar = { whatsapp, email ->
-                vm.generarCodigoEmpleado(vm.localId.value, nombreLocal) { codigo ->
-                    mostrarDialogInvitar = false
-                    val local = nombreLocal.ifBlank { "Kosking" }
-                    val mensaje = " Te invitan a unirte como empleado a *$local* en Kosking.\n\nSeguí estos pasos:\n1. Descargá la app Kosking desde Play Store\n2. Registrate o iniciá sesión\n3. Tocá \"Soy empleado\" e ingresá el código:\n\n*$codigo*\n\nEl código es de un solo uso y válido por 48 horas."
-                    if (whatsapp.isNotBlank()) {
-                        val numero = whatsapp.replace(Regex("[^0-9]"), "")
-                        try {
-                            localContext.startActivity(Intent(Intent.ACTION_VIEW).apply {
-                                data = Uri.parse("https://wa.me/$numero?text=${Uri.encode(mensaje)}")
-                            })
-                        } catch (_: Exception) {}
-                    } else if (email.isNotBlank()) {
-                        try {
-                            localContext.startActivity(Intent(Intent.ACTION_SENDTO).apply {
-                                data = Uri.parse("mailto:")
-                                putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
-                                putExtra(Intent.EXTRA_SUBJECT, "Tu código de empleado - Kosking")
-                                putExtra(Intent.EXTRA_TEXT, mensaje)
-                            })
-                        } catch (_: Exception) {}
-                    } else {
-                        codigoGenerado = codigo
-                    }
-                }
-            },
-            onDismiss = { mostrarDialogInvitar = false }
+            codigo = codigoGenerado,
+            nombreLocal = nombreLocal,
+            onDismiss = { mostrarDialogInvitar = false; codigoGenerado = null }
         )
     }
 

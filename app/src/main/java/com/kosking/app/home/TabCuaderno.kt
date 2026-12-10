@@ -1,5 +1,6 @@
 package com.kosking.app.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -185,19 +186,42 @@ internal fun TabCuaderno(
         )
         HorizontalDivider()
         // Resumen del mes
+        val clientesDistintosMes = remember(movimientosLocal) {
+            movimientosLocal
+                .filter { !it.anulado && it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO && it.fecha.toDate().time >= inicioMes }
+                .map { it.clienteId }.distinct().size
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ResumenTile(
-                label = "Anotado este mes",
-                monto = totalMesAnotado,
+            Surface(
                 color = MaterialTheme.colorScheme.errorContainer,
-                onColor = MaterialTheme.colorScheme.onErrorContainer,
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.weight(1f)
-            )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text("Anotado en el mes", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.7f))
+                        Text("$${"%.0f".format(totalMesAnotado)}",
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onErrorContainer)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("Clientes distintos", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.7f))
+                        Text("$clientesDistintosMes",
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onErrorContainer)
+                    }
+                }
+            }
         }
 
         HorizontalDivider()
@@ -309,20 +333,19 @@ internal fun TabCuaderno(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                // Subtotales del día
+                // Resumen compacto del día
                 item {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (anotadoDia > 0) ResumenTile(
-                            label = "Anotado",
-                            monto = anotadoDia,
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            onColor = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.weight(1f)
+                        Text(
+                            "${visitasFiltradas.size} anotaciones · $${"%.0f".format(anotadoDia)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -330,109 +353,84 @@ internal fun TabCuaderno(
                 // Visitas agrupadas
                 items(visitasFiltradas, key = { it.movimientos.firstOrNull()?.id ?: "${it.clienteId}_${it.horaMs}" }) { visita ->
                     val nombreCliente = clientesMap[visita.clienteId]?.nombre ?: "Cliente"
-                    val telefonoCliente = clientesMap[visita.clienteId]?.telefono ?: ""
+                    val productosResumen = visita.movimientos.joinToString(" · ") { mov ->
+                        buildString {
+                            if (mov.producto.isNotBlank()) append(mov.producto) else append("Cargo")
+                            if (mov.cantidad > 1) append(" ×${mov.cantidad}")
+                        }
+                    }
 
-                    Column(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onVerCliente(visita.clienteId) }
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top
                     ) {
-                        // Encabezado: nombre + hora + total + ticket
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        // Izquierda: nombre + badge + productos
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.weight(1f)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(
-                                    Icons.Default.Person,
-                                    null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.error
-                                )
                                 Text(
                                     nombreCliente,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                if (visita.movimientos.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = { visitaParaCompartir = visita },
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Share,
-                                            contentDescription = "Compartir comprobante",
-                                            modifier = Modifier.size(16.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
+                                // Badge quién anotó
+                                val esEmpleado = visita.anotadoPor.isNotBlank()
+                                Surface(
+                                    color = if (esEmpleado) MaterialTheme.colorScheme.secondaryContainer
+                                            else MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = MaterialTheme.shapes.extraSmall
+                                ) {
                                     Text(
-                                        "-$${"%.0f".format(visita.total)}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                    Text(
-                                        fmtHora.format(Date(visita.horaMs * 1000)),
+                                        if (esEmpleado) visita.anotadoPor else "dueño",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (esEmpleado) MaterialTheme.colorScheme.onSecondaryContainer
+                                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                                     )
-                                    if (visita.anotadoPor.isNotBlank()) {
-                                        Text(
-                                            visita.anotadoPor,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                        )
-                                    }
                                 }
                             }
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                productosResumen,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
                         }
 
-                        // Productos de la visita
-                        if (visita.movimientos.isNotEmpty()) {
-                            Spacer(Modifier.height(4.dp))
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 22.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                        // Derecha: share + monto + hora
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            IconButton(
+                                onClick = { visitaParaCompartir = visita },
+                                modifier = Modifier.size(32.dp)
                             ) {
-                                visita.movimientos.forEach { mov ->
-                                    val descripcion = buildString {
-                                        if (mov.producto.isNotBlank()) append(mov.producto)
-                                        else append("Cargo")
-                                        if (mov.cantidad > 1) append(" ×${mov.cantidad}")
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            descripcion,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Text(
-                                            "$${"%.0f".format(mov.monto)}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
+                                Icon(
+                                    Icons.Default.Share,
+                                    contentDescription = "Compartir comprobante",
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    "-$${"%.0f".format(visita.total)}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                Text(
+                                    fmtHora.format(Date(visita.horaMs * 1000)),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }

@@ -288,7 +288,7 @@ object PdfExportUtil {
                 p.avanzar(LH + 6f)
             }
 
-            // ── Compras en 3 columnas ─────────────────────────────────────
+            // ── Compras en 3 columnas verticales (newspaper-style) ───────
             if (visitas.isNotEmpty()) {
                 p.canvas.drawText(
                     if (ultimoPagoFecha != null) "ANOTADO DESPUÉS DEL ÚLTIMO PAGO" else "ANOTADO",
@@ -299,46 +299,67 @@ object PdfExportUtil {
                 fun alturaVisita(movs: List<Movimiento>): Float =
                     LH + 3f + movs.filter { it.producto.isNotBlank() }.size * LH + PAD
 
-                visitas.chunked(cols).forEach { fila ->
-                    val altMax = fila.maxOf { (_, movs) -> alturaVisita(movs) }
+                // Distribuir visitas en 3 columnas de forma balanceada
+                val alturas = visitas.map { (_, movs) -> alturaVisita(movs) }
+                val totalAltura = alturas.sum()
+                val alturaPorCol = totalAltura / cols
 
-                    if (p.y + altMax > PAGE_HEIGHT - MARGIN - 50f) {
-                        doc.finishPage(p.page)
-                        p.num++
-                        val info = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, p.num).create()
-                        p.page = doc.startPage(info)
-                        p.canvas = p.page.canvas
-                        p.y = MARGIN + 10f
-                    }
-
-                    fila.forEachIndexed { i, (_, movs) ->
-                        val x = MARGIN + i * (colW + colGap)
-                        val x2 = x + colW
-
-                        p.canvas.drawRect(x, p.y, x2, p.y + altMax, paintFondo)
-                        p.canvas.drawRect(x, p.y, x2, p.y + altMax, paintBorde)
-
-                        val fecha = "${fmtDiaMes.format(movs.first().fecha.toDate())} · ${fmtHora.format(movs.first().fecha.toDate())}"
-                        val total = movs.sumOf { it.monto }
-                        p.canvas.drawText(fecha, x + PAD, p.y + LH, paintPeqGris.apply { color = Color.rgb(55, 65, 81) })
-                        val totStr = "-${moneda.format(total)}"
-                        val totW = paintRojo.apply { textSize = 8f }.measureText(totStr)
-                        p.canvas.drawText(totStr, x2 - PAD - totW, p.y + LH, paintRojo.apply { textSize = 8f })
-                        p.canvas.drawLine(x, p.y + LH + 3f, x2, p.y + LH + 3f, paintLinea)
-
-                        var py = p.y + LH + 3f + LH
-                        movs.filter { it.producto.isNotBlank() }.forEachIndexed { pi, mov ->
-                            if (pi % 2 == 1) p.canvas.drawRect(x, py - LH + 2f, x2, py + 2f, paintFondoAlt)
-                            val desc = if (mov.cantidad > 1) "${mov.producto} ×${mov.cantidad}" else mov.producto
-                            p.canvas.drawText(desc, x + PAD, py, paintPeq)
-                            val pStr = moneda.format(mov.monto)
-                            val pW = paintPeqGris.apply { color = Color.GRAY }.measureText(pStr)
-                            p.canvas.drawText(pStr, x2 - PAD - pW, py, paintPeqGris.apply { color = Color.GRAY })
-                            py += LH
-                        }
-                    }
-                    p.y += altMax + 5f
+                // Asignar cada visita a una columna llenando verticalmente
+                val columnas = Array(cols) { mutableListOf<Map.Entry<String, List<Movimiento>>>() }
+                val alturaAcum = FloatArray(cols)
+                var colActual = 0
+                visitas.forEachIndexed { i, entrada ->
+                    columnas[colActual].add(entrada)
+                    alturaAcum[colActual] += alturas[i]
+                    if (colActual < cols - 1 && alturaAcum[colActual] >= alturaPorCol) colActual++
                 }
+
+                fun dibujarVisita(canvas: Canvas, x: Float, y: Float, movs: List<Movimiento>): Float {
+                    val x2 = x + colW
+                    val alt = alturaVisita(movs)
+                    canvas.drawRect(x, y, x2, y + alt, paintFondo)
+                    canvas.drawRect(x, y, x2, y + alt, paintBorde)
+                    val fecha = "${fmtDiaMes.format(movs.first().fecha.toDate())} · ${fmtHora.format(movs.first().fecha.toDate())}"
+                    val total = movs.sumOf { it.monto }
+                    canvas.drawText(fecha, x + PAD, y + LH, paintPeqGris.apply { color = Color.rgb(55, 65, 81) })
+                    val totStr = "-${moneda.format(total)}"
+                    val totW = paintRojo.apply { textSize = 8f }.measureText(totStr)
+                    canvas.drawText(totStr, x2 - PAD - totW, y + LH, paintRojo.apply { textSize = 8f })
+                    canvas.drawLine(x, y + LH + 3f, x2, y + LH + 3f, paintLinea)
+                    var py = y + LH + 3f + LH
+                    movs.filter { it.producto.isNotBlank() }.forEachIndexed { pi, mov ->
+                        if (pi % 2 == 1) canvas.drawRect(x, py - LH + 2f, x2, py + 2f, paintFondoAlt)
+                        val desc = if (mov.cantidad > 1) "${mov.producto} ×${mov.cantidad}" else mov.producto
+                        canvas.drawText(desc, x + PAD, py, paintPeq)
+                        val pStr = moneda.format(mov.monto)
+                        val pW = paintPeqGris.apply { color = Color.GRAY }.measureText(pStr)
+                        canvas.drawText(pStr, x2 - PAD - pW, py, paintPeqGris.apply { color = Color.GRAY })
+                        py += LH
+                    }
+                    return alt
+                }
+
+                // Dibujar columna por columna
+                val colYStart = p.y
+                var yMax = colYStart
+                columnas.forEachIndexed { ci, entradas ->
+                    val x = MARGIN + ci * (colW + colGap)
+                    var cy = colYStart
+                    entradas.forEach { (_, movs) ->
+                        // Salto de página si no entra
+                        if (cy + alturaVisita(movs) > PAGE_HEIGHT - MARGIN - 50f) {
+                            doc.finishPage(p.page)
+                            p.num++
+                            val info = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, p.num).create()
+                            p.page = doc.startPage(info)
+                            p.canvas = p.page.canvas
+                            cy = MARGIN + 10f
+                        }
+                        cy += dibujarVisita(p.canvas, x, cy, movs) + 5f
+                    }
+                    if (cy > yMax) yMax = cy
+                }
+                p.y = yMax
             } else if (saldoAnterior <= 0.01) {
                 p.canvas.drawText("Sin deuda pendiente.", MARGIN, p.y, paintGris)
                 p.avanzar(LH)

@@ -415,7 +415,6 @@ fun PantallaHome(
                 is VistaExtra.Exportar -> PantallaExportar(
                     clientesVm = clientesVm,
                     localVm = localVm,
-                    movimientosVm = movimientosVm,
                     onVolver = { vistaExtra = VistaExtra.Ninguna },
                     onVerPlanes = { vistaExtra = VistaExtra.MiPlan }
                 )

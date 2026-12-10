@@ -300,6 +300,88 @@ object PdfExportUtil {
 
     // â"€â"€ Guardar y compartir â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
+    // ── Cuaderno de un día ──────────────────────────────────────────────
+
+    fun generarCuadernoDia(
+        context: Context,
+        localNombre: String,
+        tituloDia: String,
+        movimientos: List<Movimiento>,
+        clientes: List<Cliente>
+    ): Intent {
+        val doc = PdfDocument()
+        val (page, canvas) = nuevaPagina(doc, 1)
+        val p = Pagina(doc, page, canvas, MARGIN + 10f, 1)
+
+        p.cabecera(
+            "Cuaderno — $tituloDia",
+            "$localNombre · Generado el ${fmtFecha.format(Date())}"
+        )
+
+        val clientesMap = clientes.associateBy { it.id }
+
+        // Agrupar igual que en el tab: por grupoId dentro de cada cliente
+        val movActivos = movimientos.filter { !it.anulado && it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO }
+
+        if (movActivos.isEmpty()) {
+            p.canvas.drawText("Sin anotaciones este día.", MARGIN, p.y, paintGris)
+        } else {
+            // Agrupar por grupoId (mismo criterio que VisitaAgrupada)
+            val visitas = movActivos
+                .groupBy { it.grupoId.ifBlank { it.id } }
+                .values
+                .map { grupo ->
+                    Triple(
+                        clientesMap[grupo.first().clienteId]?.nombre ?: "Cliente",
+                        grupo.sortedBy { it.producto },
+                        grupo.sumOf { it.monto }
+                    )
+                }
+                .sortedByDescending { (_, grupo, _) -> grupo.maxOf { it.fecha.seconds } }
+
+            var totalDia = 0.0
+
+            visitas.forEach { (nombreCliente, movs, totalVisita) ->
+                p.saltoPaginaSiNecesario(50f)
+
+                // Encabezado cliente
+                p.canvas.drawRect(MARGIN, p.y - 13f, PAGE_WIDTH - MARGIN, p.y + 4f,
+                    Paint().apply { color = Color.rgb(240, 240, 240) })
+                p.canvas.drawText(nombreCliente, MARGIN + 4f, p.y, paintSubtitulo)
+                p.canvas.drawTextRight("-${moneda.format(totalVisita)}", PAGE_WIDTH - MARGIN, p.y, paintMonto(true))
+                p.avanzar(LINE_H + 2f)
+
+                // Productos
+                movs.forEach { mov ->
+                    p.saltoPaginaSiNecesario()
+                    val descripcion = buildString {
+                        if (mov.producto.isNotBlank()) append(mov.producto) else append("Cargo")
+                        if (mov.cantidad > 1) append(" ×${mov.cantidad}")
+                    }
+                    p.canvas.drawText("  · $descripcion", MARGIN + 8f, p.y, paintNormal)
+                    p.canvas.drawTextRight(moneda.format(mov.monto), PAGE_WIDTH - MARGIN, p.y, paintGris)
+                    p.avanzar(LINE_H)
+                }
+
+                p.canvas.drawLine(MARGIN, p.y, PAGE_WIDTH - MARGIN, p.y, paintLinea)
+                p.avanzar(LINE_H + 2f)
+                totalDia += totalVisita
+            }
+
+            // Total del día
+            p.saltoPaginaSiNecesario(40f)
+            p.avanzar(4f)
+            p.canvas.drawLine(MARGIN, p.y, PAGE_WIDTH - MARGIN, p.y,
+                Paint().apply { color = Color.BLACK; strokeWidth = 1.5f })
+            p.avanzar(LINE_H + 2f)
+            p.canvas.drawText("TOTAL ANOTADO", MARGIN, p.y, paintSubtitulo)
+            p.canvas.drawTextRight(moneda.format(totalDia), PAGE_WIDTH - MARGIN, p.y, paintMonto(true))
+        }
+
+        doc.finishPage(p.page)
+        return compartirPdf(context, doc, "cuaderno_${tituloDia.replace(" ", "_")}_${System.currentTimeMillis()}.pdf")
+    }
+
     // ── Estado de deudas ────────────────────────────────────────────────
 
     fun generarEstadoDeudas(

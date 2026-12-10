@@ -8,7 +8,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -18,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -27,6 +30,8 @@ import com.kosking.app.modelo.ItemAnotado
 import com.kosking.app.modelo.Movimiento
 import com.kosking.app.modelo.TipoMovimiento
 import com.kosking.app.scanner.PantallaExitoAnotacion
+import com.kosking.app.util.CrashLogger
+import com.kosking.app.util.PdfExportUtil
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -159,6 +164,7 @@ internal fun TabCuaderno(
 
     val pagerState = rememberPagerState(pageCount = { paginas.size })
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     // Si Firestore actualiza paginas y el índice actual queda fuera de rango, volver al último válido
     LaunchedEffect(paginas.size) {
@@ -229,6 +235,31 @@ internal fun TabCuaderno(
                 enabled = pagerState.currentPage > 0
             ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, "Día siguiente", Modifier.size(20.dp))
+            }
+            if (puedeUsarFeaturesPremium) {
+                IconButton(onClick = {
+                    scope.launch {
+                        try {
+                            val movsDia = paginas.getOrNull(pagerState.currentPage)?.visitas
+                                ?.flatMap { it.movimientos } ?: emptyList()
+                            val intent = withContext(Dispatchers.IO) {
+                                PdfExportUtil.generarCuadernoDia(
+                                    context = context,
+                                    localNombre = nombreLocal.ifBlank { "Mi local" },
+                                    tituloDia = paginaActual.titulo,
+                                    movimientos = movsDia,
+                                    clientes = clientes
+                                )
+                            }
+                            context.startActivity(android.content.Intent.createChooser(intent, "Compartir PDF"))
+                        } catch (e: Exception) {
+                            CrashLogger.log(e, "exportarCuadernoDia")
+                        }
+                    }
+                }) {
+                    Icon(Icons.Default.PictureAsPdf, "Exportar PDF del día", Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
 

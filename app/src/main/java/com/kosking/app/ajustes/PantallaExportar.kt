@@ -13,7 +13,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.dueno.LocalViewModel
-import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.modelo.puedeUsarFeaturesPremium
 import com.kosking.app.util.CrashLogger
 import com.kosking.app.util.PdfExportUtil
@@ -26,15 +25,13 @@ import kotlinx.coroutines.withContext
 fun PantallaExportar(
     clientesVm: ClientesViewModel,
     localVm: LocalViewModel,
-    movimientosVm: MovimientosViewModel,
     onVolver: () -> Unit,
     onVerPlanes: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val movimientos by movimientosVm.movimientosLocal.collectAsState()
     val clientes by clientesVm.clientes.collectAsState()
     val localData by localVm.localData.collectAsState()
-    var generando by remember { mutableStateOf<String?>(null) }
+    var generando by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -66,7 +63,7 @@ fun PantallaExportar(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Text("Genera reportes PDF del día y compártilos con un toque.",
+                    Text("Generá el estado de deudas de tus clientes y compartilo con un toque.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -92,39 +89,12 @@ fun PantallaExportar(
             )
 
             ExportarCard(
-                icono = Icons.Default.Today,
-                titulo = "Resumen del día",
-                descripcion = "Todos los movimientos de hoy, agrupados por cliente con totales",
-                cargando = generando == "dia",
-                onClick = {
-                    generando = "dia"
-                    scope.launch {
-                        try {
-                            val intent = withContext(Dispatchers.IO) {
-                                PdfExportUtil.generarResumenDia(
-                                    context = context,
-                                    localNombre = localData?.nombre ?: "Mi local",
-                                    movimientos = movimientos,
-                                    clientes = clientes
-                                )
-                            }
-                            context.startActivity(android.content.Intent.createChooser(intent, "Compartir PDF"))
-                        } catch (e: Exception) {
-                            CrashLogger.log(e, "exportarResumenDia")
-                        } finally {
-                            generando = null
-                        }
-                    }
-                }
-            )
-
-            ExportarCard(
                 icono = Icons.Default.People,
                 titulo = "Estado de deudas",
                 descripcion = "Lista de todos los clientes con deuda, ordenados de mayor a menor",
-                cargando = generando == "deudas",
+                cargando = generando,
                 onClick = {
-                    generando = "deudas"
+                    generando = true
                     scope.launch {
                         try {
                             val intent = withContext(Dispatchers.IO) {
@@ -138,7 +108,7 @@ fun PantallaExportar(
                         } catch (e: Exception) {
                             CrashLogger.log(e, "exportarEstadoDeudas")
                         } finally {
-                            generando = null
+                            generando = false
                         }
                     }
                 }

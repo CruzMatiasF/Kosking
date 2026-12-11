@@ -97,13 +97,13 @@ internal fun TabMas(
                 SeccionHeader("MI LOCAL")
                 Card(modifier = Modifier.fillMaxWidth()) {
                     MasItem(Icons.Default.Settings, "Ajustes del local",
-                        "Nombre, dirección, teléfono, empleados", onConfiguracion)
+                        "Nombre, dirección y teléfono", onConfiguracion)
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                     MasItem(Icons.Default.Groups, "Mi Equipo",
                         "Empleados, accesos y actividad", onMiEquipo)
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                     MasItem(Icons.Default.PictureAsPdf, "Exportar datos",
-                        "Generá PDFs del resumen del día o historial", onExportar)
+                        "Generá PDF del estado de deudas de tus clientes", onExportar)
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                     MasItem(Icons.Default.Star, "Mi plan",
                         "Gratis, prueba o plan premium", onMiPlan)
@@ -123,7 +123,7 @@ internal fun TabMas(
             SeccionHeader("APP")
             Card(modifier = Modifier.fillMaxWidth()) {
                 MasItem(Icons.AutoMirrored.Filled.HelpOutline, "Ayuda y soporte",
-                    "WhatsApp, correo y preguntas frecuentes", onSoporte)
+                    "Correo de soporte y preguntas frecuentes", onSoporte)
                 HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 MasItem(Icons.Default.Info, "Acerca de Kosking",
                     "Versión y créditos", onAcercaDe)

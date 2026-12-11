@@ -7,6 +7,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -181,35 +182,6 @@ fun PantallaMiPlan(
                 }
             }
 
-            // ── Tarjeta Gratis ───────────────────────────────────────────────
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text("Gratis", style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(4.dp))
-                    Text("$0 / mes · para siempre",
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(16.dp))
-                    FilaMiPlan(Icons.Default.People, "Clientes ilimitados")
-                    FilaMiPlan(Icons.Default.Edit, "Anotar fiaditos")
-                    FilaMiPlan(Icons.Default.AttachMoney, "Registrar pagos")
-                    FilaMiPlan(Icons.Default.Receipt, "Historial completo")
-                    Spacer(Modifier.height(16.dp))
-                    OutlinedButton(
-                        onClick = {},
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = false
-                    ) {
-                        Text("Tu plan actual")
-                    }
-                }
-            }
-
             // ── Tarjeta Premium ──────────────────────────────────────────────
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -250,6 +222,9 @@ fun PantallaMiPlan(
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
                     }
                     Spacer(Modifier.height(16.dp))
+                    FilaMiPlan(Icons.Default.People, "Clientes ilimitados", onPrimary = true)
+                    FilaMiPlan(Icons.Default.Receipt, "Historial completo sin límites", onPrimary = true)
+                    FilaMiPlan(Icons.AutoMirrored.Filled.MenuBook, "Cuaderno del mes completo", onPrimary = true)
                     FilaMiPlan(Icons.Default.QrCodeScanner, "Escáner de código de barras", onPrimary = true)
                     FilaMiPlan(Icons.Default.Groups, "Equipo ilimitado de empleados", onPrimary = true)
                     FilaMiPlan(Icons.AutoMirrored.Filled.Chat, "WhatsApp con clientes", onPrimary = true)
@@ -318,6 +293,36 @@ fun PantallaMiPlan(
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.55f),
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+
+            // ── Tarjeta Gratis ───────────────────────────────────────────────
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text("Gratis", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(4.dp))
+                    Text("$0 / mes · para siempre",
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(16.dp))
+                    FilaMiPlan(Icons.Default.People, "Hasta 5 clientes")
+                    FilaMiPlan(Icons.Default.Edit, "Anotar fiaditos")
+                    FilaMiPlan(Icons.Default.AttachMoney, "Registrar pagos")
+                    FilaMiPlan(Icons.Default.Receipt, "Historial últimos 30 días")
+                    FilaMiPlan(Icons.AutoMirrored.Filled.MenuBook, "Cuaderno últimos 7 días")
+                    Spacer(Modifier.height(16.dp))
+                    OutlinedButton(
+                        onClick = {},
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = false
+                    ) {
+                        Text(if (tienePlan) "Plan básico" else "Tu plan actual")
                     }
                 }
             }

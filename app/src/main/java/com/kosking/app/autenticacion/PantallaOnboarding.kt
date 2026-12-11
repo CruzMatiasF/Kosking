@@ -39,11 +39,10 @@ private val slides = listOf(
     SlideOnboarding(
         emoji = "🏪",
         titulo = "Tu negocio, en orden",
-        descripcion = "Todo el historial de tus clientes siempre disponible. Gratis para empezar, sin tarjeta ni complicaciones."
+        descripcion = "Probá todo gratis por 30 días, sin tarjeta ni complicaciones. Después elegís si querés seguir con el plan premium."
     )
 )
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PantallaOnboarding(
     onEmpezar: () -> Unit,

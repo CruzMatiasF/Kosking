@@ -56,6 +56,8 @@ fun KoskingNavHost(
     val sesionVm: SesionViewModel = viewModel(
         factory = SesionViewModel.Factory(localVm, empleadoVm)
     )
+    var abrirAgregarClienteEnHome by remember { mutableStateOf(false) }
+
     val sesion by sesionVm.sesion.collectAsState()
     val estaLogueado = sesion.estaLogueado
     val nombreUsuario by sesionVm.nombreUsuario.collectAsState()
@@ -141,6 +143,8 @@ fun KoskingNavHost(
                 else -> PantallaHome(
                     abrirEscaner = abrirEscaner,
                     onEscanerConsumido = onEscanerConsumido,
+                    abrirAgregarCliente = abrirAgregarClienteEnHome,
+                    onAgregarClienteConsumido = { abrirAgregarClienteEnHome = false },
                     sesion = sesion,
                     localVm = localVm,
                     clientesVm = clientesVm,
@@ -185,6 +189,10 @@ fun KoskingNavHost(
         composable(Rutas.CREAR_LOCAL) {
             PantallaCrearLocal(
                 onLocalCreado = { nav.popBackStack(Rutas.INICIO, inclusive = false) },
+                onAgregarPrimerCliente = {
+                    abrirAgregarClienteEnHome = true
+                    nav.popBackStack(Rutas.INICIO, inclusive = false)
+                },
                 onVolver = { nav.popBackStack(Rutas.INICIO, inclusive = false) },
                 vm = localVm
             )

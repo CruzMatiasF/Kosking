@@ -35,6 +35,7 @@ fun TabClientes(
     onAgregarCliente: () -> Unit,
     nombreLocal: String = "",
     esEmpleado: Boolean = false,
+    puedeUsarFeaturesPremium: Boolean = true,
     onVolver: (() -> Unit)? = null,
     onEliminarCliente: ((Cliente) -> Unit)? = null
 ) {
@@ -220,11 +221,27 @@ fun TabClientes(
         }
     } // end Column
     if (!esEmpleado) {
-        FloatingActionButton(
-            onClick = onAgregarCliente,
+        Column(
+            horizontalAlignment = Alignment.End,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
         ) {
-            Icon(Icons.Default.PersonAdd, "Agregar cliente")
+            if (!puedeUsarFeaturesPremium && clientes.size in 1..4) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                ) {
+                    Text(
+                        "${clientes.size} de 5 clientes",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            FloatingActionButton(onClick = onAgregarCliente) {
+                Icon(Icons.Default.PersonAdd, "Agregar cliente")
+            }
         }
     }
     } // end Box

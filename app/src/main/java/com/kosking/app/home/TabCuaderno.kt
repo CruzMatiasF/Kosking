@@ -42,7 +42,8 @@ internal fun TabCuaderno(
     clientes: List<Cliente>,
     nombreLocal: String = "",
     puedeUsarFeaturesPremium: Boolean = false,
-    onVerCliente: (String) -> Unit = {}
+    onVerCliente: (String) -> Unit = {},
+    onVerPlanes: () -> Unit = {},
 ) {
     val movimientosLocal by movimientosVm.movimientosLocal.collectAsState()
     var visitaParaCompartir by remember { mutableStateOf<VisitaAgrupada?>(null) }
@@ -75,15 +76,24 @@ internal fun TabCuaderno(
         }.timeInMillis
     }
 
+    val hace7Dias = remember { System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000 }
+    val fechaMinima = if (puedeUsarFeaturesPremium) inicioMes else hace7Dias
+    val hayMovsAnteriores = remember(movimientosLocal) {
+        !puedeUsarFeaturesPremium && movimientosLocal.any {
+            !it.anulado && it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO &&
+            it.fecha.toDate().time < hace7Dias && it.fecha.toDate().time >= inicioMes
+        }
+    }
+
     val clientesMap = remember(clientes) { clientes.associateBy { it.id } }
     val fmtHora    = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
     val fmtDiaLong = remember { SimpleDateFormat("EEEE d 'de' MMMM", Locale.forLanguageTag("es-AR")) }
 
     // Solo días con movimientos de fiado, más reciente primero
-    val paginas = remember(movimientosLocal) {
+    val paginas = remember(movimientosLocal, fechaMinima) {
         val cal = Calendar.getInstance()
         movimientosLocal
-            .filter { !it.anulado && it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO && it.fecha.toDate().time >= inicioMes }
+            .filter { !it.anulado && it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO && it.fecha.toDate().time >= fechaMinima }
             .groupBy { mov ->
                 cal.time = mov.fecha.toDate()
                 cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0)
@@ -144,7 +154,7 @@ internal fun TabCuaderno(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                     )
                     Text(
-                        "Sin movimientos este mes",
+                        if (puedeUsarFeaturesPremium) "Sin movimientos este mes" else "Sin movimientos en los últimos 7 días",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -283,6 +293,31 @@ internal fun TabCuaderno(
                 }) {
                     Icon(Icons.Default.PictureAsPdf, "Exportar PDF del día", Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        // Banner de historial limitado (solo cuando está en el último día disponible)
+        if (hayMovsAnteriores && pagerState.currentPage == paginas.lastIndex) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onVerPlanes() },
+                color = MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Lock, null, Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text(
+                        "El cuaderno del plan gratuito muestra los últimos 7 días. Activá premium para ver el mes completo.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }

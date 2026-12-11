@@ -12,6 +12,7 @@ fun TabCuadernoScreen(
     clientesVm: ClientesViewModel,
     localVm: LocalViewModel,
     onVerCliente: (String) -> Unit,
+    onVerPlanes: () -> Unit = {},
 ) {
     val clientes by clientesVm.clientes.collectAsState()
     val localData by localVm.localData.collectAsState()
@@ -21,6 +22,7 @@ fun TabCuadernoScreen(
         clientes = clientes,
         nombreLocal = localData?.nombre ?: "",
         puedeUsarFeaturesPremium = localData.puedeUsarFeaturesPremium,
-        onVerCliente = onVerCliente
+        onVerCliente = onVerCliente,
+        onVerPlanes = onVerPlanes,
     )
 }

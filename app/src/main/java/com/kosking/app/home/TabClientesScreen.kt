@@ -5,6 +5,7 @@ import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.feature.kiosco.tabs.TabClientes
+import com.kosking.app.modelo.puedeUsarFeaturesPremium
 
 @Composable
 fun TabClientesScreen(
@@ -28,5 +29,6 @@ fun TabClientesScreen(
         onAgregarCliente = if (esEmpleado) { {} } else onAgregarCliente,
         nombreLocal = localData?.nombre ?: "",
         esEmpleado = esEmpleado,
+        puedeUsarFeaturesPremium = localData.puedeUsarFeaturesPremium,
     )
 }

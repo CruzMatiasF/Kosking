@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import com.kosking.app.util.PdfExportUtil
+import com.kosking.app.util.WhatsAppUtil
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -64,9 +65,16 @@ fun PantallaDetalleCliente(
     var movimientosCargados by remember(clienteId) { mutableStateOf(false) }
 
     // Solo actualizar extracto con datos reales del cliente correcto (nunca con lista vacía inicial)
+    val hace30Dias = remember { System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000 }
+    val hayMovsAntiguos = remember(movimientos) {
+        movimientos.any { it.fecha.toDate().time < hace30Dias }
+    }
+
     LaunchedEffect(clienteId, movimientos) {
         if (movimientos.isNotEmpty() && movimientos.first().clienteId == clienteId) {
-            extracto = withContext(Dispatchers.Default) { construirExtracto(movimientos) }
+            val movsFiltrados = if (puedeUsarFeaturesPremium) movimientos
+                else movimientos.filter { it.fecha.toDate().time >= hace30Dias }
+            extracto = withContext(Dispatchers.Default) { construirExtracto(movsFiltrados) }
         }
     }
     // Marcar como cargado cuando Firestore confirma (aunque el cliente no tenga movimientos)
@@ -152,6 +160,14 @@ fun PantallaDetalleCliente(
                                 Icon(Icons.Default.Payments, null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("Cobrar", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                        if (puedeUsarFeaturesPremium && cliente.telefono.isNotBlank() && cliente.deudaTotal > 0) {
+                            IconButton(onClick = {
+                                val mensaje = "Hola ${cliente.nombre}, te recordamos que tenés una deuda de *\$${"%.0f".format(cliente.deudaTotal)}* en $nombreLocal."
+                                WhatsAppUtil.abrirWhatsApp(context, cliente.telefono, mensaje)
+                            }) {
+                                Icon(Icons.Default.Chat, "Enviar recordatorio por WhatsApp")
                             }
                         }
                         if (puedeUsarFeaturesPremium && movimientos.isNotEmpty()) {
@@ -272,10 +288,12 @@ fun PantallaDetalleCliente(
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Anotá el primer cargo con el botón de arriba",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center)
+                        if (!esEmpleado) {
+                            Text("Anotá el primer cargo desde la pantalla principal",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center)
+                        }
                     }
                 }
             } else {
@@ -292,6 +310,43 @@ fun PantallaDetalleCliente(
                         visita = visita,
                         onClick = { visita.movimientoIds.firstOrNull()?.let(onVerMovimiento) }
                     )
+                }
+                if (!puedeUsarFeaturesPremium && hayMovsAntiguos) {
+                    item {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.Lock,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        "Historial de los últimos 30 días",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                    Text(
+                                        "Activá el plan para ver el historial completo.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 if (movimientos.size >= 1000) {
                     item {

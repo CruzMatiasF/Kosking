@@ -35,7 +35,7 @@ fun PantallaConfiguracion(
             if (it > 0) "%.0f".format(it) else ""
         })
     }
-    var empleadosVerDeuda by remember { mutableStateOf(PreferenciasRepository.getEmpleadosVerDeuda(context)) }
+
 
     val localLabel = when {
         esDueno -> "Editar datos del local"
@@ -177,35 +177,7 @@ fun PantallaConfiguracion(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                HorizontalDivider()
-                SwitchItem(
-                    titulo = "Empleados ven deuda total",
-                    subtitulo = "Permitir que tus empleados vean el monto total adeudado",
-                    checked = empleadosVerDeuda,
-                    onCheckedChange = { empleadosVerDeuda = it; PreferenciasRepository.setEmpleadosVerDeuda(context, it) }
-                )
             }
         }
-    }
-}
-
-@Composable
-private fun SwitchItem(
-    titulo: String,
-    subtitulo: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(titulo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-            Text(subtitulo, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

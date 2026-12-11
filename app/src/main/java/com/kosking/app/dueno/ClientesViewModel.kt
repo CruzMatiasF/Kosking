@@ -70,7 +70,7 @@ class ClientesViewModel @Inject constructor(
         puedeUsarFeaturesPremium: Boolean = false,
         onExito: () -> Unit
     ) {
-        if (!puedeUsarFeaturesPremium && clientes.value.size >= 10) {
+        if (!puedeUsarFeaturesPremium && clientes.value.size >= 5) {
             _uiEvents.trySend(UiEvent.LimiteClientesAlcanzado)
             return
         }

@@ -131,16 +131,20 @@ fun PanelDuenoEmbedido(
                 hostState = snackbarHostState,
                 snackbar = { data ->
                     Snackbar(
-                        action = {
-                            TextButton(onClick = { data.performAction() }) {
-                                Text(data.visuals.actionLabel ?: "Avisar", color = MaterialTheme.colorScheme.inversePrimary)
+                        action = if (data.visuals.actionLabel != null) {
+                            {
+                                TextButton(onClick = { data.performAction() }) {
+                                    Text(data.visuals.actionLabel!!, color = MaterialTheme.colorScheme.inversePrimary)
+                                }
                             }
-                        },
-                        dismissAction = {
-                            TextButton(onClick = { data.dismiss() }) {
-                                Text("No", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else null,
+                        dismissAction = if (data.visuals.withDismissAction) {
+                            {
+                                TextButton(onClick = { data.dismiss() }) {
+                                    Text("Cerrar", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
-                        }
+                        } else null
                     ) { Text(data.visuals.message) }
                 }
             )

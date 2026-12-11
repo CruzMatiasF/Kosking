@@ -110,6 +110,8 @@ internal enum class TabNav(val titulo: String) {
 fun PantallaHome(
     abrirEscaner: Boolean = false,
     onEscanerConsumido: () -> Unit = {},
+    abrirAgregarCliente: Boolean = false,
+    onAgregarClienteConsumido: () -> Unit = {},
     sesion: SesionState,
     localVm: LocalViewModel,
     clientesVm: ClientesViewModel,
@@ -146,6 +148,12 @@ fun PantallaHome(
                 escanerDesdeWidget = true
             }
             onEscanerConsumido()
+        }
+    }
+    LaunchedEffect(abrirAgregarCliente) {
+        if (abrirAgregarCliente && esDueno) {
+            vistaDueno = NavDueno.AgregarCliente
+            onAgregarClienteConsumido()
         }
     }
     LaunchedEffect(sesion.tienePanel) {
@@ -339,7 +347,8 @@ fun PantallaHome(
                         movimientosVm = movimientosVm,
                         clientesVm = clientesVm,
                         localVm = localVm,
-                        onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) }
+                        onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
+                        onVerPlanes = { vistaExtra = VistaExtra.MiPlan },
                     )
                     TabNav.MAS -> TabMas(
                         sesion = sesion,

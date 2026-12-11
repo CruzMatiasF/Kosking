@@ -73,7 +73,7 @@ fun PantallaSoporte(onVolver: () -> Unit) {
 
             FaqItem(
                 pregunta = "¿Cómo agrego un empleado?",
-                respuesta = "Andá a Configuración → Mi local → Colaboradores y compartí el código de acceso."
+                respuesta = "Andá a Más → Mi equipo y compartí el código de acceso con tu empleado."
             )
             HorizontalDivider()
             FaqItem(

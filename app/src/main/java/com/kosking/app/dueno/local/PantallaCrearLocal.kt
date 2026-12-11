@@ -21,6 +21,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable
 fun PantallaCrearLocal(
     onLocalCreado: () -> Unit,
+    onAgregarPrimerCliente: () -> Unit = {},
     onVolver: (() -> Unit)? = null,
     vm: LocalViewModel = hiltViewModel()
 ) {
@@ -56,11 +57,17 @@ fun PantallaCrearLocal(
             )
             Spacer(Modifier.height(32.dp))
             Button(
-                onClick = onLocalCreado,
+                onClick = onAgregarPrimerCliente,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
             ) {
-                Text("Empezar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Agregar mi primer cliente", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            TextButton(
+                onClick = onLocalCreado,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Explorar solo", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         return

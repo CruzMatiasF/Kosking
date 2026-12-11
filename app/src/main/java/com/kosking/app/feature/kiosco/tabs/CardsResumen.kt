@@ -86,7 +86,7 @@ private fun CardDeudaTotal(
     puedeVerDeuda: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    if (esEmpleado) {
+    if (esEmpleado && !puedeVerDeuda) {
         Card(
             modifier = modifier.height(220.dp),
             shape = RoundedCornerShape(16.dp),

@@ -28,14 +28,17 @@ fun BannerPlan(
     val dias = local.diasRestantesTrial
     val trialVencido = local.trialYaUsado && !enTrial
 
-    // Solo mostrar en casos urgentes: trial por vencer o ya vencido
-    val mostrar = trialVencido || (enTrial && dias <= 5)
+    val sinTrialUsado = !local.trialYaUsado && !enTrial
+
+    // Mostrar en casos urgentes o para invitar a arrancar el trial
+    val mostrar = trialVencido || (enTrial && dias <= 5) || sinTrialUsado
     if (!mostrar) return
 
     val (texto, esUrgente, ctaLabel) = when {
         trialVencido -> Triple("Tu prueba gratuita venció — activá el plan completo", true, "Activar")
         dias <= 1 -> Triple("Hoy vence tu prueba gratuita", true, "Activar")
-        else -> Triple("Te quedan $dias días de prueba gratuita", false, "Activar")
+        enTrial -> Triple("Te quedan $dias días de prueba gratuita", false, "Activar")
+        else -> Triple("Probá Kosking Premium gratis por 30 días", false, "Probar")
     }
 
     Surface(

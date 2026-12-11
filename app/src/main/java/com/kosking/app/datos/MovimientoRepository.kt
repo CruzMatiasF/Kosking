@@ -36,8 +36,10 @@ object MovimientoRepository : IMovimientoRepository {
             .toObject(Movimiento::class.java)
 
     override fun movimientosClienteFlow(clienteId: String): Flow<List<Movimiento>> = callbackFlow {
+        val desde180dias = Timestamp(System.currentTimeMillis() / 1000 - 180 * 86400L, 0)
         val sub = db.collection("movimientos")
             .whereEqualTo("clienteId", clienteId)
+            .whereGreaterThan("fecha", desde180dias)
             .orderBy("fecha", Query.Direction.DESCENDING)
             .limit(1000)
             .addSnapshotListener { snap, error ->

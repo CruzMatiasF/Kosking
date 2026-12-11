@@ -81,15 +81,20 @@ object EmpleadoRepository : IEmpleadoRepository {
     }
 
     override suspend fun guardarCodigoEmpleado(localId: String, nombreLocal: String, codigo: String) {
-        db.collection("codigosEmpleado").document().set(
-            mapOf(
-                "localId" to localId,
-                "nombreLocal" to nombreLocal,
-                "codigo" to codigo,
-                "usado" to false,
-                "creadoEn" to System.currentTimeMillis(),
-            )
-        ).await()
+        val viejos = db.collection("codigosEmpleado")
+            .whereEqualTo("localId", localId)
+            .get().await()
+        val batch = db.batch()
+        viejos.documents.forEach { batch.delete(it.reference) }
+        val nuevoRef = db.collection("codigosEmpleado").document()
+        batch.set(nuevoRef, mapOf(
+            "localId" to localId,
+            "nombreLocal" to nombreLocal,
+            "codigo" to codigo,
+            "usado" to false,
+            "creadoEn" to System.currentTimeMillis(),
+        ))
+        batch.commit().await()
     }
 
     override suspend fun actualizarNombreEmpleadoPorUid(uid: String, localId: String, nombre: String) {

@@ -106,7 +106,7 @@ service cloud.firestore {
       // get: cualquier usuario auth puede leer un código por ID (necesario para validar antes de unirse)
       // list: solo el dueño puede listar/consultar los códigos de su local
       allow get:    if isAuth();
-      allow list:   if isDueno(request.resource.data.localId);
+      allow list:   if false;
       allow create: if isDueno(request.resource.data.localId);
       allow delete: if isDueno(resource.data.localId);
     }

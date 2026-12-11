@@ -41,7 +41,7 @@ object MovimientoRepository : IMovimientoRepository {
             .orderBy("fecha", Query.Direction.DESCENDING)
             .limit(1000)
             .addSnapshotListener { snap, error ->
-                if (error != null) return@addSnapshotListener
+                if (error != null) { CrashLogger.log(error, "movimientosClienteFlow"); trySend(emptyList()); return@addSnapshotListener }
                 trySend(snap?.toObjects(Movimiento::class.java) ?: emptyList())
             }
         awaitClose { sub.remove() }
@@ -76,7 +76,7 @@ object MovimientoRepository : IMovimientoRepository {
             .orderBy("fecha", Query.Direction.DESCENDING)
             .limit(200)
             .addSnapshotListener { snap, err ->
-                if (err != null) return@addSnapshotListener
+                if (err != null) { CrashLogger.log(err, "ventasLocalFlow"); trySend(emptyList()); return@addSnapshotListener }
                 trySend(snap?.toObjects(Venta::class.java) ?: emptyList())
             }
         awaitClose { sub.remove() }

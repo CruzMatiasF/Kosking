@@ -42,6 +42,13 @@ service cloud.firestore {
       return 10;
     }
 
+    function codigoEmpleadoValido(codigoId, localId) {
+      return exists(/databases/$(database)/documents/codigosEmpleado/$(codigoId))
+        && get(/databases/$(database)/documents/codigosEmpleado/$(codigoId)).data.localId == localId
+        && get(/databases/$(database)/documents/codigosEmpleado/$(codigoId)).data.usado == false
+        && get(/databases/$(database)/documents/codigosEmpleado/$(codigoId)).data.creadoEn > request.time.toMillis() - 3600000;
+    }
+
     match /locales/{localId} {
       allow read:   if isDueno(localId) || isEmpleado(localId);
       allow create: if isAuth() && request.resource.data.duenoUid == uid();
@@ -82,17 +89,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Empleado solo puede crearse a sí mismo, y solo si existe un código válido para ese local
+    // Empleado solo puede crearse a sí mismo, con un código válido y no expirado
     match /empleados/{empleadoId} {
       allow read:   if isAuth()
                       && (isDueno(resource.data.localId) || uid() == resource.data.uid);
       allow create: if isAuth()
                       && request.resource.data.uid == uid()
-                      && exists(/databases/$(database)/documents/codigosEmpleado/$(request.resource.data.codigoId))
-                      && get(/databases/$(database)/documents/codigosEmpleado/$(request.resource.data.codigoId)).data.localId == request.resource.data.localId
-                      && get(/databases/$(database)/documents/codigosEmpleado/$(request.resource.data.codigoId)).data.usado == false;
-      allow update: if isAuth()
-                      && (isDueno(resource.data.localId) || uid() == resource.data.uid);
+                      && codigoEmpleadoValido(request.resource.data.codigoId, request.resource.data.localId);
+      // Solo el dueño puede modificar permisos y datos del empleado
+      allow update: if isDueno(resource.data.localId);
       allow delete: if isAuth()
                       && (isDueno(resource.data.localId) || uid() == resource.data.uid);
     }
@@ -103,8 +108,6 @@ service cloud.firestore {
       allow get:    if isAuth();
       allow list:   if isDueno(request.resource.data.localId);
       allow create: if isDueno(request.resource.data.localId);
-      allow update: if isAuth() && resource.data.usado == false
-                      && request.resource.data.usadoPorUid == uid();
       allow delete: if isDueno(resource.data.localId);
     }
 

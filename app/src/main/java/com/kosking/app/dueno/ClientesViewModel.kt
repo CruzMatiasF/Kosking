@@ -67,8 +67,13 @@ class ClientesViewModel @Inject constructor(
         domicilio: String,
         limiteCredito: Double = 0.0,
         deudaInicial: Double = 0.0,
+        puedeUsarFeaturesPremium: Boolean = false,
         onExito: () -> Unit
     ) {
+        if (!puedeUsarFeaturesPremium && clientes.value.size >= 10) {
+            _uiEvents.trySend(UiEvent.LimiteClientesAlcanzado)
+            return
+        }
         viewModelScope.launch {
             _cargando.value = true
             try {

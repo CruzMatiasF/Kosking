@@ -231,6 +231,8 @@ fun PantallaHome(
                 when (val vista = vistaDueno) {
                     is NavDueno.AgregarCliente -> PantallaAgregarCliente(
                         onVolver = { vistaDueno = NavDueno.Panel },
+                        puedeUsarFeaturesPremium = localData.puedeUsarFeaturesPremium,
+                        onVerPlanes = { vistaExtra = VistaExtra.MiPlan },
                         vm = clientesVm
                     )
                     is NavDueno.DetalleCliente -> PantallaDetalleCliente(

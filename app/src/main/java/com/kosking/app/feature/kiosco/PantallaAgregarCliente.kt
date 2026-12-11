@@ -22,6 +22,8 @@ import com.kosking.app.util.collectAsEffect
 @Composable
 fun PantallaAgregarCliente(
     onVolver: () -> Unit,
+    puedeUsarFeaturesPremium: Boolean = false,
+    onVerPlanes: () -> Unit = {},
     vm: ClientesViewModel = hiltViewModel()
 ) {
     val cargando by vm.cargando.collectAsState()
@@ -32,6 +34,11 @@ fun PantallaAgregarCliente(
     var limiteTexto by remember { mutableStateOf("") }
     var usarLimite by remember { mutableStateOf(false) }
     var deudaInicialTexto by remember { mutableStateOf("") }
+    var mostrarDialogLimite by remember { mutableStateOf(false) }
+
+    vm.uiEvents.collectAsEffect { event ->
+        if (event is UiEvent.LimiteClientesAlcanzado) mostrarDialogLimite = true
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
@@ -158,7 +165,7 @@ fun PantallaAgregarCliente(
                 onClick = {
                     val limite = if (usarLimite) limiteTexto.toDoubleOrNull() ?: 0.0 else 0.0
                     val deudaInicial = deudaInicialTexto.toDoubleOrNull() ?: 0.0
-                    vm.agregarCliente(nombre, telefono, "", limiteCredito = limite, deudaInicial = deudaInicial) { onVolver() }
+                    vm.agregarCliente(nombre, telefono, "", limiteCredito = limite, deudaInicial = deudaInicial, puedeUsarFeaturesPremium = puedeUsarFeaturesPremium) { onVolver() }
                 },
                 enabled = !cargando && nombre.isNotBlank() && telefonoValido,
                 modifier = Modifier.fillMaxWidth().height(52.dp)
@@ -167,5 +174,23 @@ fun PantallaAgregarCliente(
                 else Text("Crear cliente")
             }
         }
+    }
+
+    if (mostrarDialogLimite) {
+        AlertDialog(
+            onDismissRequest = { mostrarDialogLimite = false },
+            title = { Text("Límite de clientes alcanzado") },
+            text = {
+                Text("El plan gratuito permite hasta 10 clientes. Pasate al plan premium para agregar clientes ilimitados y acceder a todas las funciones.")
+            },
+            confirmButton = {
+                Button(onClick = { mostrarDialogLimite = false; onVerPlanes() }) {
+                    Text("Ver planes")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDialogLimite = false }) { Text("Ahora no") }
+            }
+        )
     }
 }

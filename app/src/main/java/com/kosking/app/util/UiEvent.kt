@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 
 sealed class UiEvent {
     data class Snackbar(val mensaje: String) : UiEvent()
+    object LimiteClientesAlcanzado : UiEvent()
 }
 
 @Composable

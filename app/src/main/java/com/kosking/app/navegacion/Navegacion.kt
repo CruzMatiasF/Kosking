@@ -10,7 +10,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.google.firebase.auth.FirebaseAuth
 import com.kosking.app.autenticacion.PantallaElegirRol
 import com.kosking.app.autenticacion.PantallaLogin
 import com.kosking.app.autenticacion.PantallaRegistro
@@ -75,16 +74,8 @@ fun KoskingNavHost(
 
     val context = LocalContext.current
 
-    // SharedPreferences se borra al reinstalar, pero Firebase Auth persiste.
-    // Si hay sesión activa, el usuario ya usó la app → saltar onboarding.
     val onboardingVisto = remember {
-        val visto = PreferenciasRepository.isOnboardingVisto(context)
-        if (!visto && FirebaseAuth.getInstance().currentUser?.takeIf { !it.isAnonymous } != null) {
-            PreferenciasRepository.marcarOnboardingVisto(context)
-            true
-        } else {
-            visto
-        }
+        PreferenciasRepository.isOnboardingVisto(context)
     }
 
     // Usuario nuevo: no hay startup que esperar, el splash puede cerrarse de inmediato

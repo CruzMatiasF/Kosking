@@ -35,10 +35,13 @@ class KoskingMessagingService : FirebaseMessagingService() {
         val channelId = "kosking_general"
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        val channel = NotificationChannel(
-            channelId, "Kosking", NotificationManager.IMPORTANCE_HIGH
-        ).apply { description = "Notificaciones de Kosking" }
-        manager.createNotificationChannel(channel)
+        // Los canales existen desde Android 8; en versiones anteriores no hacen falta
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                channelId, "Kosking", NotificationManager.IMPORTANCE_HIGH
+            ).apply { description = "Notificaciones de Kosking" }
+            manager.createNotificationChannel(channel)
+        }
 
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP

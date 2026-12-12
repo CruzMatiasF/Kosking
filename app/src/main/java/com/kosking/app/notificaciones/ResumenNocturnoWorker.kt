@@ -54,10 +54,13 @@ class ResumenNocturnoWorker(
         val channelId = "kosking_resumen"
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        manager.createNotificationChannel(
-            NotificationChannel(channelId, "Resumen diario", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "Resumen nocturno de deudas" }
-        )
+        // Los canales existen desde Android 8; en versiones anteriores no hacen falta
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(channelId, "Resumen diario", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "Resumen nocturno de deudas" }
+            )
+        }
 
         val intent = Intent(context, MainActivity::class.java)
             .apply { flags = Intent.FLAG_ACTIVITY_CLEAR_TOP }

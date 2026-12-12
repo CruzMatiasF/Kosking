@@ -490,23 +490,3 @@ private data class PaginaDia(
     val visitas: List<VisitaAgrupada>
 )
 
-@Composable
-private fun ResumenTile(
-    label: String,
-    monto: Double,
-    color: androidx.compose.ui.graphics.Color,
-    onColor: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(color = color, shape = MaterialTheme.shapes.medium, modifier = modifier) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = onColor.copy(alpha = 0.7f))
-            Text(
-                "$${"%.0f".format(monto)}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = onColor
-            )
-        }
-    }
-}

@@ -39,7 +39,6 @@ fun PanelDuenoEmbedido(
     onVerClientes: () -> Unit = {},
     onAbrirAgregarCliente: () -> Unit = {},
     onAbrirDetalleCliente: (String) -> Unit = {},
-    onAbrirDetalleMovimiento: (String) -> Unit = {},
     onAbrirProductos: () -> Unit = {},
     esEmpleado: Boolean = false,
     puedeVerDeuda: Boolean = true,
@@ -164,7 +163,6 @@ fun PanelDuenoEmbedido(
                 sobreLimite = sobreLimite,
                 onVerClientes = onVerClientes,
                 onAbrirDetalleCliente = onAbrirDetalleCliente,
-                onAbrirDetalleMovimiento = onAbrirDetalleMovimiento,
                 onAnotar = { modoManual = ModoManual.ANOTAR },
                 onVender = { modoManual = ModoManual.VENDER },
                 onRegistrarPago = { cliente -> onAbrirDetalleCliente(cliente.id) },
@@ -176,7 +174,8 @@ fun PanelDuenoEmbedido(
                 onAgregarCliente = onAbrirAgregarCliente,
                 onVerCuaderno = onVerCuaderno,
                 onVerTodasVentas = onVerTodasVentas,
-                onCompartirVenta = { venta -> ventaParaCompartir = venta }
+                onCompartirVenta = { venta -> ventaParaCompartir = venta },
+                tieneProductos = productos.isNotEmpty()
             )
         }
     }

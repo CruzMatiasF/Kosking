@@ -37,7 +37,8 @@ fun TabClientes(
     esEmpleado: Boolean = false,
     puedeUsarFeaturesPremium: Boolean = true,
     onVolver: (() -> Unit)? = null,
-    onEliminarCliente: ((Cliente) -> Unit)? = null
+    onEliminarCliente: ((Cliente) -> Unit)? = null,
+    onActivarPlan: () -> Unit = {}
 ) {
     if (onVolver != null) BackHandler(onBack = onVolver)
     var busqueda by rememberSaveable { mutableStateOf("") }
@@ -221,25 +222,47 @@ fun TabClientes(
         }
     } // end Column
     if (!esEmpleado) {
+        var mostrarDialogLimite by remember { mutableStateOf(false) }
+        if (mostrarDialogLimite) {
+            AlertDialog(
+                onDismissRequest = { mostrarDialogLimite = false },
+                icon = { Icon(Icons.Default.Star, null) },
+                title = { Text("Límite de clientes alcanzado") },
+                text = { Text("El plan gratuito permite hasta 5 clientes. Activá el plan premium para agregar clientes ilimitados.") },
+                confirmButton = {
+                    TextButton(onClick = { mostrarDialogLimite = false; onActivarPlan() }) {
+                        Text("Ver planes")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { mostrarDialogLimite = false }) { Text("Cerrar") }
+                }
+            )
+        }
+        val limiteAlcanzado = !puedeUsarFeaturesPremium && clientes.size >= 5
         Column(
             horizontalAlignment = Alignment.End,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
         ) {
-            if (!puedeUsarFeaturesPremium && clientes.size in 1..4) {
+            if (!puedeUsarFeaturesPremium && clientes.size in 1..5) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = if (limiteAlcanzado) MaterialTheme.colorScheme.errorContainer
+                            else MaterialTheme.colorScheme.surfaceVariant,
                     shape = MaterialTheme.shapes.small,
                     modifier = Modifier.padding(bottom = 6.dp)
                 ) {
                     Text(
                         "${clientes.size} de 5 clientes",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (limiteAlcanzado) MaterialTheme.colorScheme.onErrorContainer
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
-            FloatingActionButton(onClick = onAgregarCliente) {
+            FloatingActionButton(
+                onClick = { if (limiteAlcanzado) mostrarDialogLimite = true else onAgregarCliente() }
+            ) {
                 Icon(Icons.Default.PersonAdd, "Agregar cliente")
             }
         }

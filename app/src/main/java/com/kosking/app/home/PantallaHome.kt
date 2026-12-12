@@ -272,6 +272,8 @@ fun PantallaHome(
                         onVolver = { vistaDueno = NavDueno.Panel },
                         onEliminarCliente = { c -> clientesVm.eliminarCliente(c) },
                         esEmpleado = esEmpleado,
+                        puedeUsarFeaturesPremium = localData.puedeUsarFeaturesPremium,
+                        onActivarPlan = { vistaExtra = VistaExtra.MiPlan },
                     )
                     is NavDueno.HistorialVentas -> {
                         val ventasLocal by movimientosVm.ventasLocal.collectAsState()
@@ -315,7 +317,6 @@ fun PantallaHome(
                         onVerClientes = { vistaDueno = NavDueno.Clientes },
                         onAbrirAgregarCliente = { vistaDueno = NavDueno.AgregarCliente },
                         onAbrirDetalleCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
-                        onAbrirDetalleMovimiento = { vistaDueno = NavDueno.DetalleMovimiento(it) },
                         onAbrirProductos = { vistaDueno = NavDueno.Productos },
                         onAbrirNotificaciones = { vistaExtra = VistaExtra.Alertas },
                         onVerCuaderno = { tabNav = TabNav.HISTORIAL },
@@ -330,7 +331,8 @@ fun PantallaHome(
                         localVm = localVm,
                         esEmpleado = esEmpleado,
                         onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
-                        onAgregarCliente = { vistaDueno = NavDueno.AgregarCliente }
+                        onAgregarCliente = { vistaDueno = NavDueno.AgregarCliente },
+                        onActivarPlan = { vistaExtra = VistaExtra.MiPlan },
                     )
                     TabNav.ESCANER -> PantallaEscaner(
                         localVm = localVm,

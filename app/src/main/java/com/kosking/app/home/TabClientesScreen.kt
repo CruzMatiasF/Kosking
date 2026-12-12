@@ -15,6 +15,7 @@ fun TabClientesScreen(
     esEmpleado: Boolean,
     onVerCliente: (String) -> Unit,
     onAgregarCliente: () -> Unit,
+    onActivarPlan: () -> Unit = {},
 ) {
     val clientes by clientesVm.clientes.collectAsState()
     val movimientos by movimientosVm.movimientosLocal.collectAsState()
@@ -30,5 +31,6 @@ fun TabClientesScreen(
         nombreLocal = localData?.nombre ?: "",
         esEmpleado = esEmpleado,
         puedeUsarFeaturesPremium = localData.puedeUsarFeaturesPremium,
+        onActivarPlan = onActivarPlan,
     )
 }

@@ -35,7 +35,6 @@ internal fun PanelInicio(
     sobreLimite: List<Cliente> = emptyList(),
     onVerClientes: () -> Unit,
     onAbrirDetalleCliente: (String) -> Unit,
-    onAbrirDetalleMovimiento: (String) -> Unit = {},
     onAnotar: () -> Unit,
     onVender: () -> Unit = {},
     onRegistrarPago: (Cliente) -> Unit = {},
@@ -47,7 +46,8 @@ internal fun PanelInicio(
     onAgregarCliente: () -> Unit = {},
     onVerCuaderno: () -> Unit = {},
     onVerTodasVentas: () -> Unit = {},
-    onCompartirVenta: ((com.kosking.app.modelo.Venta) -> Unit)? = null
+    onCompartirVenta: ((com.kosking.app.modelo.Venta) -> Unit)? = null,
+    tieneProductos: Boolean = false
 ) {
     val hoy = remember { Date() }
     val fmtCompromiso = remember { SimpleDateFormat("d MMM", Locale.forLanguageTag("es-AR")) }
@@ -142,7 +142,7 @@ internal fun PanelInicio(
                     PasoInicio(
                         numero = "2",
                         texto = "Cargá los productos de tu local",
-                        hecho = false,
+                        hecho = tieneProductos,
                         onClick = onAbrirProductos
                     )
                 }

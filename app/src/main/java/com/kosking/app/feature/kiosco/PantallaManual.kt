@@ -1,5 +1,6 @@
 package com.kosking.app.feature.kiosco
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -70,6 +71,7 @@ fun PantallaManual(
     var carritos by remember { mutableStateOf(listOf(CarritoManual(id = 1, modo = modoInicial))) }
     var carritoActivoIdx by remember { mutableStateOf(0) }
     var mostrarConfirmar by remember { mutableStateOf(false) }
+    var mostrarDialogoSalir by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -79,6 +81,27 @@ fun PantallaManual(
     var descartarAlListo  by remember { mutableStateOf(true) }
 
     val carrito = carritos[carritoActivoIdx]
+
+    val hayItems = carritos.any { it.items.isNotEmpty() }
+    fun intentarSalir() { if (hayItems) mostrarDialogoSalir = true else onDismiss() }
+
+    BackHandler { intentarSalir() }
+
+    if (mostrarDialogoSalir) {
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoSalir = false },
+            title = { Text("¿Salir sin confirmar?") },
+            text = { Text("Tenés productos en el carrito que no fueron confirmados. Si salís, se van a perder.") },
+            confirmButton = {
+                TextButton(onClick = { mostrarDialogoSalir = false; onDismiss() }) {
+                    Text("Salir", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDialogoSalir = false }) { Text("Seguir cargando") }
+            }
+        )
+    }
 
     fun updateCarrito(block: CarritoManual.() -> CarritoManual) {
         carritos = carritos.mapIndexed { i, c -> if (i == carritoActivoIdx) c.block() else c }
@@ -255,10 +278,10 @@ fun PantallaManual(
 
     // Todo el flujo vive dentro del mismo Dialog para garantizar foco y toques correctos
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { intentarSalir() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            dismissOnBackPress = true,
+            dismissOnBackPress = false,
             decorFitsSystemWindows = false
         )
     ) {
@@ -412,7 +435,7 @@ fun PantallaManual(
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = onDismiss) {
+                        IconButton(onClick = { intentarSalir() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
                         }
                     }

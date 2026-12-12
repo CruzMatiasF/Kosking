@@ -72,7 +72,7 @@ fun PantallaExitoAnotacion(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
@@ -99,7 +99,7 @@ fun PantallaExitoAnotacion(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = 16.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Círculo verde ✓
@@ -130,7 +130,7 @@ fun PantallaExitoAnotacion(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(24.dp))
 
             // ── TICKET ──
             Surface(
@@ -179,7 +179,7 @@ fun PantallaExitoAnotacion(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 3.dp),
+                                .padding(vertical = 5.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             val label = when {

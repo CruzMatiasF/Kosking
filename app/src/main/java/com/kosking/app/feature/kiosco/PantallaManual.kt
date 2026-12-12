@@ -458,7 +458,8 @@ fun PantallaManual(
                             enabled = puedeConfirmar && !cargando,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(52.dp)
+                                .height(52.dp),
+                            shape = RoundedCornerShape(14.dp)
                         ) {
                             Text(
                                 "Continuar",
@@ -502,7 +503,7 @@ fun PantallaManual(
                         }
                         LazyRow(
                             state = chipListState,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -531,7 +532,7 @@ fun PantallaManual(
                         HorizontalDivider()
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(3),
-                            contentPadding = PaddingValues(10.dp),
+                            contentPadding = PaddingValues(12.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxSize()
@@ -576,7 +577,7 @@ fun PantallaManual(
                                         if (item != null) {
                                             Text(
                                                 item.nombre,
-                                                style = MaterialTheme.typography.bodySmall,
+                                                style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.Medium,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,

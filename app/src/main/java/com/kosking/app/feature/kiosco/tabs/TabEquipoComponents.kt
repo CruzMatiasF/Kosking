@@ -36,12 +36,9 @@ internal fun CardEmpleado(
     )
     val (avatarBg, avatarFg) = avatarColors[Math.floorMod(emp.nombre.hashCode(), 3)]
 
-    ElevatedCard(Modifier.fillMaxWidth()) {
+    ElevatedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
         Column(
-            Modifier.padding(
-                start = 12.dp, end = 4.dp, top = 10.dp,
-                bottom = if (esActivoHoy || reclamos > 0) 8.dp else 10.dp
-            )
+            Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 8.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -110,8 +107,9 @@ internal fun CardEmpleado(
             ) {
                 Text(
                     "Puede ver deuda de clientes",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
                 )
                 Switch(
                     checked = emp.puedeVerDeuda,

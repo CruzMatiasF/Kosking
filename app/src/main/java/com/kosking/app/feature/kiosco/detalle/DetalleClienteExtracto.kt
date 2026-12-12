@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kosking.app.modelo.Movimiento
+import com.kosking.app.modelo.quienAnoto
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -36,7 +37,7 @@ data class VisitaExtracto(
     val tachado: Boolean = false
 )
 
-fun construirExtracto(movimientos: List<Movimiento>): List<VisitaExtracto> {
+fun construirExtracto(movimientos: List<Movimiento>, duenoUid: String = ""): List<VisitaExtracto> {
     val fmtKey = SimpleDateFormat("HH:mm_ddMMyyyy", Locale.getDefault())
     var saldo = 0.0
     val entradas = movimientos
@@ -63,7 +64,7 @@ fun construirExtracto(movimientos: List<Movimiento>): List<VisitaExtracto> {
                 conceptos = conceptos,
                 monto = if (esTodoPago) totalPago else totalCargo,
                 saldoAcumulado = saldo,
-                anotadoPor = mov0.anotadoPorNombre,
+                anotadoPor = mov0.quienAnoto(duenoUid),
                 movimientoIds = movs.map { it.id }
             )
         }

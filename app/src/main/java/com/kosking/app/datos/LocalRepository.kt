@@ -17,10 +17,6 @@ object LocalRepository : ILocalRepository {
         db.collection("locales").document(local.id).set(local).await()
     }
 
-    override suspend fun obtenerLocal(localId: String): Local? =
-        db.collection("locales").document(localId).get().await()
-            .toObject(Local::class.java)
-
     override suspend fun actualizarLocal(local: Local) {
         db.collection("locales").document(local.id).set(local).await()
     }

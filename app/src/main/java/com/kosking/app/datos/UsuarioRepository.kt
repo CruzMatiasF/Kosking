@@ -32,10 +32,6 @@ object UsuarioRepository : IUsuarioRepository {
         db.collection("usuarios").document(uid).get().await()
             .toObject(Usuario::class.java)
 
-    override suspend fun actualizarLocalIdUsuario(uid: String, localId: String) {
-        db.collection("usuarios").document(uid).update("localId", localId).await()
-    }
-
     override suspend fun actualizarDatosPersonales(uid: String, nombre: String, telefono: String, dni: String) {
         db.collection("usuarios").document(uid)
             .update("nombre", nombre, "telefono", telefono, "dni", dni).await()

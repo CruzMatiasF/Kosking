@@ -4,6 +4,9 @@ import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -108,16 +111,28 @@ fun PantallaSeguridad(onVolver: () -> Unit) {
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
 
             // ── Acceso con PIN ───────────────────────────────────────────
             Text(
                 "BLOQUEO DE APP",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp)
             )
 
+            // Opciones agrupadas en una card (estilo de la pantalla "Más")
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
             ListItem(
                 headlineContent = { Text("PIN de seguridad", fontWeight = FontWeight.Medium) },
                 supportingContent = {
@@ -181,15 +196,20 @@ fun PantallaSeguridad(onVolver: () -> Unit) {
                     )
                 }
             }
+            } // Card
 
             // ── Contraseña de cuenta ─────────────────────────────────────
-            HorizontalDivider()
             Text(
                 "CUENTA",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp)
             )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
             ListItem(
                 headlineContent = { Text("Cambiar contraseña", fontWeight = FontWeight.Medium) },
                 supportingContent = { Text("Te enviamos un email para resetear tu contraseña") },
@@ -209,6 +229,8 @@ fun PantallaSeguridad(onVolver: () -> Unit) {
                     }
                 }.fillMaxWidth()
             )
+            } // Card
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

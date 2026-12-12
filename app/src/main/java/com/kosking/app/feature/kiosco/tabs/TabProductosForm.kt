@@ -208,16 +208,23 @@ internal fun PantallaProducto(
             )
         },
         bottomBar = {
-            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
                 Button(
                     onClick = { onGuardar(nombre.trim(), precioDouble, categoria, imagenUri, codigoBarras.trim(), detalle.trim(), unidadVenta) },
                     enabled = puedeGuardar,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     if (cargando) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                     } else {
-                        Text("Guardar")
+                        Text("Guardar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -228,7 +235,7 @@ internal fun PantallaProducto(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // ── Nombre ───────────────────────────────────────────────────
@@ -251,7 +258,8 @@ internal fun PantallaProducto(
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
                 )
                 AnimatedVisibility(visible = mostrarSugerencias && sugerencias.isNotEmpty()) {
                     Card(
@@ -308,7 +316,8 @@ internal fun PantallaProducto(
                 placeholder = { Text(if (unidadVenta == "kg") "Ej: 800 (cada 100g)" else "Ej: 1500") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
             )
 
             // ── Tamaño (solo para productos por unidad) ───────────────────
@@ -320,7 +329,8 @@ internal fun PantallaProducto(
                     placeholder = { Text("Ej: 500ml, 1L, 250g, x6") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
                 )
             }
 
@@ -382,9 +392,9 @@ internal fun PantallaProducto(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(130.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
                             .clickable { mostrarOpcionesImagen = true },
                         contentAlignment = Alignment.Center
                     ) {
@@ -433,7 +443,8 @@ internal fun PantallaProducto(
                                 Icon(Icons.Default.QrCode, "Escanear código")
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
                     )
 
                     if (mostrarEscanerCodigo) {

@@ -11,6 +11,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.core.content.ContextCompat
@@ -74,15 +78,21 @@ class MainActivity : ComponentActivity() {
             }
             val accion by _accionWidget
             KoskingTheme(darkTheme = esDark) {
-                if (bloqueado) {
-                    PantallaBloqueo(onDesbloqueado = { bloqueado = false })
-                } else {
-                    KoskingNavHost(
-                        onTemaChanged = { tema = it },
-                        abrirEscaner = accion == "escaner",
-                        onEscanerConsumido = { _accionWidget.value = null },
-                        onStartupCompleto = { startupCompleto = true }
-                    )
+                // Surface raíz: da el color de texto del tema a todas las pantallas
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    if (bloqueado) {
+                        PantallaBloqueo(onDesbloqueado = { bloqueado = false })
+                    } else {
+                        KoskingNavHost(
+                            onTemaChanged = { tema = it },
+                            abrirEscaner = accion == "escaner",
+                            onEscanerConsumido = { _accionWidget.value = null },
+                            onStartupCompleto = { startupCompleto = true }
+                        )
+                    }
                 }
             }
         }

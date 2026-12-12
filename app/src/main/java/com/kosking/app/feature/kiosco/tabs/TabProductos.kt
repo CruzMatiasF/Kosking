@@ -306,13 +306,13 @@ fun TabProductos(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .height(40.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
+                    .height(48.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp))
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.Search, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Default.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 BasicTextField(
                     value = busqueda,
                     onValueChange = { busqueda = it },
@@ -373,15 +373,20 @@ fun TabProductos(
                                 tieneLocal -> "Al anotar vas a ver los productos acá y solo tenés que tocarlos. No hace falta escribir ni el precio."
                                 else -> "Guardá productos con sus precios. Cuando crees o te unas a un local, se importan solos."
                             },
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
                         if (!esEmpleado) {
-                            Button(onClick = { editando = null; mostrarDialog = true }) {
+                            Spacer(Modifier.height(4.dp))
+                            Button(
+                                onClick = { editando = null; mostrarDialog = true },
+                                modifier = Modifier.height(48.dp),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
                                 Icon(Icons.Default.Add, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Agregar primer producto")
+                                Spacer(Modifier.width(8.dp))
+                                Text("Agregar primer producto", fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -441,10 +446,10 @@ fun TabProductos(
                         item(key = "header_$categoria") {
                             Text(
                                 categoria.uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp)
+                                modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 8.dp)
                             )
                         }
                         item(key = "row_$categoria") {

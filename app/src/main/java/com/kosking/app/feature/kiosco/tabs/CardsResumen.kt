@@ -46,9 +46,10 @@ internal fun CardsResumenDueno(
                     localData.direccion,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, bottom = 10.dp)
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp)
                 )
             }
+            Spacer(Modifier.height(12.dp))
         } else {
             Spacer(Modifier.height(4.dp))
         }
@@ -66,10 +67,7 @@ internal fun CardsResumenDueno(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .padding(top = 2.dp, bottom = 8.dp)
         )
-
-        HorizontalDivider()
     }
 }
 
@@ -88,15 +86,16 @@ private fun CardDeudaTotal(
 ) {
     if (esEmpleado && !puedeVerDeuda) {
         Card(
-            modifier = modifier.height(220.dp),
+            modifier = modifier,
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Column(modifier = Modifier.padding(16.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+            // Alto según contenido (antes era fijo de 220dp y quedaba un hueco)
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     "Tu turno hoy",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (ventasHoy > 0) {
@@ -119,25 +118,23 @@ private fun CardDeudaTotal(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                HorizontalDivider()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                Row(modifier = Modifier.fillMaxWidth()) {
                     AtajoBtn(Icons.Default.ShoppingCart, "Vender", onVender, primary = true)
-                    AtajoBtn(Icons.Default.Edit, "Anotar manual", onAnotar)
+                    AtajoBtn(Icons.Default.Edit, "Anotar", onAnotar)
                     AtajoBtn(Icons.Default.Storefront, "Productos", onAbrirProductos)
                 }
             }
         }
     } else {
         Card(
-            modifier = modifier.height(220.dp),
+            modifier = modifier,
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Column(modifier = Modifier.padding(16.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+            // Alto según contenido (antes era fijo de 220dp y quedaba un hueco)
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -145,7 +142,7 @@ private fun CardDeudaTotal(
                 ) {
                     Text(
                         "Te deben en total",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (ventasHoy > 0) {
@@ -163,21 +160,21 @@ private fun CardDeudaTotal(
                     color = if (totalDeuda > 0) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurface
                 )
-                Text(
-                    buildString {
-                        if (clientesConDeuda.isNotEmpty()) append("${clientesConDeuda.size} deben")
-                        if (clientesAlDia > 0) append(" · $clientesAlDia al día")
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                HorizontalDivider()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
+                val resumenClientes = buildString {
+                    if (clientesConDeuda.isNotEmpty()) append("${clientesConDeuda.size} deben")
+                    if (clientesAlDia > 0) append(" · $clientesAlDia al día")
+                }
+                if (resumenClientes.isNotBlank()) {
+                    Text(
+                        resumenClientes,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                Row(modifier = Modifier.fillMaxWidth()) {
                     AtajoBtn(Icons.Default.ShoppingCart, "Vender", onVender, primary = true)
-                    AtajoBtn(Icons.Default.Edit, "Anotar manual", onAnotar)
+                    AtajoBtn(Icons.Default.Edit, "Anotar", onAnotar)
                     AtajoBtn(Icons.Default.Storefront, "Productos", onAbrirProductos)
                 }
             }
@@ -187,7 +184,7 @@ private fun CardDeudaTotal(
 
 
 @Composable
-private fun AtajoBtn(
+private fun RowScope.AtajoBtn(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
@@ -200,9 +197,12 @@ private fun AtajoBtn(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
+        // Los 3 atajos ocupan el mismo ancho y el toque queda redondeado
         modifier = Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(vertical = 6.dp)
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -220,8 +220,9 @@ private fun AtajoBtn(
         }
         Text(
             label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
     }
 }

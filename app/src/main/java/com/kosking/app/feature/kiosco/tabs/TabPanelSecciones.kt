@@ -34,11 +34,17 @@ internal fun LazyListScope.seccionHoy(
             "Ventas del día",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp)
+            modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
         )
+        // Contenido agrupado en una card, igual que "Para empezar"
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
         if (ventas.isEmpty()) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 20.dp, bottom = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -60,6 +66,7 @@ internal fun LazyListScope.seccionHoy(
                 val resumenItems = venta.items.take(3).joinToString(", ")
                     .let { if (venta.items.size > 3) "$it…" else it }
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                     headlineContent = {
                         Text("$${"%.0f".format(venta.total)}",
                             style = MaterialTheme.typography.bodyMedium,
@@ -93,17 +100,17 @@ internal fun LazyListScope.seccionHoy(
                         }
                     }
                 )
-                HorizontalDivider()
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
         }
         TextButton(
             onClick = onVerTodasVentas,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
         ) {
             val label = if (ventas.size > 3) "Ver todos (${ventas.size})" else "Ver historial"
-            Text(label, style = MaterialTheme.typography.labelMedium)
+            Text(label, style = MaterialTheme.typography.labelLarge)
         }
-        HorizontalDivider()
+        } // Card
     }
 }
 
@@ -122,9 +129,9 @@ internal fun LazyListScope.seccionAcuerdosVencidos(
         val visibles = if (expandido) clientesVencidos else clientesVencidos.take(MAX)
         val restantes = clientesVencidos.size - MAX
 
-        Column(modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp).padding(top = 24.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -143,7 +150,7 @@ internal fun LazyListScope.seccionAcuerdosVencidos(
                     }
                     Surface(
                         onClick = { onAbrirDetalleCliente(cliente.id) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
                         modifier = Modifier.fillMaxWidth()
                     ) {

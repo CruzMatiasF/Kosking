@@ -34,11 +34,9 @@ import com.kosking.app.perfil.PantallaPrivacidad
 import com.kosking.app.perfil.PantallaPoliticaPrivacidad
 import com.kosking.app.perfil.PantallaConfigurarPerfil
 import com.kosking.app.ajustes.PantallaSeguridad
-import com.kosking.app.ajustes.PantallaConfiguracion
 import com.kosking.app.ajustes.PantallaAcercaDe
 import com.kosking.app.ajustes.PantallaMiPlan
 import com.kosking.app.ajustes.PantallaApariencia
-import com.kosking.app.ajustes.PantallaExportar
 import com.kosking.app.ajustes.PantallaSoporte
 import com.kosking.app.modelo.puedeUsarFeaturesPremium
 
@@ -51,9 +49,7 @@ private val VistaExtraSaver = Saver<VistaExtra, Int>(
             is VistaExtra.Privacidad       -> 3
             is VistaExtra.PoliticaPrivacidad -> 4
             is VistaExtra.ConfigurarPerfil -> 5
-            is VistaExtra.Configuracion    -> 6
             is VistaExtra.Apariencia       -> 8
-            is VistaExtra.Exportar         -> 9
             is VistaExtra.MiEquipo         -> 10
             is VistaExtra.Soporte          -> 11
             is VistaExtra.AcercaDe         -> 12
@@ -68,9 +64,7 @@ private val VistaExtraSaver = Saver<VistaExtra, Int>(
             3  -> VistaExtra.Privacidad
             4  -> VistaExtra.PoliticaPrivacidad
             5  -> VistaExtra.ConfigurarPerfil
-            6  -> VistaExtra.Configuracion
             8  -> VistaExtra.Apariencia
-            9  -> VistaExtra.Exportar
             10 -> VistaExtra.MiEquipo
             11 -> VistaExtra.Soporte
             12 -> VistaExtra.AcercaDe
@@ -88,9 +82,7 @@ internal sealed class VistaExtra {
     object Privacidad : VistaExtra()
     object PoliticaPrivacidad : VistaExtra()
     object ConfigurarPerfil : VistaExtra()
-    object Configuracion : VistaExtra()
     object Apariencia : VistaExtra()
-    object Exportar : VistaExtra()
     object MiEquipo : VistaExtra()
     object Soporte : VistaExtra()
     object AcercaDe : VistaExtra()
@@ -253,14 +245,16 @@ fun PantallaHome(
                         esEmpleado = esEmpleado,
                         puedeVerDeuda = (sesion as? SesionState.Empleado)?.puedeVerDeuda ?: true,
                         nombreLocal = localData?.nombre ?: "",
-                        puedeUsarFeaturesPremium = localData.puedeUsarFeaturesPremium
+                        puedeUsarFeaturesPremium = localData.puedeUsarFeaturesPremium,
+                        duenoUid = localData?.duenoUid ?: ""
                     )
                     is NavDueno.DetalleMovimiento -> PantallaDetalleMovimiento(
                         movimientoId = vista.id,
                         onVolver = { vistaDueno = vista.clienteId?.let { NavDueno.DetalleCliente(it) } ?: NavDueno.Panel },
                         clientesVm = clientesVm,
                         movimientosVm = movimientosVm,
-                        esEmpleado = esEmpleado
+                        esEmpleado = esEmpleado,
+                        duenoUid = localData?.duenoUid ?: ""
                     )
                     is NavDueno.Clientes -> TabClientes(
                         clientes = clientes,
@@ -357,9 +351,8 @@ fun PantallaHome(
                         onCerrarSesion = onCerrarSesionCuenta,
                         onConfigurarPerfil = { vistaExtra = VistaExtra.ConfigurarPerfil },
                         onAbrirPerfil = { vistaExtra = VistaExtra.Perfil },
-                        onConfiguracion = { if (esDueno) onMiLocal() else vistaExtra = VistaExtra.Configuracion },
+                        onConfiguracion = onMiLocal,
                         onApariencia = { vistaExtra = VistaExtra.Apariencia },
-                        onExportar = { vistaExtra = VistaExtra.Exportar },
                         onMiEquipo = { vistaExtra = VistaExtra.MiEquipo },
                         onMiPlan = { vistaExtra = VistaExtra.MiPlan },
                         onSoporte = { vistaExtra = VistaExtra.Soporte },
@@ -401,15 +394,6 @@ fun PantallaHome(
                 is VistaExtra.PoliticaPrivacidad -> PantallaPoliticaPrivacidad(
                     onVolver = { vistaExtra = VistaExtra.Privacidad }
                 )
-                is VistaExtra.Configuracion -> PantallaConfiguracion(
-                    esDueno = esDueno,
-                    esEmpleado = esEmpleado,
-                    onVolver = { vistaExtra = VistaExtra.Ninguna },
-                    onMiLocal = onMiLocal,
-                    onApariencia = { vistaExtra = VistaExtra.Apariencia },
-                    onSoporte = { vistaExtra = VistaExtra.Soporte },
-                    onCerrarSesion = onCerrarSesionCuenta
-                )
                 is VistaExtra.Alertas -> PantallaAlertas(
                     clientes = clientes,
                     onVolver = { vistaExtra = VistaExtra.Ninguna }
@@ -417,12 +401,6 @@ fun PantallaHome(
                 is VistaExtra.Apariencia -> PantallaApariencia(
                     onVolver = { vistaExtra = VistaExtra.Ninguna },
                     onTemaChanged = onTemaChanged
-                )
-                is VistaExtra.Exportar -> PantallaExportar(
-                    clientesVm = clientesVm,
-                    localVm = localVm,
-                    onVolver = { vistaExtra = VistaExtra.Ninguna },
-                    onVerPlanes = { vistaExtra = VistaExtra.MiPlan }
                 )
                 is VistaExtra.MiEquipo -> Scaffold(
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),

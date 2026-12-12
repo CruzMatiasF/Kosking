@@ -2,6 +2,7 @@
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -83,7 +84,19 @@ fun PantallaPrivacidad(
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp)
+                .padding(top = 16.dp)
+        ) {
+            // Cada opción en su card (estilo de la pantalla "Más")
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
             ListItem(
                 headlineContent = { Text("Política de privacidad", fontWeight = FontWeight.Medium) },
                 supportingContent = { Text("Cómo usamos y protegemos tus datos") },
@@ -97,10 +110,15 @@ fun PantallaPrivacidad(
                 },
                 modifier = Modifier.clickable(onClick = onPoliticaPrivacidad)
             )
-            HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+            } // Card
 
             Spacer(Modifier.height(16.dp))
 
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
             ListItem(
                 headlineContent = {
                     Text("Eliminar cuenta", fontWeight = FontWeight.Medium,
@@ -116,6 +134,7 @@ fun PantallaPrivacidad(
                 },
                 modifier = Modifier.clickable { mostrarDialogoEliminar = true }
             )
+            } // Card
         }
     }
 }

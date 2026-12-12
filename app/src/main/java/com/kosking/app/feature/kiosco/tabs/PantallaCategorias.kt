@@ -99,7 +99,11 @@ internal fun PantallaCategorias(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
-                    Button(onClick = { editando = null; mostrarDialog = true }) {
+                    Button(
+                        onClick = { editando = null; mostrarDialog = true },
+                        modifier = Modifier.height(48.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
                         Text("Crear primera categoría")
                     }
                 }
@@ -130,7 +134,7 @@ private fun CategoriaCard(
 ) {
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(

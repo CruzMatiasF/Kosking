@@ -2,6 +2,7 @@ package com.kosking.app.feature.kiosco
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -67,7 +68,7 @@ fun PantallaAgregarCliente(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             OutlinedTextField(
@@ -76,6 +77,7 @@ fun PantallaAgregarCliente(
                 label = { Text("Nombre *") },
                 leadingIcon = { Icon(Icons.Default.Person, null) },
                 modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
                 singleLine = true
             )
             val telefonoValido = telefono.isBlank() || telefono.filter { it.isDigit() }.length >= 8
@@ -93,6 +95,7 @@ fun PantallaAgregarCliente(
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
                 singleLine = true,
                 supportingText = {
                     if (telefono.isNotBlank() && !telefonoValido)
@@ -136,6 +139,7 @@ fun PantallaAgregarCliente(
                         label = { Text("Monto límite $") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
                         singleLine = true
                     )
                 }
@@ -155,8 +159,9 @@ fun PantallaAgregarCliente(
                 leadingIcon = { Icon(Icons.Default.AttachMoney, null) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
                 singleLine = true,
-                supportingText = { Text("Se registra como cargo inicial en el historial") }
+                supportingText = { Text("Queda anotado en el historial como deuda inicial") }
             )
 
             Spacer(Modifier.height(4.dp))
@@ -168,7 +173,8 @@ fun PantallaAgregarCliente(
                     vm.agregarCliente(nombre, telefono, "", limiteCredito = limite, deudaInicial = deudaInicial, puedeUsarFeaturesPremium = puedeUsarFeaturesPremium) { onVolver() }
                 },
                 enabled = !cargando && nombre.isNotBlank() && telefonoValido,
-                modifier = Modifier.fillMaxWidth().height(52.dp)
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 if (cargando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 else Text("Crear cliente")

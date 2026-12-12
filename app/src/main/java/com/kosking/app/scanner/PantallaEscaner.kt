@@ -52,7 +52,7 @@ private fun SelectorModo(
     SingleChoiceSegmentedButtonRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         opciones.forEachIndexed { index, (tipo, label) ->
             SegmentedButton(
@@ -82,8 +82,8 @@ private fun SelectorCarrito(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(40.dp)
-            .padding(horizontal = 8.dp),
+            .height(44.dp)
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -441,7 +441,8 @@ fun PantallaEscaner(
                         OutlinedButton(
                             onClick = { launcher.launch(Manifest.permission.CAMERA) },
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                            shape = RoundedCornerShape(14.dp)
                         ) {
                             Text("Permitir cámara")
                         }
@@ -643,7 +644,8 @@ private fun PantallaEscanerBloqueado(
             if (!esEmpleado) {
                 Button(
                     onClick = onVerPlanes,
-                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Text("Ver planes", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 }

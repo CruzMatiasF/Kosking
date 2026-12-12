@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -44,6 +45,7 @@ fun PantallaDetalleCliente(
     puedeVerDeuda: Boolean = true,
     nombreLocal: String = "",
     puedeUsarFeaturesPremium: Boolean = false,
+    duenoUid: String = "",
 ) {
     LaunchedEffect(clienteId) { movimientosVm.seleccionarCliente(clienteId) }
 
@@ -70,11 +72,11 @@ fun PantallaDetalleCliente(
         movimientos.any { it.fecha.toDate().time < hace30Dias }
     }
 
-    LaunchedEffect(clienteId, movimientos) {
+    LaunchedEffect(clienteId, movimientos, duenoUid) {
         if (movimientos.isNotEmpty() && movimientos.first().clienteId == clienteId) {
             val movsFiltrados = if (puedeUsarFeaturesPremium) movimientos
                 else movimientos.filter { it.fecha.toDate().time >= hace30Dias }
-            extracto = withContext(Dispatchers.Default) { construirExtracto(movsFiltrados) }
+            extracto = withContext(Dispatchers.Default) { construirExtracto(movsFiltrados, duenoUid) }
         }
     }
     // Marcar como cargado cuando Firestore confirma (aunque el cliente no tenga movimientos)
@@ -155,7 +157,8 @@ fun PantallaDetalleCliente(
                             Button(
                                 onClick = { mostrarCobrar = true },
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                                modifier = Modifier.height(36.dp)
+                                modifier = Modifier.height(40.dp),
+                                shape = RoundedCornerShape(14.dp)
                             ) {
                                 Icon(Icons.Default.Payments, null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -289,7 +292,7 @@ fun PantallaDetalleCliente(
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (!esEmpleado) {
-                            Text("Anotá el primer cargo desde la pantalla principal",
+                            Text("Anotale algo desde la pantalla principal",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center)
@@ -302,7 +305,7 @@ fun PantallaDetalleCliente(
                         "Historial",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
                     )
                 }
                 items(extracto, key = { "ext_${it.fecha.time}_${it.conceptos.firstOrNull()}" }) { visita ->
@@ -317,7 +320,7 @@ fun PantallaDetalleCliente(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
-                            shape = MaterialTheme.shapes.medium,
+                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             Row(

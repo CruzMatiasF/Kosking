@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
 import com.kosking.app.datos.SesionState
 import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.UsuarioRepository
@@ -33,7 +32,6 @@ class SesionViewModel(
     private val _authUser = MutableStateFlow(
         auth.currentUser?.takeIf { !it.isAnonymous }
     )
-    val authUser: StateFlow<FirebaseUser?> = _authUser
 
     private val _nombreUsuario = MutableStateFlow("")
     val nombreUsuario: StateFlow<String> = _nombreUsuario

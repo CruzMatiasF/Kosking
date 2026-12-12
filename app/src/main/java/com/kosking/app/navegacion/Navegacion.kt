@@ -5,11 +5,9 @@ import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.kosking.app.autenticacion.PantallaElegirRol
 import com.kosking.app.autenticacion.PantallaLogin
 import com.kosking.app.autenticacion.PantallaRegistro
@@ -20,7 +18,6 @@ import com.kosking.app.dueno.EquipoViewModel
 import com.kosking.app.dueno.LocalViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
-import com.kosking.app.feature.kiosco.detalle.PantallaDetalleMovimiento
 import com.kosking.app.empleado.EmpleadoViewModel
 import com.kosking.app.empleado.PantallaIngresarCodigo
 import com.kosking.app.home.PantallaHome
@@ -199,21 +196,6 @@ fun KoskingNavHost(
             )
         }
 
-        composable(
-            Rutas.DETALLE_MOVIMIENTO,
-            arguments = listOf(navArgument("movimientoId") { type = NavType.StringType })
-        ) { back ->
-            val movimientoId = back.arguments?.getString("movimientoId") ?: return@composable
-            val esEmpleadoVal by empleadoVm.tieneSession.collectAsState()
-            PantallaDetalleMovimiento(
-                movimientoId = movimientoId,
-                onVolver = { nav.popBackStack() },
-                clientesVm = clientesVm,
-                movimientosVm = movimientosVm,
-                esEmpleado = esEmpleadoVal
-            )
-        }
-
         composable(Rutas.CONFIGURAR_LOCAL) {
             val localData by localVm.localData.collectAsState()
             val cargando by localVm.cargando.collectAsState()
@@ -244,25 +226,36 @@ private fun PantallaBienvenida(
     onIniciarSesion: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        modifier = Modifier
+            .fillMaxSize()
+            .systemBarsPadding()
+            .padding(horizontal = 32.dp)
+            .padding(bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("🏪", style = MaterialTheme.typography.displayMedium)
-        Spacer(Modifier.height(16.dp))
-        Text(
-            "Kosking",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Manejá los fiaditos de tu local de forma simple.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(40.dp))
+        // Logo, nombre y descripción: centrados en el espacio de arriba
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("🏪", style = MaterialTheme.typography.displayMedium)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "Kosking",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Ventas, fiado y productos de tu kiosco, en un solo lugar.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        // Botones: abajo, donde llega el dedo
         Button(
             onClick = onRegistrarse,
             modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -270,11 +263,10 @@ private fun PantallaBienvenida(
         ) {
             Text("Crear cuenta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(
+        Spacer(Modifier.height(8.dp))
+        TextButton(
             onClick = onIniciarSesion,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+            modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
             Text("Ya tengo cuenta — Iniciar sesión", style = MaterialTheme.typography.titleSmall)
         }

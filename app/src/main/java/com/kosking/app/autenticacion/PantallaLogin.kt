@@ -1,6 +1,9 @@
 package com.kosking.app.autenticacion
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -12,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -52,16 +56,28 @@ fun PantallaLogin(
             }
         }
     ) { padding ->
+    // Box + scroll: centrado si entra, desplazable en celulares chicos o con el teclado abierto
+    Box(
+        modifier = Modifier.fillMaxSize().padding(padding).imePadding(),
+        contentAlignment = Alignment.Center
+    ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Kosking", style = MaterialTheme.typography.headlineLarge)
+        Text(
+            "Kosking",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(4.dp))
         Text("Llevá la cuenta de tus clientes", style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        Spacer(Modifier.height(40.dp))
+        Spacer(Modifier.height(32.dp))
 
         OutlinedTextField(
             value = email,
@@ -70,6 +86,7 @@ fun PantallaLogin(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
             singleLine = true,
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -86,6 +103,7 @@ fun PantallaLogin(
                     vm.login(email, password) { onLoginExitoso() }
             }),
             singleLine = true,
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().focusRequester(passwordFocus)
         )
 
@@ -130,27 +148,27 @@ fun PantallaLogin(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
 
         Button(
             onClick = { vm.login(email, password) { onLoginExitoso() } },
             enabled = !cargando && email.isNotBlank() && password.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().height(48.dp)
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(14.dp)
         ) {
             if (cargando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            else Text("Entrar")
+            else Text("Entrar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
 
-        Spacer(Modifier.height(16.dp))
-
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        HorizontalDivider(modifier = Modifier.padding(vertical = 20.dp))
 
         OutlinedButton(
             onClick = { vm.loginConGoogle(context) { onLoginExitoso() } },
             enabled = !cargando,
-            modifier = Modifier.fillMaxWidth().height(48.dp)
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(14.dp)
         ) {
-            Text("Continuar con Google")
+            Text("Continuar con Google", style = MaterialTheme.typography.titleSmall)
         }
 
         Spacer(Modifier.height(8.dp))
@@ -159,6 +177,7 @@ fun PantallaLogin(
             Text("¿No tenés cuenta? Registrate")
         }
     }
+    } // Box
     } // Scaffold
 
     if (mostrarRecuperar) {

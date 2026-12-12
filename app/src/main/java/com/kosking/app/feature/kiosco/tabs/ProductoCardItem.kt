@@ -57,7 +57,7 @@ internal fun ProductoCard(
     )
     Card(
         modifier = Modifier.width(140.dp).scale(scale),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -72,7 +72,7 @@ internal fun ProductoCard(
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth().height(90.dp)
-                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                        .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
@@ -170,7 +170,7 @@ internal fun ProductoCard(
             if (mostrarEliminar) {
                 Box(
                     modifier = Modifier.matchParentSize()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(Color.Black.copy(alpha = 0.65f))
                         .clickable { mostrarEliminar = false },
                     contentAlignment = Alignment.Center

@@ -3,6 +3,7 @@
 import android.app.Activity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -101,7 +102,7 @@ fun PantallaMiPlan(
                 tienePlan -> {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Row(
@@ -124,7 +125,7 @@ fun PantallaMiPlan(
                     val urgente = diasRestantes <= 5
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
+                        shape = RoundedCornerShape(16.dp),
                         color = if (urgente) MaterialTheme.colorScheme.errorContainer
                                 else MaterialTheme.colorScheme.secondaryContainer
                     ) {
@@ -149,7 +150,7 @@ fun PantallaMiPlan(
                 trialYaUsado -> {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.errorContainer
                     ) {
                         Row(
@@ -185,6 +186,7 @@ fun PantallaMiPlan(
             // ── Tarjeta Premium ──────────────────────────────────────────────
             Card(
                 modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
                 )
@@ -234,7 +236,8 @@ fun PantallaMiPlan(
                     when {
                         tienePlan -> {
                             Button(onClick = {}, enabled = false,
-                                modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                                modifier = Modifier.fillMaxWidth().height(52.dp),
+                                shape = RoundedCornerShape(14.dp)) {
                                 Text("Plan activo")
                             }
                         }
@@ -242,7 +245,8 @@ fun PantallaMiPlan(
                             Button(
                                 onClick = { billingVm.iniciarCompra(context as Activity) },
                                 enabled = estado !is BillingResult2.Cargando,
-                                modifier = Modifier.fillMaxWidth().height(52.dp)
+                                modifier = Modifier.fillMaxWidth().height(52.dp),
+                                shape = RoundedCornerShape(14.dp)
                             ) {
                                 if (estado is BillingResult2.Cargando) {
                                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp,
@@ -263,7 +267,8 @@ fun PantallaMiPlan(
                             Button(
                                 onClick = { iniciandoTrial = true; localVm.iniciarTrial() },
                                 enabled = !iniciandoTrial,
-                                modifier = Modifier.fillMaxWidth().height(52.dp)
+                                modifier = Modifier.fillMaxWidth().height(52.dp),
+                                shape = RoundedCornerShape(14.dp)
                             ) {
                                 if (iniciandoTrial) {
                                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp,
@@ -278,7 +283,8 @@ fun PantallaMiPlan(
                             OutlinedButton(
                                 onClick = { billingVm.iniciarCompra(context as Activity) },
                                 enabled = estado !is BillingResult2.Cargando,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                shape = RoundedCornerShape(14.dp)
                             ) {
                                 Text("Activar directamente sin prueba",
                                     style = MaterialTheme.typography.bodyMedium)
@@ -287,7 +293,7 @@ fun PantallaMiPlan(
                     }
 
                     if (!tienePlan) {
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(12.dp))
                         Text("Pago seguro a través de Google Play. Cancelás cuando querés.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.55f),
@@ -300,6 +306,7 @@ fun PantallaMiPlan(
             // ── Tarjeta Gratis ───────────────────────────────────────────────
             Card(
                 modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -319,7 +326,8 @@ fun PantallaMiPlan(
                     Spacer(Modifier.height(16.dp))
                     OutlinedButton(
                         onClick = {},
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
                         enabled = false
                     ) {
                         Text(if (tienePlan) "Plan básico" else "Tu plan actual")

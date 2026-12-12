@@ -5,6 +5,8 @@ import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -35,37 +37,47 @@ fun PantallaCrearLocal(
     var localCreado by remember { mutableStateOf(false) }
 
     if (localCreado) {
+        // Mismo esquema que la Bienvenida: mensaje centrado arriba, botones abajo
         Column(
-            modifier = Modifier.fillMaxSize().padding(32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            modifier = Modifier
+                .fillMaxSize()
+                .systemBarsPadding()
+                .padding(horizontal = 32.dp)
+                .padding(bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("🎉", style = MaterialTheme.typography.displayMedium)
-            Spacer(Modifier.height(16.dp))
-            Text(
-                "¡Tu local está listo!",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Ya podés anotar fiaditos, registrar pagos y ver el historial de cada cliente.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(32.dp))
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text("🎉", style = MaterialTheme.typography.displayMedium)
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    "¡Tu local está listo!",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Ya podés anotar fiaditos, registrar pagos y ver el historial de cada cliente.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
             Button(
                 onClick = onAgregarPrimerCliente,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Text("Agregar mi primer cliente", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
+            Spacer(Modifier.height(8.dp))
             TextButton(
                 onClick = onLocalCreado,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
                 Text("Explorar solo", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -87,12 +99,17 @@ fun PantallaCrearLocal(
             }
         }
     ) { padding ->
+    // Box + scroll: centrado si entra, desplazable en celulares chicos o con el teclado abierto
+    Box(
+        modifier = Modifier.padding(padding).fillMaxSize().imePadding(),
+        contentAlignment = Alignment.Center
+    ) {
     Column(
-        modifier = Modifier.padding(padding)
-            .fillMaxSize()
-            .padding(horizontal = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("🏪", style = MaterialTheme.typography.displayMedium)
         Spacer(Modifier.height(16.dp))
@@ -120,7 +137,7 @@ fun PantallaCrearLocal(
             placeholder = { Text("Ej: Don Pedro") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(14.dp)
         )
 
         Spacer(Modifier.height(12.dp))
@@ -132,7 +149,7 @@ fun PantallaCrearLocal(
             placeholder = { Text("Ej: Av. San Martín 1234, Rosario") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(14.dp)
         )
 
         error?.let {
@@ -165,5 +182,6 @@ fun PantallaCrearLocal(
             }
         }
     }
+    } // Box
     } // Scaffold
 }

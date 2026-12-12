@@ -35,12 +35,12 @@ internal fun BarraFiltrosClientes(
     var mostrarOrden by remember { mutableStateOf(false) }
 
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
-            modifier = Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp))
+            modifier = Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -64,7 +64,7 @@ internal fun BarraFiltrosClientes(
             }
         }
         Box {
-            IconButton(onClick = { mostrarOrden = true }, modifier = Modifier.size(44.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            IconButton(onClick = { mostrarOrden = true }, modifier = Modifier.size(48.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Icon(Icons.Default.SwapVert, "Ordenar", Modifier.size(20.dp))
             }
             DropdownMenu(expanded = mostrarOrden, onDismissRequest = { mostrarOrden = false }) {
@@ -146,7 +146,7 @@ internal fun CardCliente(
 
     Card(
         modifier = Modifier.fillMaxWidth().heightIn(min = 148.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Box {
@@ -245,7 +245,7 @@ internal fun CardCliente(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(Color.Black.copy(alpha = 0.65f))
                     .clickable { mostrarEliminar = false },
                 contentAlignment = Alignment.Center

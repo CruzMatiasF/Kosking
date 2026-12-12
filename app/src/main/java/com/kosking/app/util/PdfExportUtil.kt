@@ -21,7 +21,6 @@ object PdfExportUtil {
     private val moneda = NumberFormat.getCurrencyInstance(localeAR).apply {
         maximumFractionDigits = 0
     }
-    private val fmtFechaHora = SimpleDateFormat("dd/MM HH:mm", localeAR)
     private val fmtFecha = SimpleDateFormat("dd/MM/yyyy", localeAR)
     private val fmtHora = SimpleDateFormat("HH:mm", localeAR)
 
@@ -73,17 +72,6 @@ object PdfExportUtil {
         var num: Int
     ) {
         fun avanzar(delta: Float = LINE_H): Float { y += delta; return y }
-
-        fun saltoPaginaSiNecesario(espacio: Float = 60f) {
-            if (y + espacio > PAGE_HEIGHT - MARGIN) {
-                doc.finishPage(page)
-                num++
-                val info = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, num).create()
-                page = doc.startPage(info)
-                canvas = page.canvas
-                y = MARGIN + 10f
-            }
-        }
     }
 
     // â"€â"€ Cabecera del documento â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
@@ -97,112 +85,6 @@ object PdfExportUtil {
         avanzar(LINE_H)
     }
 
-    // â"€â"€ Reporte del día â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
-
-    fun generarResumenDia(
-        context: Context,
-        localNombre: String,
-        movimientos: List<Movimiento>,
-        clientes: List<Cliente>
-    ): Intent {
-        val doc = PdfDocument()
-        val (page, canvas) = nuevaPagina(doc, 1)
-        val p = Pagina(doc, page, canvas, MARGIN + 10f, 1)
-
-        val hoy = Date()
-        p.cabecera(
-            "Resumen del día — $localNombre",
-            "Generado el ${fmtFecha.format(hoy)}"
-        )
-
-        val clientesMap = clientes.associateBy { it.id }
-
-        // Agrupar por clienteId, solo movimientos de hoy no anulados
-        val cal = java.util.Calendar.getInstance()
-        val hoyMedNoche = cal.apply {
-            set(java.util.Calendar.HOUR_OF_DAY, 0)
-            set(java.util.Calendar.MINUTE, 0)
-            set(java.util.Calendar.SECOND, 0)
-        }.time
-
-        val movHoy = movimientos
-            .filter { !it.anulado && it.fecha.toDate() >= hoyMedNoche }
-            .sortedBy { it.fecha }
-
-        if (movHoy.isEmpty()) {
-            p.canvas.drawText("Sin movimientos registrados hoy.", MARGIN, p.y, paintGris)
-            p.avanzar()
-        } else {
-            val porCliente = movHoy.groupBy { it.clienteId }
-            var totalDiaCargo = 0.0
-            var totalDiaPago = 0.0
-
-            porCliente.forEach { (clienteId, movs) ->
-                p.saltoPaginaSiNecesario(80f)
-                val nombreCliente = clientesMap[clienteId]?.nombre ?: "Cliente desconocido"
-                val deudaActual = clientesMap[clienteId]?.deudaTotal ?: 0.0
-
-                // Encabezado cliente
-                p.canvas.drawRect(MARGIN, p.y - 13f, PAGE_WIDTH - MARGIN, p.y + 4f,
-                    Paint().apply { color = Color.rgb(240, 240, 240) })
-                p.canvas.drawText(nombreCliente, MARGIN + 4f, p.y, paintSubtitulo)
-                p.avanzar(LINE_H + 2f)
-
-                // Movimientos del cliente
-                movs.forEach { mov ->
-                    p.saltoPaginaSiNecesario(50f)
-                    val esCargo = mov.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO
-                    val hora = fmtHora.format(mov.fecha.toDate())
-                    val tipoLabel = if (esCargo) "Cargo" else "Pago"
-                    p.canvas.drawText("$hora · $tipoLabel", MARGIN + 8f, p.y, paintGris)
-                    p.avanzar(LINE_H)
-
-                    if (esCargo && mov.producto.isNotBlank()) {
-                        p.saltoPaginaSiNecesario()
-                        val linea = if (mov.cantidad > 1) "${mov.cantidad}× ${mov.producto}" else mov.producto
-                        p.canvas.drawText("  · $linea", MARGIN + 16f, p.y, paintNormal)
-                        p.avanzar(LINE_H)
-                    }
-
-                    val montoStr = (if (esCargo) "+ " else "- ") + moneda.format(mov.monto)
-                    p.canvas.drawTextRight(montoStr, PAGE_WIDTH - MARGIN, p.y - LINE_H / 2,
-                        paintMonto(esCargo))
-
-                    if (esCargo) totalDiaCargo += mov.monto else totalDiaPago += mov.monto
-                }
-
-                // Deuda actual del cliente
-                p.canvas.drawText(
-                    "Deuda actual: ${moneda.format(deudaActual)}",
-                    MARGIN + 8f, p.y, paintGris
-                )
-                p.avanzar(LINE_H)
-                p.canvas.drawLine(MARGIN, p.y, PAGE_WIDTH - MARGIN, p.y, paintLinea)
-                p.avanzar(LINE_H + 4f)
-            }
-
-            // Totales del día
-            p.saltoPaginaSiNecesario(60f)
-            p.avanzar(4f)
-            p.canvas.drawLine(MARGIN, p.y, PAGE_WIDTH - MARGIN, p.y,
-                Paint().apply { color = Color.BLACK; strokeWidth = 1.5f })
-            p.avanzar(LINE_H + 2f)
-            p.canvas.drawText("TOTALES DEL DÍA", MARGIN, p.y, paintSubtitulo)
-            p.avanzar(LINE_H + 2f)
-            p.canvas.drawText("Total cargado:", MARGIN + 8f, p.y, paintNormal)
-            p.canvas.drawTextRight(moneda.format(totalDiaCargo), PAGE_WIDTH - MARGIN, p.y, paintMonto(true))
-            p.avanzar(LINE_H)
-            p.canvas.drawText("Total cobrado:", MARGIN + 8f, p.y, paintNormal)
-            p.canvas.drawTextRight(moneda.format(totalDiaPago), PAGE_WIDTH - MARGIN, p.y, paintMonto(false))
-            p.avanzar(LINE_H)
-            val neto = totalDiaCargo - totalDiaPago
-            p.canvas.drawText("Neto del día:", MARGIN + 8f, p.y, paintSubtitulo)
-            p.canvas.drawTextRight(moneda.format(neto), PAGE_WIDTH - MARGIN, p.y, paintMonto(neto > 0))
-        }
-
-        doc.finishPage(p.page)
-        return compartirPdf(context, doc, "resumen_dia_${System.currentTimeMillis()}.pdf")
-    }
 
     // â"€â"€ Historial de un cliente â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
@@ -471,7 +353,7 @@ object PdfExportUtil {
                 // productos con precio
                 v.movs.forEach { mov ->
                     val desc = buildString {
-                        if (mov.producto.isNotBlank()) append(mov.producto) else append("Cargo")
+                        if (mov.producto.isNotBlank()) append(mov.producto) else append("Anotado")
                         if (mov.cantidad > 1) append(" ×${mov.cantidad}")
                     }
                     canvas.drawText(desc, x + 6f, cy, paintPeq)
@@ -541,55 +423,6 @@ object PdfExportUtil {
 
         doc.finishPage(p.page)
         return compartirPdf(context, doc, "cuaderno_${tituloDia.replace(" ", "_")}_${System.currentTimeMillis()}.pdf")
-    }
-
-    // ── Estado de deudas ────────────────────────────────────────────────
-
-    fun generarEstadoDeudas(
-        context: Context,
-        localNombre: String,
-        clientes: List<Cliente>
-    ): Intent {
-        val doc = PdfDocument()
-        val (page, canvas) = nuevaPagina(doc, 1)
-        val p = Pagina(doc, page, canvas, MARGIN + 10f, 1)
-
-        p.cabecera(
-            "Estado de deudas — $localNombre",
-            "Generado el ${fmtFecha.format(Date())}"
-        )
-
-        val conDeuda = clientes.filter { it.deudaTotal > 0 }.sortedByDescending { it.deudaTotal }
-
-        if (conDeuda.isEmpty()) {
-            p.canvas.drawText("No hay clientes con deuda pendiente.", MARGIN, p.y, paintGris)
-        } else {
-            var totalGeneral = 0.0
-
-            conDeuda.forEachIndexed { i, cliente ->
-                p.saltoPaginaSiNecesario(30f)
-                val fondo = if (i % 2 == 0) Color.rgb(248, 248, 248) else Color.WHITE
-                p.canvas.drawRect(MARGIN, p.y - 13f, PAGE_WIDTH - MARGIN, p.y + 4f,
-                    Paint().apply { color = fondo })
-                p.canvas.drawText(cliente.nombre, MARGIN + 4f, p.y, paintNormal)
-                p.canvas.drawTextRight(moneda.format(cliente.deudaTotal), PAGE_WIDTH - MARGIN, p.y, paintMonto(true))
-                p.avanzar(LINE_H + 2f)
-                totalGeneral += cliente.deudaTotal
-            }
-
-            p.saltoPaginaSiNecesario(50f)
-            p.avanzar(4f)
-            p.canvas.drawLine(MARGIN, p.y, PAGE_WIDTH - MARGIN, p.y,
-                Paint().apply { color = Color.BLACK; strokeWidth = 1.5f })
-            p.avanzar(LINE_H + 2f)
-            p.canvas.drawText("Total adeudado:", MARGIN + 4f, p.y, paintSubtitulo)
-            p.canvas.drawTextRight(moneda.format(totalGeneral), PAGE_WIDTH - MARGIN, p.y, paintMonto(true))
-            p.avanzar(LINE_H)
-            p.canvas.drawText("${conDeuda.size} clientes con deuda", MARGIN + 4f, p.y, paintGris)
-        }
-
-        doc.finishPage(p.page)
-        return compartirPdf(context, doc, "estado_deudas_${System.currentTimeMillis()}.pdf")
     }
 
     private fun compartirPdf(context: Context, doc: PdfDocument, nombre: String): Intent {

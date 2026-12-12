@@ -93,7 +93,6 @@ internal fun EscanerPanel(
     }
 
     val total = itemsAnotados.sumOf { it.precio * it.cantidad }
-    val totalCantidad = itemsAnotados.sumOf { it.cantidad }
     val tieneItems = itemsAnotados.isNotEmpty()
     val tieneCliente = clienteSeleccionado != null
 
@@ -106,7 +105,7 @@ internal fun EscanerPanel(
             if (productos.isNotEmpty()) {
                 if (categoriaSeleccionada == null && categorias.size > 1) {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -121,7 +120,7 @@ internal fun EscanerPanel(
                 } else {
                     Column {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -173,7 +172,7 @@ internal fun EscanerPanel(
                             }
                         }
                         LazyRow(
-                            contentPadding = PaddingValues(start = 4.dp, end = 10.dp, bottom = 4.dp),
+                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(productosMostrados, key = { it.id }) { prod ->
@@ -266,7 +265,7 @@ internal fun EscanerPanel(
                     .fillMaxWidth()
                     .height(56.dp)
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -305,7 +304,8 @@ internal fun EscanerPanel(
                             com.kosking.app.scanner.ModoEscaner.VENTA -> tieneItems
                         },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        modifier = Modifier.fillMaxWidth().height(42.dp)
+                        modifier = Modifier.fillMaxWidth().height(42.dp),
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         if (cargandoAnotacion) {
                             CircularProgressIndicator(Modifier.size(14.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)

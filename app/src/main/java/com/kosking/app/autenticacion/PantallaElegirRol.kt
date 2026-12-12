@@ -16,32 +16,39 @@ fun PantallaElegirRol(
     onSoyDueno: () -> Unit,
     onSoyEmpleado: () -> Unit,
 ) {
+    // Mismo esquema que la Bienvenida: saludo centrado arriba, botones abajo
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .systemBarsPadding()
+            .padding(horizontal = 32.dp)
+            .padding(bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("👋", style = MaterialTheme.typography.displayMedium)
-        Spacer(Modifier.height(16.dp))
-        Text(
-            "Hola${if (nombre.isNotBlank()) ", $nombre" else ""}",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "¿Cómo vas a usar Kosking?",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(40.dp))
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("👋", style = MaterialTheme.typography.displayMedium)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "Hola${if (nombre.isNotBlank()) ", $nombre" else ""}",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "¿Cómo vas a usar Kosking?",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
         Button(
             onClick = onSoyDueno,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(14.dp)
         ) {
             Text("Tengo un local 🏪", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -49,7 +56,7 @@ fun PantallaElegirRol(
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = onSoyEmpleado,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(14.dp)
         ) {
             Text("Soy empleado", style = MaterialTheme.typography.titleMedium)

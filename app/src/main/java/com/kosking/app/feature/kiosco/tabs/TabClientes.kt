@@ -66,7 +66,7 @@ fun TabClientes(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 4.dp, top = 4.dp),
+                .padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onVolver != null) {
@@ -110,6 +110,7 @@ fun TabClientes(
                     modifier = Modifier.padding(32.dp)
                 ) {
                     if (clientes.isEmpty()) {
+                        // Estado vacío: título claro, ayuda en gris y botón con la forma estándar
                         Icon(
                             Icons.Default.PersonAdd,
                             contentDescription = null,
@@ -119,19 +120,25 @@ fun TabClientes(
                         Text(
                             "Todavía no hay clientes",
                             style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
                         if (!esEmpleado) {
                             Text(
                                 "Agregá tu primer cliente para empezar a anotar",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
-                            Button(onClick = onAgregarCliente) {
-                                Icon(Icons.Default.PersonAdd, null, Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Agregar cliente")
+                            Spacer(Modifier.height(4.dp))
+                            Button(
+                                onClick = onAgregarCliente,
+                                modifier = Modifier.height(48.dp),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Default.PersonAdd, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Agregar cliente", fontWeight = FontWeight.SemiBold)
                             }
                         }
                     } else {
@@ -205,9 +212,9 @@ fun TabClientes(
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(clientesFiltrados, key = { it.id }) { cliente ->
                     CardCliente(

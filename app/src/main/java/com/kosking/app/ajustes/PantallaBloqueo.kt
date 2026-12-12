@@ -96,11 +96,12 @@ fun PantallaBloqueo(onDesbloqueado: () -> Unit) {
                 }
             }
 
-            if (errorMsg != null) {
-                Text(errorMsg!!, color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall)
-            } else {
-                Spacer(Modifier.height(16.dp))
+            // Alto fijo: así el teclado no salta cuando aparece "PIN incorrecto"
+            Box(Modifier.height(20.dp), contentAlignment = Alignment.Center) {
+                if (errorMsg != null) {
+                    Text(errorMsg!!, color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall)
+                }
             }
 
             // Teclado numérico

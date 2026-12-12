@@ -24,5 +24,6 @@ fun TabCuadernoScreen(
         puedeUsarFeaturesPremium = localData.puedeUsarFeaturesPremium,
         onVerCliente = onVerCliente,
         onVerPlanes = onVerPlanes,
+        duenoUid = localData?.duenoUid ?: "",
     )
 }

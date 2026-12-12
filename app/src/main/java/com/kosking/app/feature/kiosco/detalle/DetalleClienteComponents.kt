@@ -40,9 +40,9 @@ internal fun HeroCliente(
     var domicilioTexto by remember(cliente.domicilio) { mutableStateOf(cliente.domicilio) }
 
     Column(
-        modifier = Modifier.fillMaxWidth().background(bgColor).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(16.dp)).background(bgColor).padding(16.dp)
     ) {
-        Text("Deuda total", style = MaterialTheme.typography.labelSmall, color = onBgColor.copy(alpha = 0.65f), letterSpacing = 0.8.sp)
+        Text("Deuda total", style = MaterialTheme.typography.labelMedium, color = onBgColor.copy(alpha = 0.65f), letterSpacing = 0.8.sp)
         Text("$${"%.0f".format(cliente.deudaTotal)}", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = onBgColor)
 
         if (cliente.limiteCredito > 0) {
@@ -159,7 +159,8 @@ private fun ChipEditRow(
 @Composable
 internal fun BannerBloqueado() {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.secondaryContainer
     ) {
         Row(
@@ -208,7 +209,7 @@ internal fun SeccionInfoCliente(
         // ── Límite ────────────────────────────────────────────────────────────
         if (!esEmpleado || tieneLimite) {
             Surface(
-                shape = MaterialTheme.shapes.small,
+                shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -240,14 +241,14 @@ internal fun SeccionInfoCliente(
                     Row(
                         modifier = (if (!esEmpleado) Modifier.clickable { editandoLimite = true } else Modifier)
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(Icons.Default.CreditCard, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
                             if (tieneLimite) "Límite: $${"%.0f".format(cliente.limiteCredito)}" else "Sin límite de crédito",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = if (tieneLimite) MaterialTheme.colorScheme.onSurface
                                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.weight(1f)
@@ -262,7 +263,7 @@ internal fun SeccionInfoCliente(
         if (!esEmpleado || tieneNota) {
             val esAlerta = tieneNota && cliente.alertaEmpleado
             Surface(
-                shape = MaterialTheme.shapes.small,
+                shape = RoundedCornerShape(14.dp),
                 color = if (!editandoNota && esAlerta) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
                         else MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth()
@@ -297,7 +298,7 @@ internal fun SeccionInfoCliente(
                     Row(
                         modifier = (if (!esEmpleado) Modifier.clickable { editandoNota = true } else Modifier)
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -312,12 +313,12 @@ internal fun SeccionInfoCliente(
                                 if (esAlerta) Text("ALERTA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error, letterSpacing = 0.8.sp)
                                 Text(
                                     cliente.notaInterna,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = if (esAlerta) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         } else {
-                            Text("Sin nota interna", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.weight(1f))
+                            Text("Sin nota interna", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.weight(1f))
                         }
                         if (!esEmpleado) Icon(Icons.Default.Edit, null, Modifier.size(14.dp).padding(top = 1.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                     }
@@ -327,9 +328,9 @@ internal fun SeccionInfoCliente(
 
         // Habilitado (solo dueño)
         if (!esEmpleado && onToggleHabilitado != null) {
-            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -340,7 +341,7 @@ internal fun SeccionInfoCliente(
                     )
                     Text(
                         if (cliente.habilitado) "Habilitado" else "Bloqueado",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
@@ -361,15 +362,15 @@ private fun InfoChip(
 ) {
     val base = Modifier
         .background(color = onBgColor.copy(alpha = if (vacio) 0.07f else 0.12f), shape = RoundedCornerShape(20.dp))
-        .padding(horizontal = 10.dp, vertical = 5.dp)
+        .padding(horizontal = 12.dp, vertical = 7.dp)
     Row(
         modifier = if (onClick != null) base.clickable(onClick = onClick) else base,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Icon(icon, null, Modifier.size(13.dp), tint = onBgColor.copy(alpha = if (vacio) 0.4f else 0.7f))
-        Text(texto, style = MaterialTheme.typography.labelSmall, color = onBgColor.copy(alpha = if (vacio) 0.5f else 0.9f))
-        if (onClick != null) Icon(Icons.Default.Edit, null, Modifier.size(10.dp), tint = onBgColor.copy(alpha = 0.4f))
+        Icon(icon, null, Modifier.size(15.dp), tint = onBgColor.copy(alpha = if (vacio) 0.4f else 0.7f))
+        Text(texto, style = MaterialTheme.typography.labelMedium, color = onBgColor.copy(alpha = if (vacio) 0.5f else 0.9f))
+        if (onClick != null) Icon(Icons.Default.Edit, null, Modifier.size(12.dp), tint = onBgColor.copy(alpha = 0.4f))
     }
 }
 

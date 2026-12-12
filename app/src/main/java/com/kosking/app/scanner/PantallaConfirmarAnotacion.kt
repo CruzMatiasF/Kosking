@@ -67,11 +67,11 @@ fun PantallaConfirmar(
                 if (itemsSinPrecio.isNotEmpty()) {
                     Surface(
                         color = MaterialTheme.colorScheme.errorContainer,
-                        shape = MaterialTheme.shapes.small,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -96,7 +96,8 @@ fun PantallaConfirmar(
                 Button(
                     onClick = onConfirmar,
                     enabled = !cargando && (!esCargo || cliente != null),
-                    modifier = Modifier.fillMaxWidth().height(56.dp)
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     if (cargando) {
                         CircularProgressIndicator(
@@ -116,7 +117,7 @@ fun PantallaConfirmar(
                         fontWeight = FontWeight.Bold
                     )
                 }
-                TextButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().height(48.dp)) {
                     Text("Cancelar")
                 }
             }
@@ -173,7 +174,7 @@ fun PantallaConfirmar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp),
-                        shape = MaterialTheme.shapes.medium
+                        shape = RoundedCornerShape(14.dp)
                     )
                     if (clientesFiltrados.isNotEmpty()) {
                         Surface(
@@ -222,7 +223,7 @@ fun PantallaConfirmar(
                         )
                         IconButton(
                             onClick = { onLimpiarCliente() },
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
                             Icon(Icons.Default.Close, null, Modifier.size(16.dp))
                         }

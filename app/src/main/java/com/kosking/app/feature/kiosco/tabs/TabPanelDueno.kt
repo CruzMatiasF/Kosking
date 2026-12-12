@@ -101,52 +101,69 @@ internal fun PanelInicio(
         if (esEmpleado) {
             item {
                 // Accesos rápidos para empleado debajo de la card
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onAnotar, modifier = Modifier.weight(1f)) {
+                        Button(
+                            onClick = onAnotar,
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
                             Icon(Icons.Default.Edit, null, Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("Anotar manual")
                         }
-                        OutlinedButton(onClick = onAbrirProductos) {
+                        OutlinedButton(
+                            onClick = onAbrirProductos,
+                            modifier = Modifier.height(48.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
                             Icon(Icons.Default.Sell, null, Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("Precios")
                         }
                     }
                 }
-                HorizontalDivider()
             }
         }
 
         // Checklist de inicio para usuarios nuevos
         if (!esEmpleado && clientes.isEmpty()) {
             item {
+                // Título afuera y pasos agrupados en una card, como la card de arriba
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 24.dp)
                 ) {
                     Text(
                         "Para empezar",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(bottom = 10.dp)
+                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                     )
-                    PasoInicio(
-                        numero = "1",
-                        texto = "Agregá tus clientes",
-                        hecho = false,
-                        onClick = onAgregarCliente
-                    )
-                    PasoInicio(
-                        numero = "2",
-                        texto = "Cargá los productos de tu local",
-                        hecho = tieneProductos,
-                        onClick = onAbrirProductos
-                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                            PasoInicio(
+                                numero = "1",
+                                texto = "Agregá tus clientes",
+                                hecho = false,
+                                onClick = onAgregarCliente
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                            PasoInicio(
+                                numero = "2",
+                                texto = "Cargá los productos de tu local",
+                                hecho = tieneProductos,
+                                onClick = onAbrirProductos
+                            )
+                        }
+                    }
                 }
-                HorizontalDivider()
             }
         }
 
@@ -172,7 +189,9 @@ internal fun PanelInicio(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 16.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -208,7 +227,7 @@ internal fun PanelInicio(
             }
         }
 
-        item { Spacer(Modifier.height(16.dp)) }
+        item { Spacer(Modifier.height(24.dp)) }
     }
 
 }
@@ -218,9 +237,8 @@ private fun PasoInicio(numero: String, texto: String, hecho: Boolean, onClick: (
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
+            .padding(vertical = 12.dp, horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {

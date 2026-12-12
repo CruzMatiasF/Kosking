@@ -65,7 +65,7 @@ fun DialogInvitarEmpleado(
                     )
                     // Código grande
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.primaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -95,7 +95,8 @@ fun DialogInvitarEmpleado(
                                 (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
                                     .setPrimaryClip(clip)
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp)
                         ) {
                             Icon(Icons.Default.ContentCopy, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
@@ -110,7 +111,8 @@ fun DialogInvitarEmpleado(
                                     }.let { Intent.createChooser(it, "Compartir código") })
                                 } catch (_: Exception) {}
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp)
                         ) {
                             Icon(Icons.Default.Share, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))

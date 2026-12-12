@@ -5,8 +5,10 @@ import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
 import com.kosking.app.ui.theme.Verde
+import com.kosking.app.modelo.quienAnoto
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Warning
@@ -30,7 +32,8 @@ fun PantallaDetalleMovimiento(
     onVolver: () -> Unit,
     clientesVm: ClientesViewModel,
     movimientosVm: MovimientosViewModel,
-    esEmpleado: Boolean = false
+    esEmpleado: Boolean = false,
+    duenoUid: String = ""
 ) {
     LaunchedEffect(movimientoId) { movimientosVm.seleccionarMovimiento(movimientoId) }
     val mov by movimientosVm.movimientoSeleccionado.collectAsState()
@@ -83,12 +86,14 @@ fun PantallaDetalleMovimiento(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .navigationBarsPadding()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (movActual.disputado && !movActual.anulado) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                 ) {
                     Row(
@@ -108,7 +113,7 @@ fun PantallaDetalleMovimiento(
             }
 
             if (movActual.anulado) {
-                Card(modifier = Modifier.fillMaxWidth(),
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text("Movimiento anulado", style = MaterialTheme.typography.titleSmall,
@@ -122,11 +127,15 @@ fun PantallaDetalleMovimiento(
                 }
             }
 
-            Card(Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (esCargo) "Cargo" else "Pago", style = MaterialTheme.typography.labelLarge,
+                        Text(if (esCargo) "Anotado" else "Pago", style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (movActual.anulado) {
                             Badge(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
@@ -142,13 +151,14 @@ fun PantallaDetalleMovimiento(
                         fontWeight = FontWeight.Bold,
                         color = if (movActual.anulado) MaterialTheme.colorScheme.onSurfaceVariant
                                 else if (esCargo) MaterialTheme.colorScheme.error else Verde)
-                    HorizontalDivider()
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     FilaDetalle("Cliente", cliente?.nombre ?: "—")
                     if (movActual.producto.isNotBlank()) FilaDetalle("Descripción", movActual.producto)
-                    HorizontalDivider()
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     FilaDetalle("Fecha", fmtDetalleMovimiento.format(movActual.fecha.toDate()))
-                    if (movActual.anotadoPorNombre.isNotBlank()) {
-                        FilaDetalle("Registrado por", movActual.anotadoPorNombre)
+                    val quien = movActual.quienAnoto(duenoUid)
+                    if (quien.isNotBlank()) {
+                        FilaDetalle(if (esCargo) "Anotó" else "Cobró", quien)
                     }
                     if (movActual.anulado && movActual.motivoAnulacion.isNotBlank()) {
                         FilaDetalle("Motivo anulación", movActual.motivoAnulacion)
@@ -161,7 +171,8 @@ fun PantallaDetalleMovimiento(
                 if (movActual.disputado) {
                     OutlinedButton(
                         onClick = { movimientosVm.marcarDisputado(movActual.id, false) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Text("Quitar disputa")
@@ -174,12 +185,14 @@ fun PantallaDetalleMovimiento(
                             montoCorregido = "%.0f".format(movActual.monto)
                             mostrarDialogCorregir = true
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Text("Corregir monto")
                     }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { mostrarDialogAnular = true }, modifier = Modifier.fillMaxWidth(),
+                    OutlinedButton(onClick = { mostrarDialogAnular = true }, modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                         Text("Anular movimiento")
                     }
@@ -211,7 +224,8 @@ fun PantallaDetalleMovimiento(
                         label = { Text("Monto $") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
                     )
                 }
             },

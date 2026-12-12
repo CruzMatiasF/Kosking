@@ -3,6 +3,7 @@
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -48,7 +49,7 @@ fun PantallaPerfil(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                    .padding(horizontal = 20.dp, vertical = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -80,37 +81,41 @@ fun PantallaPerfil(
                 }
             }
 
-            HorizontalDivider()
-
-            // Secciones
-            PerfilItem(
-                icono = Icons.Default.Person,
-                titulo = "Información personal",
-                subtitulo = "Nombre, email, teléfono",
-                onClick = onInformacionPersonal
-            )
-            HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-            PerfilItem(
-                icono = Icons.Default.Lock,
-                titulo = "Seguridad",
-                subtitulo = "Contraseña y acceso",
-                onClick = onSeguridad
-            )
-            HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-            PerfilItem(
-                icono = Icons.Default.PrivacyTip,
-                titulo = "Privacidad",
-                subtitulo = "Política de privacidad",
-                onClick = onPrivacidad
-            )
-            HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-            PerfilItem(
-                icono = Icons.Default.People,
-                titulo = "Comunidades",
-                subtitulo = "Próximamente",
-                onClick = {},
-                habilitado = false
-            )
+            // Secciones agrupadas en una card (estilo de la pantalla "Más")
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                PerfilItem(
+                    icono = Icons.Default.Person,
+                    titulo = "Información personal",
+                    subtitulo = "Nombre, email, teléfono",
+                    onClick = onInformacionPersonal
+                )
+                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                PerfilItem(
+                    icono = Icons.Default.Lock,
+                    titulo = "Seguridad",
+                    subtitulo = "Contraseña y acceso",
+                    onClick = onSeguridad
+                )
+                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                PerfilItem(
+                    icono = Icons.Default.PrivacyTip,
+                    titulo = "Privacidad",
+                    subtitulo = "Política de privacidad",
+                    onClick = onPrivacidad
+                )
+                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                PerfilItem(
+                    icono = Icons.Default.People,
+                    titulo = "Comunidades",
+                    subtitulo = "Próximamente",
+                    onClick = {},
+                    habilitado = false
+                )
+            }
         }
     }
 }

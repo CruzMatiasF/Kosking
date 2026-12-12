@@ -30,7 +30,6 @@ internal fun TabMas(
     onAbrirPerfil: () -> Unit = {},
     onConfiguracion: () -> Unit,
     onApariencia: () -> Unit = {},
-    onExportar: () -> Unit = {},
     onMiEquipo: () -> Unit = {},
     onMiPlan: () -> Unit = {},
     onSoporte: () -> Unit = {},
@@ -101,9 +100,6 @@ internal fun TabMas(
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                     MasItem(Icons.Default.Groups, "Mi Equipo",
                         "Empleados, accesos y actividad", onMiEquipo)
-                    HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                    MasItem(Icons.Default.PictureAsPdf, "Exportar datos",
-                        "Generá PDF del estado de deudas de tus clientes", onExportar)
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                     MasItem(Icons.Default.Star, "Mi plan",
                         "Gratis, prueba o plan premium", onMiPlan)

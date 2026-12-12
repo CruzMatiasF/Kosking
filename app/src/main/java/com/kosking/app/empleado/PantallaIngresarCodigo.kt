@@ -3,6 +3,7 @@ package com.kosking.app.empleado
 import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -102,7 +103,8 @@ fun PantallaIngresarCodigo(
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold
                 ),
-                isError = error != null
+                isError = error != null,
+                shape = RoundedCornerShape(14.dp)
             )
 
             if (error != null) {
@@ -120,7 +122,8 @@ fun PantallaIngresarCodigo(
             Button(
                 onClick = { vm.verificarCodigo(codigo) { onEmpleadoVerificado() } },
                 enabled = !cargando && codigo.length == 6,
-                modifier = Modifier.fillMaxWidth().height(52.dp)
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 if (cargando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 else Text("Unirme al local", style = MaterialTheme.typography.labelLarge)

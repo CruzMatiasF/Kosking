@@ -2,6 +2,8 @@ package com.kosking.app.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,6 +46,7 @@ internal fun TabCuaderno(
     puedeUsarFeaturesPremium: Boolean = false,
     onVerCliente: (String) -> Unit = {},
     onVerPlanes: () -> Unit = {},
+    duenoUid: String = "",
 ) {
     val movimientosLocal by movimientosVm.movimientosLocal.collectAsState()
     var visitaParaCompartir by remember { mutableStateOf<VisitaAgrupada?>(null) }
@@ -90,7 +93,7 @@ internal fun TabCuaderno(
     val fmtDiaLong = remember { SimpleDateFormat("EEEE d 'de' MMMM", Locale.forLanguageTag("es-AR")) }
 
     // Solo días con movimientos de fiado, más reciente primero
-    val paginas = remember(movimientosLocal, fechaMinima) {
+    val paginas = remember(movimientosLocal, fechaMinima, duenoUid) {
         val cal = Calendar.getInstance()
         movimientosLocal
             .filter { !it.anulado && it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO && it.fecha.toDate().time >= fechaMinima }
@@ -115,7 +118,11 @@ internal fun TabCuaderno(
                             movimientos = grupo.sortedBy { it.producto },
                             horaMs = horaMs,
                             total = grupo.sumOf { it.monto },
-                            anotadoPor = grupo.first().anotadoPorNombre
+                            anotadoPor = grupo.first().anotadoPorNombre,
+                            esDueno = grupo.first().let { m ->
+                                if (duenoUid.isNotBlank() && m.anotadoPorUid.isNotBlank()) m.anotadoPorUid == duenoUid
+                                else m.anotadoPorNombre.isBlank()
+                            }
                         )
                     }
                     .sortedByDescending { it.horaMs }
@@ -141,7 +148,6 @@ internal fun TabCuaderno(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp)
             )
-            HorizontalDivider()
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -161,7 +167,7 @@ internal fun TabCuaderno(
                     )
                     Text(
                         "Cuando anotes a un cliente aparece acá el registro del día",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         textAlign = TextAlign.Center
                     )
@@ -194,7 +200,6 @@ internal fun TabCuaderno(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp)
         )
-        HorizontalDivider()
         // Resumen del mes
         val clientesDistintosMes = remember(movimientosLocal) {
             movimientosLocal
@@ -204,27 +209,27 @@ internal fun TabCuaderno(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.errorContainer,
-                shape = MaterialTheme.shapes.medium,
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
-                        Text("Anotado en el mes", style = MaterialTheme.typography.labelSmall,
+                        Text("Anotado en el mes", style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.7f))
                         Text("$${"%.0f".format(totalMesAnotado)}",
                             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Clientes distintos", style = MaterialTheme.typography.labelSmall,
+                        Text("Clientes distintos", style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.7f))
                         Text("$clientesDistintosMes",
                             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
@@ -254,7 +259,7 @@ internal fun TabCuaderno(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     paginaActual.titulo,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -302,6 +307,8 @@ internal fun TabCuaderno(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .clickable { onVerPlanes() },
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
@@ -314,7 +321,7 @@ internal fun TabCuaderno(
                         tint = MaterialTheme.colorScheme.onSecondaryContainer)
                     Text(
                         "El cuaderno del plan gratuito muestra los últimos 7 días. Activá premium para ver el mes completo.",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.weight(1f)
                     )
@@ -328,7 +335,7 @@ internal fun TabCuaderno(
         val paginaActualEmpleados = remember(pagerState.currentPage, paginas) {
             paginas.getOrNull(pagerState.currentPage)
                 ?.visitas
-                ?.map { it.anotadoPor }
+                ?.map { it.etiqueta }
                 ?.filter { it.isNotBlank() }
                 ?.distinct()
                 ?.sorted()
@@ -361,7 +368,7 @@ internal fun TabCuaderno(
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { pageIndex ->
             val pagina = paginas.getOrNull(pageIndex) ?: return@HorizontalPager
             val visitasFiltradas = if (empleadoFiltro.isEmpty()) pagina.visitas
-                                   else pagina.visitas.filter { it.anotadoPor == empleadoFiltro }
+                                   else pagina.visitas.filter { it.etiqueta == empleadoFiltro }
             val anotadoDia = visitasFiltradas.sumOf { it.total }
 
             LazyColumn(
@@ -390,7 +397,7 @@ internal fun TabCuaderno(
                     val nombreCliente = clientesMap[visita.clienteId]?.nombre ?: "Cliente"
                     val productosResumen = visita.movimientos.joinToString(" · ") { mov ->
                         buildString {
-                            if (mov.producto.isNotBlank()) append(mov.producto) else append("Cargo")
+                            if (mov.producto.isNotBlank()) append(mov.producto) else append("Anotado")
                             if (mov.cantidad > 1) append(" ×${mov.cantidad}")
                         }
                     }
@@ -411,23 +418,23 @@ internal fun TabCuaderno(
                             ) {
                                 Text(
                                     nombreCliente,
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 // Badge quién anotó
-                                val esEmpleado = visita.anotadoPor.isNotBlank()
+                                val esEmpleado = !visita.esDueno
                                 Surface(
                                     color = if (esEmpleado) MaterialTheme.colorScheme.secondaryContainer
                                             else MaterialTheme.colorScheme.surfaceVariant,
                                     shape = MaterialTheme.shapes.extraSmall
                                 ) {
                                     Text(
-                                        if (esEmpleado) visita.anotadoPor else "dueño",
+                                        visita.etiqueta,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (esEmpleado) MaterialTheme.colorScheme.onSecondaryContainer
                                                 else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
                             }
@@ -469,7 +476,7 @@ internal fun TabCuaderno(
                             }
                         }
                     }
-                    HorizontalDivider()
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 }
             }
         }
@@ -481,8 +488,12 @@ private data class VisitaAgrupada(
     val movimientos: List<Movimiento>,
     val horaMs: Long,
     val total: Double,
-    val anotadoPor: String = ""
-)
+    val anotadoPor: String = "",
+    val esDueno: Boolean = true
+) {
+    /** Lo que se muestra: el nombre de quien anotó (o "dueño"/"empleado" si no tiene nombre). */
+    val etiqueta: String get() = anotadoPor.ifBlank { if (esDueno) "dueño" else "empleado" }
+}
 
 private data class PaginaDia(
     val diaMs: Long,

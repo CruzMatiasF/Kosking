@@ -22,3 +22,17 @@ data class Movimiento(
 ) {
     val tipoEnum: TipoMovimiento get() = TipoMovimiento.fromString(tipo)
 }
+
+/** true si lo anotó el dueño del local (comparando la cuenta que anotó con la del dueño). */
+fun Movimiento.anotoElDueno(duenoUid: String): Boolean =
+    duenoUid.isNotBlank() && anotadoPorUid == duenoUid
+
+/**
+ * Texto de quién anotó, para mostrar en pantalla: el nombre de la cuenta ("Matías", "Pedro").
+ * Solo si la cuenta no tiene nombre cargado se muestra "Dueño" o "Empleado".
+ */
+fun Movimiento.quienAnoto(duenoUid: String): String {
+    if (anotadoPorNombre.isNotBlank()) return anotadoPorNombre
+    if (duenoUid.isBlank() || anotadoPorUid.isBlank()) return ""
+    return if (anotoElDueno(duenoUid)) "Dueño" else "Empleado"
+}

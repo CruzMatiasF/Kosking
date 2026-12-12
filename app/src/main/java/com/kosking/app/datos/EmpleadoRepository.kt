@@ -97,14 +97,6 @@ object EmpleadoRepository : IEmpleadoRepository {
         batch.commit().await()
     }
 
-    override suspend fun actualizarNombreEmpleadoPorUid(uid: String, localId: String, nombre: String) {
-        val snap = db.collection("empleados")
-            .whereEqualTo("uid", uid)
-            .whereEqualTo("localId", localId)
-            .get().await()
-        snap.documents.forEach { it.reference.update("nombre", nombre).await() }
-    }
-
     override suspend fun eliminarEmpleadoPorUid(uid: String, localId: String) {
         val snap = db.collection("empleados")
             .whereEqualTo("uid", uid)

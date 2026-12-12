@@ -49,9 +49,10 @@ fun ScannerDialog(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 16.dp)
                 .height(300.dp)
-                .background(Color.Black, RoundedCornerShape(12.dp))
-                .clip(RoundedCornerShape(12.dp))
+                .background(Color.Black, RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(16.dp))
         ) {
             if (permisoCamera) {
                 CamaraEscaner(

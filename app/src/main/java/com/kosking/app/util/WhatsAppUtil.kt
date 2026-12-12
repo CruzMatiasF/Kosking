@@ -6,31 +6,6 @@ import android.net.Uri
 
 object WhatsAppUtil {
 
-    fun ticketVisita(
-        nombreCliente: String,
-        nombreLocal: String,
-        items: List<Triple<String, Double, Int>>,
-        tipo: com.kosking.app.modelo.TipoMovimiento,
-        hora: String
-    ): String {
-        val sb = StringBuilder()
-        if (tipo == com.kosking.app.modelo.TipoMovimiento.PAGO) {
-            val montoFmt = "%.0f".format(items.sumOf { it.second })
-            sb.append("✅ Hola $nombreCliente, registramos tu pago de *\$$montoFmt* en *$nombreLocal*.")
-        } else {
-            sb.append("🧾 *$nombreLocal*\n")
-            sb.append("────────────────────\n")
-            items.filter { it.first.isNotBlank() }.forEach { (concepto, _, cantidad) ->
-                val linea = if (cantidad > 1) "${cantidad}× $concepto" else concepto
-                sb.append("$linea\n")
-            }
-            sb.append("────────────────────\n")
-            sb.append("📋 Confirmá que esto es lo que te llevaste.")
-        }
-        sb.append("\n\n🕐 $hora · 📱 Kosking")
-        return sb.toString()
-    }
-
     // Limpia el teléfono y arma el link wa.me (Argentina: prefijo 549)
     fun abrirWhatsApp(context: Context, telefono: String, mensaje: String) {
         val numero = limpiarTelefono(telefono)

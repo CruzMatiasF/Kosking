@@ -50,14 +50,14 @@ fun PantallaApariencia(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 "TEMA",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp)
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
             )
 
             opciones.forEach { (valor, icono, etiqueta) ->
@@ -65,19 +65,19 @@ fun PantallaApariencia(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .border(
                             width = if (seleccionado) 2.dp else 1.dp,
                             color = if (seleccionado) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.outline,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(14.dp)
                         )
                         .clickable {
                             temaSeleccionado = valor
                             PreferenciasRepository.setTema(context, valor)
                             onTemaChanged(valor)
                         }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -89,7 +89,7 @@ fun PantallaApariencia(
                     )
                     Text(
                         etiqueta,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         fontWeight = if (seleccionado) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (seleccionado) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurface,

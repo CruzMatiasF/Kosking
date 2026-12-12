@@ -47,45 +47,14 @@ fun PantallaConfirmar(
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
-            Column {
-                TopAppBar(
-                    title = { Text("Confirmar", fontWeight = FontWeight.Bold) },
-                    navigationIcon = {
-                        IconButton(onClick = onCancelar) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
-                        }
-                    }
-                )
-                val modos = listOf(
-                    com.kosking.app.modelo.TipoMovimiento.VENTA to "Vender",
-                    com.kosking.app.modelo.TipoMovimiento.CARGO to "Anotar"
-                )
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 8.dp)
-                ) {
-                    modos.forEachIndexed { index, (t, label) ->
-                        SegmentedButton(
-                            selected = tipoActual == t,
-                            onClick = {
-                                tipoActual = t
-                                onTipoChanged(t)
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = modos.size),
-                            label = {
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (tipoActual == t) FontWeight.Bold else FontWeight.Normal
-                                )
-                            }
-                        )
+            TopAppBar(
+                title = { Text("Confirmar", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onCancelar) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
                     }
                 }
-                HorizontalDivider()
-            }
+            )
         },
         bottomBar = {
             Column(
@@ -154,6 +123,37 @@ fun PantallaConfirmar(
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        // ── Toggle Vender / Anotar ──
+        val modos = listOf(
+            com.kosking.app.modelo.TipoMovimiento.VENTA to "Vender",
+            com.kosking.app.modelo.TipoMovimiento.CARGO to "Anotar"
+        )
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 8.dp)
+        ) {
+            modos.forEachIndexed { index, (t, label) ->
+                SegmentedButton(
+                    selected = tipoActual == t,
+                    onClick = {
+                        tipoActual = t
+                        onTipoChanged(t)
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = modos.size),
+                    label = {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (tipoActual == t) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                )
+            }
+        }
+        HorizontalDivider()
+
         // ── Búsqueda de cliente (modo Anotar) ──
         if (esCargo) {
             Box(modifier = Modifier.fillMaxWidth()) {

@@ -63,27 +63,11 @@ object ProductoRepository : IProductoRepository {
 
     override suspend fun upsertProducto(localId: String, nombre: String, precio: Double, categoria: String, imagenUrl: String, productoId: String?, codigoBarras: String, detalle: String, unidadVenta: String) {
         if (nombre.isBlank()) return
-        val snap = db.collection("productos")
-            .whereEqualTo("localId", localId)
-            .whereEqualTo("nombre", nombre)
-            .limit(1)
-            .get().await()
-        if (snap.isEmpty) {
-            val ref = if (productoId != null) db.collection("productos").document(productoId)
-                      else db.collection("productos").document()
-            ref.set(Producto(id = ref.id, localId = localId, nombre = nombre, ultimoPrecio = precio, vecesUsado = 1, categoria = categoria, imagenUrl = imagenUrl, codigoBarras = codigoBarras, detalle = detalle, unidadVenta = unidadVenta)).await()
-        } else {
-            val updates = mutableMapOf<String, Any>(
-                "ultimoPrecio" to precio,
-                "vecesUsado" to FieldValue.increment(1),
-                "detalle" to detalle,
-                "unidadVenta" to unidadVenta
-            )
-            if (categoria.isNotBlank()) updates["categoria"] = categoria
-            if (imagenUrl.isNotBlank()) updates["imagenUrl"] = imagenUrl
-            if (codigoBarras.isNotBlank()) updates["codigoBarras"] = codigoBarras
-            snap.documents.first().reference.update(updates).await()
-        }
+        val ref = if (productoId != null) db.collection("productos").document(productoId)
+                  else db.collection("productos").document()
+        ref.set(
+            Producto(id = ref.id, localId = localId, nombre = nombre, ultimoPrecio = precio, vecesUsado = 1, categoria = categoria, imagenUrl = imagenUrl, codigoBarras = codigoBarras, detalle = detalle, unidadVenta = unidadVenta)
+        ).await()
     }
 
     override suspend fun editarProducto(productoId: String, nombre: String, precio: Double, categoria: String, imagenUrl: String?, codigoBarras: String, detalle: String, unidadVenta: String) {

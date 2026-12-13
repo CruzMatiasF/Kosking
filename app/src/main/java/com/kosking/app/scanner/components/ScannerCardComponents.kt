@@ -152,7 +152,7 @@ internal fun ScannerProductoCard(
                     Spacer(Modifier.weight(1f))
                 if (prod.ultimoPrecio > 0) {
                     Text(
-                        "$${prod.ultimoPrecio.toInt()}",
+                        "$${"%.0f".format(if (prod.esPorPeso) prod.ultimoPrecio * 10 else prod.ultimoPrecio)}${if (prod.esPorPeso) "/kg" else ""}",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (cantEnCarrito > 0)

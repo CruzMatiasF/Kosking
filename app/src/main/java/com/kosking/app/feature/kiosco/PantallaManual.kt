@@ -757,7 +757,7 @@ private fun ProductoManualCard(
                     )
                 }
                 Text(
-                    if (prod.ultimoPrecio > 0) "$${"%.0f".format(prod.ultimoPrecio)}${if (prod.esPorPeso) "/100g" else ""}" else "—",
+                    if (prod.ultimoPrecio > 0) "$${"%.0f".format(if (prod.esPorPeso) prod.ultimoPrecio * 10 else prod.ultimoPrecio)}${if (prod.esPorPeso) "/kg" else ""}" else "—",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (cantEnCarrito > 0) MaterialTheme.colorScheme.onPrimaryContainer

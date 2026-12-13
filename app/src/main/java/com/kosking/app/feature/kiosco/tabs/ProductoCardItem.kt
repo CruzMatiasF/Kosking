@@ -141,7 +141,7 @@ internal fun ProductoCard(
                         Row(verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                "$${"%.0f".format(prod.ultimoPrecio)}${if (prod.esPorPeso) "/100g" else ""}",
+                                "$${"%.0f".format(if (prod.esPorPeso) prod.ultimoPrecio * 10 else prod.ultimoPrecio)}${if (prod.esPorPeso) "/kg" else ""}",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
                                 modifier = if (!esEmpleado) Modifier.clickable { editandoPrecio = true } else Modifier)
@@ -286,7 +286,7 @@ internal fun ProductoListItem(
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            "$${"%.0f".format(prod.ultimoPrecio)}${if (prod.esPorPeso) "/100g" else ""}",
+                            "$${"%.0f".format(if (prod.esPorPeso) prod.ultimoPrecio * 10 else prod.ultimoPrecio)}${if (prod.esPorPeso) "/kg" else ""}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,

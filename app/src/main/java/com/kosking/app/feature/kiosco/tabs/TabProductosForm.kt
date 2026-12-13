@@ -167,7 +167,13 @@ internal fun PantallaProducto(
                 .filter { it.lowercase() !in nombresYaCubiertos }
                 .map { ItemCatalogo(it, "") }
         } catch (e: Exception) { emptyList() }
-        sugerencias = (delCatalogo + delGlobal).take(8)
+        val nombresYaCubiertosGlobal = (nombresYaCubiertos + delGlobal.map { it.nombre.lowercase() }).toSet()
+        val delOpenFood = try {
+            OpenFoodFactsRepository.buscarPorTexto(busqueda)
+                .filter { it.nombre.lowercase() !in nombresYaCubiertosGlobal }
+                .map { ItemCatalogo(it.nombre + if (it.detalle.isNotBlank()) " ${it.detalle}" else "", "") }
+        } catch (e: Exception) { emptyList() }
+        sugerencias = (delCatalogo + delGlobal + delOpenFood).take(10)
     }
 
     val precioDouble = run {

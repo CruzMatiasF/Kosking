@@ -52,6 +52,41 @@ object OpenFoodFactsRepository {
         }
     }
 
+    suspend fun buscarPorTexto(query: String): List<ProductoExterno> = withContext(Dispatchers.IO) {
+        if (query.length < 3) return@withContext emptyList()
+        try {
+            val q = java.net.URLEncoder.encode(query.trim(), "UTF-8")
+            val request = Request.Builder()
+                .url("https://world.openfoodfacts.org/cgi/search.pl?search_terms=$q&json=1&page_size=5&fields=product_name,product_name_es,generic_name,brands,quantity,code")
+                .build()
+            val response = client.newCall(request).execute().use { it.body?.string() } ?: return@withContext emptyList()
+            val json = JSONObject(response)
+            val products = json.optJSONArray("products") ?: return@withContext emptyList()
+            val resultados = mutableListOf<ProductoExterno>()
+            for (i in 0 until products.length()) {
+                val p = products.optJSONObject(i) ?: continue
+                val nombre = p.optString("product_name_es")
+                    .ifBlank { p.optString("product_name") }
+                    .ifBlank { p.optString("generic_name") }
+                if (nombre.isBlank()) continue
+                val marca = p.optString("brands").split(",").firstOrNull()?.trim() ?: ""
+                val detalle = p.optString("quantity").trim()
+                val codigo = p.optString("code")
+                resultados.add(
+                    ProductoExterno(
+                        nombre = combinarMarcaNombre(nombre, marca),
+                        marca = marca,
+                        codigoBarras = codigo,
+                        detalle = detalle
+                    )
+                )
+            }
+            resultados
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
     private fun combinarMarcaNombre(nombre: String, marca: String): String {
         val nombreCapitalizado = nombre.replaceFirstChar { it.uppercaseChar() }
         if (marca.isBlank()) return nombreCapitalizado

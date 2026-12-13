@@ -101,7 +101,10 @@ internal fun PantallaProducto(
 
     var nombre by remember(producto) { mutableStateOf(producto?.nombre ?: nombreInicial) }
     var precioTexto by remember(producto) { mutableStateOf(
-        if (producto != null && producto.ultimoPrecio > 0) "%.0f".format(producto.ultimoPrecio) else ""
+        if (producto != null && producto.ultimoPrecio > 0) {
+            val esPeso = producto.unidadVenta == "kg" || producto.unidadVenta == "1kg"
+            "%.0f".format(if (esPeso) producto.ultimoPrecio * 10.0 else producto.ultimoPrecio)
+        } else ""
     ) }
     var categoria by remember(producto) { mutableStateOf(producto?.categoria ?: "") }
     var detalle by remember(producto) { mutableStateOf(producto?.detalle ?: detalleInicial) }
@@ -167,10 +170,16 @@ internal fun PantallaProducto(
         sugerencias = (delCatalogo + delGlobal).take(8)
     }
 
-    val precioDouble = precioTexto.toDoubleOrNull() ?: 0.0
+    val precioDouble = run {
+        val raw = precioTexto.toDoubleOrNull() ?: 0.0
+        if (unidadVenta == "kg") raw / 10.0 else raw
+    }
     val puedeGuardar = nombre.isNotBlank() && !cargando
 
-    val precioOriginal = if (producto != null && producto.ultimoPrecio > 0) "%.0f".format(producto.ultimoPrecio) else ""
+    val precioOriginal = if (producto != null && producto.ultimoPrecio > 0) {
+        val esPeso = producto.unidadVenta == "kg" || producto.unidadVenta == "1kg"
+        "%.0f".format(if (esPeso) producto.ultimoPrecio * 10.0 else producto.ultimoPrecio)
+    } else ""
     val hayCambios = nombre != (producto?.nombre ?: nombreInicial) ||
         precioTexto != precioOriginal ||
         categoria != (producto?.categoria ?: "") ||
@@ -385,16 +394,29 @@ internal fun PantallaProducto(
                         shape = RoundedCornerShape(14.dp)
                     )
                 }
-                OutlinedTextField(
-                    value = precioTexto,
-                    onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text(if (unidadVenta == "kg") "Precio / 100g $" else "Precio $") },
-                    placeholder = { Text("1500") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp)
-                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    OutlinedTextField(
+                        value = precioTexto,
+                        onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
+                        label = { Text(if (unidadVenta == "kg") "Precio por kg $" else "Precio $") },
+                        placeholder = { Text(if (unidadVenta == "kg") "8000" else "1500") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    if (unidadVenta == "kg") {
+                        val por100g = (precioTexto.toDoubleOrNull() ?: 0.0) / 10.0
+                        if (por100g > 0) {
+                            Text(
+                                "= ${"%.0f".format(por100g)} cada 100g",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 14.dp)
+                            )
+                        }
+                    }
+                }
                 // SegmentedButton unidad
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
@@ -415,7 +437,7 @@ internal fun PantallaProducto(
                             onClick = { unidadVenta = "kg" },
                             shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 14.dp, bottomEnd = 14.dp),
                             modifier = Modifier.height(52.dp)
-                        ) { Text("kg", style = MaterialTheme.typography.labelSmall) }
+                        ) { Icon(Icons.Default.Scale, contentDescription = "Balanza", modifier = Modifier.size(18.dp)) }
                     }
                 }
             }

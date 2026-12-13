@@ -38,7 +38,8 @@ object OpenFoodFactsRepository {
             val marca = product.optString("brands").split(",").firstOrNull()?.trim() ?: ""
             val imagen = product.optString("image_front_small_url")
                 .ifBlank { product.optString("image_url") }
-            val detalle = product.optString("quantity").trim()
+            val quantity = product.optString("quantity").trim()
+            val detalle = if (quantity.isNotBlank()) quantity else extraerTamano(nombre)
             val nombreFinal = combinarMarcaNombre(nombre, marca)
             ProductoExterno(
                 nombre = nombreFinal,
@@ -85,6 +86,11 @@ object OpenFoodFactsRepository {
         } catch (_: Exception) {
             emptyList()
         }
+    }
+
+    private fun extraerTamano(nombre: String): String {
+        val regex = Regex("""(\d+[\.,]?\d*)\s*(ml|ML|l|L|g|G|kg|KG|gr|GR|cc|CC|oz|OZ)\b""")
+        return regex.find(nombre)?.value?.trim() ?: ""
     }
 
     private fun combinarMarcaNombre(nombre: String, marca: String): String {

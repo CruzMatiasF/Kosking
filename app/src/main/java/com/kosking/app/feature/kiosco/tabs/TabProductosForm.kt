@@ -51,8 +51,10 @@ internal fun DialogProducto(
     codigoInicial: String = "",
     nombreInicial: String = "",
     detalleInicial: String = "",
+    productosExistentes: List<Producto> = emptyList(),
     onBuscarGlobal: suspend (String) -> List<String> = { emptyList() },
     onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
+    onEditarProducto: ((Producto) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -66,8 +68,10 @@ internal fun DialogProducto(
             codigoInicial = codigoInicial,
             nombreInicial = nombreInicial,
             detalleInicial = detalleInicial,
+            productosExistentes = productosExistentes,
             onBuscarGlobal = onBuscarGlobal,
             onGuardar = onGuardar,
+            onEditarProducto = onEditarProducto,
             onDismiss = onDismiss
         )
     }
@@ -82,8 +86,10 @@ internal fun PantallaProducto(
     codigoInicial: String = "",
     nombreInicial: String = "",
     detalleInicial: String = "",
+    productosExistentes: List<Producto> = emptyList(),
     onBuscarGlobal: suspend (String) -> List<String>,
     onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
+    onEditarProducto: ((Producto) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -103,6 +109,7 @@ internal fun PantallaProducto(
     var imagenUri by remember { mutableStateOf<Uri?>(null) }
     var mostrarOpcionesImagen by remember { mutableStateOf(false) }
     var mostrarEscanerCodigo by remember { mutableStateOf(false) }
+    var productoDuplicado by remember { mutableStateOf<Producto?>(null) }
 
     val pickerGaleria = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) imagenUri = uri
@@ -142,7 +149,6 @@ internal fun PantallaProducto(
         imagenUri != null
 
     var mostrarDialogDescartar by remember { mutableStateOf(false) }
-    var masOpciones by remember { mutableStateOf(esEdicion) }
 
     BackHandler(enabled = hayCambios) { mostrarDialogDescartar = true }
 
@@ -235,9 +241,10 @@ internal fun PantallaProducto(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+
             // ── Nombre ───────────────────────────────────────────────────
             Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 OutlinedTextField(
@@ -259,7 +266,9 @@ internal fun PantallaProducto(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = if (mostrarSugerencias && sugerencias.isNotEmpty())
+                        RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                    else RoundedCornerShape(14.dp)
                 )
                 AnimatedVisibility(visible = mostrarSugerencias && sugerencias.isNotEmpty()) {
                     Card(
@@ -272,7 +281,6 @@ internal fun PantallaProducto(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        // Separar tamaño del nombre: "Coca Cola 500ml" → nombre="Coca Cola", detalle="500ml"
                                         val partes = separarNombreYTamano(item.nombre)
                                         nombre = partes.first
                                         busqueda = partes.first
@@ -298,39 +306,121 @@ internal fun PantallaProducto(
                 }
             }
 
-            // ── ¿Cómo se vende? ───────────────────────────────────────────
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("¿Cómo se vende?", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = unidadVenta == "", onClick = { unidadVenta = "" }, label = { Text("Por unidad") })
-                    FilterChip(selected = unidadVenta == "kg", onClick = { unidadVenta = "kg" }, label = { Text("Por kilo") })
+            // ── Tamaño + Precio + Unidad en la misma fila ─────────────────
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                if (unidadVenta != "kg") {
+                    OutlinedTextField(
+                        value = detalle,
+                        onValueChange = { detalle = it },
+                        label = { Text("Tamaño") },
+                        placeholder = { Text("500ml, 1L...") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        modifier = Modifier.weight(1.1f),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                }
+                OutlinedTextField(
+                    value = precioTexto,
+                    onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
+                    label = { Text(if (unidadVenta == "kg") "Precio / 100g $" else "Precio $") },
+                    placeholder = { Text("1500") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp)
+                )
+                // SegmentedButton unidad
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "Unidad",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                    SingleChoiceSegmentedButtonRow {
+                        SegmentedButton(
+                            selected = unidadVenta == "",
+                            onClick = { unidadVenta = "" },
+                            shape = RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp, topEnd = 0.dp, bottomEnd = 0.dp),
+                            modifier = Modifier.height(52.dp)
+                        ) { Text("× 1", style = MaterialTheme.typography.labelSmall) }
+                        SegmentedButton(
+                            selected = unidadVenta == "kg",
+                            onClick = { unidadVenta = "kg" },
+                            shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 14.dp, bottomEnd = 14.dp),
+                            modifier = Modifier.height(52.dp)
+                        ) { Text("kg", style = MaterialTheme.typography.labelSmall) }
+                    }
                 }
             }
 
-            // ── Precio ───────────────────────────────────────────────────
-            OutlinedTextField(
-                value = precioTexto,
-                onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
-                label = { Text(if (unidadVenta == "kg") "Precio / 100g $" else "Precio $") },
-                placeholder = { Text(if (unidadVenta == "kg") "Ej: 800 (cada 100g)" else "Ej: 1500") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
-            )
-
-            // ── Tamaño (solo para productos por unidad) ───────────────────
-            if (unidadVenta != "kg") {
+            // ── Código de barras siempre visible ──────────────────────────
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 OutlinedTextField(
-                    value = detalle,
-                    onValueChange = { detalle = it },
-                    label = { Text("Tamaño / variante") },
-                    placeholder = { Text("Ej: 500ml, 1L, 250g, x6") },
+                    value = codigoBarras,
+                    onValueChange = { codigoBarras = it },
+                    label = { Text("Código de barras") },
+                    placeholder = { Text("Escaneá o escribí") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp)
+                )
+                FilledTonalIconButton(
+                    onClick = { mostrarEscanerCodigo = true },
+                    modifier = Modifier.size(52.dp)
+                ) {
+                    Icon(Icons.Default.QrCodeScanner, "Escanear código", Modifier.size(22.dp))
+                }
+            }
+
+            if (mostrarEscanerCodigo) {
+                ScannerDialog(
+                    onCodigo = { code ->
+                        mostrarEscanerCodigo = false
+                        val existente = productosExistentes.firstOrNull {
+                            it.codigoBarras == code && it.id != producto?.id
+                        }
+                        if (existente != null) {
+                            productoDuplicado = existente
+                        } else {
+                            codigoBarras = code
+                        }
+                    },
+                    onDismiss = { mostrarEscanerCodigo = false }
+                )
+            }
+
+            if (productoDuplicado != null) {
+                val dup = productoDuplicado!!
+                AlertDialog(
+                    onDismissRequest = { productoDuplicado = null },
+                    icon = { Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.tertiary) },
+                    title = { Text("Producto ya existe") },
+                    text = {
+                        Text("Ya tenés \"${dup.nombre}${if (dup.detalle.isNotBlank()) " ${dup.detalle}" else ""}\" con ese código de barras.")
+                    },
+                    confirmButton = {
+                        if (onEditarProducto != null) {
+                            Button(onClick = {
+                                productoDuplicado = null
+                                onEditarProducto(dup)
+                            }) { Text("Ir a ese producto") }
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = {
+                            codigoBarras = dup.codigoBarras
+                            productoDuplicado = null
+                        }) { Text("Usar igual") }
+                    }
                 )
             }
 
@@ -362,100 +452,64 @@ internal fun PantallaProducto(
                 }
             }
 
-            // ── Más opciones ─────────────────────────────────────────────
-            HorizontalDivider()
-            Row(
+            // ── Foto: recuadro punteado ───────────────────────────────────
+            val imagenActual = imagenUri
+            val urlExistente = producto?.imagenUrl?.takeIf { it.isNotBlank() }
+            val mostrarImagen = imagenActual != null && imagenActual != Uri.EMPTY
+            val mostrarUrlExistente = !mostrarImagen && imagenActual != Uri.EMPTY && urlExistente != null
+
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { masOpciones = !masOpciones }
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .height(if (mostrarImagen || mostrarUrlExistente) 140.dp else 100.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .then(
+                        if (mostrarImagen || mostrarUrlExistente)
+                            Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                        else
+                            Modifier.border(
+                                width = 1.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                    )
+                    .clickable { mostrarOpcionesImagen = true },
+                contentAlignment = Alignment.Center
             ) {
-                Text("Más opciones", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Icon(
-                    if (masOpciones) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            AnimatedVisibility(visible = masOpciones) {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    // ── Imagen ────────────────────────────────────────────
-                    val imagenActual = imagenUri
-                    val urlExistente = producto?.imagenUrl?.takeIf { it.isNotBlank() }
-                    val mostrarImagen = imagenActual != null && imagenActual != Uri.EMPTY
-                    val mostrarUrlExistente = !mostrarImagen && imagenActual != Uri.EMPTY && urlExistente != null
+                when {
+                    mostrarImagen -> AsyncImage(
+                        model = ImageRequest.Builder(context).data(imagenActual).crossfade(true).build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    mostrarUrlExistente -> AsyncImage(
+                        model = ImageRequest.Builder(context).data(urlExistente).crossfade(true).build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    else -> Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(Icons.Default.AddAPhoto, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Tocar para agregar foto", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Opcional", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                    }
+                }
+                if (mostrarImagen || mostrarUrlExistente) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(130.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
-                            .clickable { mostrarOpcionesImagen = true },
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                            .size(28.dp).clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        when {
-                            mostrarImagen -> AsyncImage(
-                                model = ImageRequest.Builder(context).data(imagenActual).crossfade(true).build(),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            mostrarUrlExistente -> AsyncImage(
-                                model = ImageRequest.Builder(context).data(urlExistente).crossfade(true).build(),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            else -> Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(Icons.Default.AddAPhoto, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("Agregar foto", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        if (mostrarImagen || mostrarUrlExistente) {
-                            Box(
-                                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
-                                    .size(28.dp).clip(RoundedCornerShape(50))
-                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Default.Edit, "Cambiar foto", Modifier.size(14.dp))
-                            }
-                        }
+                        Icon(Icons.Default.Edit, "Cambiar foto", Modifier.size(14.dp))
                     }
-
-                    // ── Código de barras ──────────────────────────────────
-                    OutlinedTextField(
-                        value = codigoBarras,
-                        onValueChange = { codigoBarras = it },
-                        label = { Text("Código de barras") },
-                        placeholder = { Text("Escaneá o escribí el código") },
-                        singleLine = true,
-                        trailingIcon = {
-                            IconButton(onClick = { mostrarEscanerCodigo = true }) {
-                                Icon(Icons.Default.QrCode, "Escanear código")
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
-                    )
-
-                    if (mostrarEscanerCodigo) {
-                        ScannerDialog(
-                            onCodigo = { code -> codigoBarras = code },
-                            onDismiss = { mostrarEscanerCodigo = false }
-                        )
-                    }
-
                 }
             }
+
         }
     }
 }

@@ -183,7 +183,16 @@ fun TabProductos(
             codigoInicial = if (editando == null) codigoEscaneado else "",
             nombreInicial = if (editando == null) nombreEscaneado else "",
             detalleInicial = if (editando == null) detalleEscaneado else "",
+            productosExistentes = productos,
             onBuscarGlobal = onBuscarGlobal,
+            onEditarProducto = { prod ->
+                mostrarDialog = false
+                codigoEscaneado = ""
+                nombreEscaneado = ""
+                detalleEscaneado = ""
+                editando = prod
+                mostrarDialog = true
+            },
             onGuardar = { nombre, precio, categoria, imagenUri, codigoBarras, detalle, unidadVenta ->
                 onGuardar(nombre, precio, categoria, editando?.id, imagenUri, codigoBarras, detalle, unidadVenta) {
                     val desdeEscaner = viaEscaner

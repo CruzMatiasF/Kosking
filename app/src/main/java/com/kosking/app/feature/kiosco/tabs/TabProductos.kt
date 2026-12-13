@@ -194,7 +194,7 @@ fun TabProductos(
                 mostrarDialog = true
             },
             onGuardar = { nombre, precio, categoria, imagenUri, codigoBarras, detalle, unidadVenta ->
-                if (viaEscaner && nombreEscaneado.isNotBlank() && codigoBarras.isNotBlank()) {
+                if (viaEscaner && nombre.isNotBlank() && codigoBarras.isNotBlank()) {
                     scope.launch {
                         CatalogoRepository.guardarDesdeEscaneo(nombre.trim(), categoria, codigoBarras.trim())
                     }

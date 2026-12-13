@@ -149,7 +149,7 @@ internal fun PantallaProducto(
                 val ext = try { OpenFoodFactsRepository.buscarPorCodigo(busqueda) } catch (_: Exception) { null }
                 if (ext != null) {
                     nombre = ext.nombre
-                    if (detalle.isBlank() && ext.detalle.isNotBlank()) detalle = ext.detalle
+                    if (ext.detalle.isNotBlank()) detalle = ext.detalle
                     vioDeOpenFood = true
                 } else {
                     nombre = ""
@@ -467,7 +467,7 @@ internal fun PantallaProducto(
                                     busqueda = ext.nombre
                                     mostrarSugerencias = false
                                     vioDeOpenFood = true
-                                    if (detalle.isBlank() && ext.detalle.isNotBlank()) detalle = ext.detalle
+                                    if (ext.detalle.isNotBlank()) detalle = ext.detalle
                                 }
                                 buscandoOpenFood = false
                             }

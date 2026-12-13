@@ -324,17 +324,11 @@ internal fun PantallaProducto(
                                 }
                             }
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         shape = if (mostrarSugerencias && sugerencias.isNotEmpty())
                             RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
                         else RoundedCornerShape(14.dp)
                     )
-                    FilledTonalIconButton(
-                        onClick = { mostrarEscanerCodigo = true },
-                        modifier = Modifier.size(52.dp)
-                    ) {
-                        Icon(Icons.Default.QrCodeScanner, "Escanear", Modifier.size(22.dp))
-                    }
                 }
                 AnimatedVisibility(visible = buscandoOpenFood) {
                     Column {
@@ -447,19 +441,6 @@ internal fun PantallaProducto(
                     }
                 }
             }
-
-            // ── Código de barras (siempre visible) ────────────────────────
-            OutlinedTextField(
-                value = codigoBarras,
-                onValueChange = { codigoBarras = it },
-                label = { Text("Código de barras") },
-                placeholder = { Text("Opcional") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                leadingIcon = { Icon(Icons.Default.QrCode, null, Modifier.size(18.dp)) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
-            )
 
             if (mostrarEscanerCodigo) {
                 ScannerDialog(
@@ -601,6 +582,24 @@ internal fun PantallaProducto(
                     }
                 }
             }
+
+            // ── Código de barras ──────────────────────────────────────────
+            OutlinedTextField(
+                value = codigoBarras,
+                onValueChange = { codigoBarras = it },
+                label = { Text("Código de barras") },
+                placeholder = { Text("Opcional") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                leadingIcon = { Icon(Icons.Default.QrCode, null, Modifier.size(18.dp)) },
+                trailingIcon = {
+                    IconButton(onClick = { mostrarEscanerCodigo = true }) {
+                        Icon(Icons.Default.QrCodeScanner, "Escanear", Modifier.size(20.dp))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            )
 
         }
     }

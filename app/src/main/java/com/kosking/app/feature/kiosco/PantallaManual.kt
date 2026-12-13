@@ -85,8 +85,6 @@ fun PantallaManual(
     val hayItems = carritos.any { it.items.isNotEmpty() }
     fun intentarSalir() { if (hayItems) mostrarDialogoSalir = true else onDismiss() }
 
-    BackHandler { intentarSalir() }
-
     if (mostrarDialogoSalir) {
         AlertDialog(
             onDismissRequest = { mostrarDialogoSalir = false },
@@ -285,6 +283,8 @@ fun PantallaManual(
             decorFitsSystemWindows = false
         )
     ) {
+        BackHandler { intentarSalir() }
+
         // ── Pantalla de éxito / comprobante ────────────────────────────────
         exitoVenta?.let { (items, _) ->
             PantallaExitoAnotacion(

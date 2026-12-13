@@ -289,8 +289,8 @@ fun PantallaHome(
                             esEmpleado = esEmpleado,
                             vm = productosVm,
                             onBuscarGlobal = { query -> productosVm.buscarProductosGlobales(query) },
-                            onGuardar = { nombre, precio, _, productoId, uri, codigoBarras, detalle, unidadVenta, onExito ->
-                                productosVm.guardarProducto(nombre, precio, productoId, "", uri, codigoBarras = codigoBarras, detalle = detalle, unidadVenta = unidadVenta, onExito = onExito)
+                            onGuardar = { nombre, precio, categoria, productoId, uri, codigoBarras, detalle, unidadVenta, onExito ->
+                                productosVm.guardarProducto(nombre, precio, productoId, categoria, uri, codigoBarras = codigoBarras, detalle = detalle, unidadVenta = unidadVenta, onExito = onExito)
                             },
                             onEliminar = { productosVm.eliminarProducto(it) },
                             onVolver = { vistaDueno = NavDueno.Panel }

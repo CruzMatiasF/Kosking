@@ -36,10 +36,13 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kosking.app.datos.CatalogoRepository
 import com.kosking.app.datos.ItemCatalogo
+import com.kosking.app.datos.OpenFoodFactsRepository
 import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Producto
 import com.kosking.app.scanner.components.ScannerDialog
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,6 +97,7 @@ internal fun PantallaProducto(
 ) {
     val context = LocalContext.current
     val esEdicion = producto != null
+    val scope = rememberCoroutineScope()
 
     var nombre by remember(producto) { mutableStateOf(producto?.nombre ?: nombreInicial) }
     var precioTexto by remember(producto) { mutableStateOf(
@@ -110,6 +114,8 @@ internal fun PantallaProducto(
     var mostrarOpcionesImagen by remember { mutableStateOf(false) }
     var mostrarEscanerCodigo by remember { mutableStateOf(false) }
     var productoDuplicado by remember { mutableStateOf<Producto?>(null) }
+    var buscandoOpenFood by remember { mutableStateOf(false) }
+    var vioDeOpenFood by remember { mutableStateOf(false) }
 
     val pickerGaleria = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) imagenUri = uri
@@ -124,6 +130,33 @@ internal fun PantallaProducto(
     }
 
     LaunchedEffect(busqueda) {
+        // Si parece código de barras (8+ dígitos), buscar en OpenFoodFacts
+        val esCodigo = busqueda.length >= 8 && busqueda.all { it.isDigit() }
+        if (esCodigo) {
+            sugerencias = emptyList()
+            mostrarSugerencias = false
+            delay(600) // esperar a que terminen de escribir
+            if (busqueda.length < 8 || !busqueda.all { it.isDigit() }) return@LaunchedEffect
+            val existente = productosExistentes.firstOrNull { it.codigoBarras == busqueda && it.id != producto?.id }
+            if (existente != null) {
+                productoDuplicado = existente
+            } else {
+                codigoBarras = busqueda
+                buscandoOpenFood = true
+                val ext = try { OpenFoodFactsRepository.buscarPorCodigo(busqueda) } catch (_: Exception) { null }
+                if (ext != null) {
+                    nombre = ext.nombre
+                    busqueda = ext.nombre
+                    if (detalle.isBlank() && ext.detalle.isNotBlank()) detalle = ext.detalle
+                    vioDeOpenFood = true
+                } else {
+                    nombre = ""
+                    busqueda = ""
+                }
+                buscandoOpenFood = false
+            }
+            return@LaunchedEffect
+        }
         if (busqueda.length < 2) { sugerencias = emptyList(); return@LaunchedEffect }
         delay(300)
         val delCatalogo = CatalogoRepository.buscar(context, busqueda)
@@ -222,7 +255,16 @@ internal fun PantallaProducto(
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Button(
-                    onClick = { onGuardar(nombre.trim(), precioDouble, categoria, imagenUri, codigoBarras.trim(), detalle.trim(), unidadVenta) },
+                    onClick = {
+                        val nombreFinal = nombre.trim()
+                        val codigoFinal = codigoBarras.trim()
+                        if (vioDeOpenFood && codigoFinal.isNotBlank()) {
+                            scope.launch {
+                                CatalogoRepository.guardarDesdeEscaneo(nombreFinal, categoria, codigoFinal)
+                            }
+                        }
+                        onGuardar(nombreFinal, precioDouble, categoria, imagenUri, codigoFinal, detalle.trim(), unidadVenta)
+                    },
                     enabled = puedeGuardar,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(14.dp)
@@ -245,31 +287,53 @@ internal fun PantallaProducto(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
 
-            // ── Nombre ───────────────────────────────────────────────────
+            // ── Nombre + botón cámara ─────────────────────────────────────
             Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                OutlinedTextField(
-                    value = if (mostrarSugerencias) busqueda else nombre,
-                    onValueChange = { v ->
-                        busqueda = v
-                        nombre = v
-                        mostrarSugerencias = v.isNotBlank()
-                    },
-                    label = { Text("Nombre del producto") },
-                    placeholder = { Text("Buscá o escribí el nombre") },
-                    singleLine = true,
-                    leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(20.dp)) },
-                    trailingIcon = {
-                        if (nombre.isNotBlank()) {
-                            IconButton(onClick = { nombre = ""; busqueda = ""; mostrarSugerencias = false }) {
-                                Icon(Icons.Default.Close, null, Modifier.size(18.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = if (mostrarSugerencias) busqueda else nombre,
+                        onValueChange = { v ->
+                            busqueda = v
+                            nombre = v
+                            mostrarSugerencias = v.isNotBlank() && !v.all { it.isDigit() }
+                        },
+                        label = { Text("Nombre o código de barras") },
+                        placeholder = { Text("Buscá, escribí o escaneá") },
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(20.dp)) },
+                        trailingIcon = {
+                            if (nombre.isNotBlank() || busqueda.isNotBlank()) {
+                                IconButton(onClick = { nombre = ""; busqueda = ""; codigoBarras = ""; mostrarSugerencias = false; vioDeOpenFood = false }) {
+                                    Icon(Icons.Default.Close, null, Modifier.size(18.dp))
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = if (mostrarSugerencias && sugerencias.isNotEmpty())
-                        RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-                    else RoundedCornerShape(14.dp)
-                )
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = if (mostrarSugerencias && sugerencias.isNotEmpty())
+                            RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                        else RoundedCornerShape(14.dp)
+                    )
+                    FilledTonalIconButton(
+                        onClick = { mostrarEscanerCodigo = true },
+                        modifier = Modifier.size(52.dp)
+                    ) {
+                        Icon(Icons.Default.QrCodeScanner, "Escanear", Modifier.size(22.dp))
+                    }
+                }
+                AnimatedVisibility(visible = buscandoOpenFood) {
+                    Column {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                        Text(
+                            "Buscando producto...",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp, start = 2.dp)
+                        )
+                    }
+                }
                 AnimatedVisibility(visible = mostrarSugerencias && sugerencias.isNotEmpty()) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -358,28 +422,18 @@ internal fun PantallaProducto(
                 }
             }
 
-            // ── Código de barras siempre visible ──────────────────────────
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = codigoBarras,
-                    onValueChange = { codigoBarras = it },
-                    label = { Text("Código de barras") },
-                    placeholder = { Text("Escaneá o escribí") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp)
-                )
-                FilledTonalIconButton(
-                    onClick = { mostrarEscanerCodigo = true },
-                    modifier = Modifier.size(52.dp)
-                ) {
-                    Icon(Icons.Default.QrCodeScanner, "Escanear código", Modifier.size(22.dp))
-                }
-            }
+            // ── Código de barras (siempre visible) ────────────────────────
+            OutlinedTextField(
+                value = codigoBarras,
+                onValueChange = { codigoBarras = it },
+                label = { Text("Código de barras") },
+                placeholder = { Text("Opcional") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                leadingIcon = { Icon(Icons.Default.QrCode, null, Modifier.size(18.dp)) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            )
 
             if (mostrarEscanerCodigo) {
                 ScannerDialog(
@@ -392,6 +446,19 @@ internal fun PantallaProducto(
                             productoDuplicado = existente
                         } else {
                             codigoBarras = code
+                            buscandoOpenFood = true
+                            scope.launch {
+                                val ext = try { OpenFoodFactsRepository.buscarPorCodigo(code) } catch (_: Exception) { null }
+                                if (ext != null) {
+                                    if (nombre.isBlank()) {
+                                        nombre = ext.nombre
+                                        busqueda = ext.nombre
+                                        vioDeOpenFood = true
+                                    }
+                                    if (detalle.isBlank() && ext.detalle.isNotBlank()) detalle = ext.detalle
+                                }
+                                buscandoOpenFood = false
+                            }
                         }
                     },
                     onDismiss = { mostrarEscanerCodigo = false }

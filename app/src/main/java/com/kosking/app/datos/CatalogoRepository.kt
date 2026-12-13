@@ -58,6 +58,23 @@ object CatalogoRepository {
         }
     }
 
+    suspend fun guardarDesdeEscaneo(nombre: String, categoria: String, codigoBarras: String) {
+        if (nombre.length < 3) return
+        if (codigoBarras.isBlank()) return
+        try {
+            val ref = db.collection("catalogo_base").document(codigoBarras)
+            val snap = ref.get().await()
+            if (snap.exists()) return  // ya está, no sobreescribir
+            ref.set(mapOf(
+                "nombre" to nombre.trim(),
+                "categoria" to categoria.trim(),
+                "codigoBarras" to codigoBarras,
+                "fuente" to "openfoodfacts"
+            )).await()
+            cache = null  // invalidar cache para que aparezca en próximas búsquedas
+        } catch (_: Exception) {}
+    }
+
     private fun cargarDelJson(context: Context): List<ItemCatalogo> {
         return try {
             val json = context.assets.open("catalogo.json").bufferedReader().readText()

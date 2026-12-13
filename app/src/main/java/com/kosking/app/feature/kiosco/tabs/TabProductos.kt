@@ -194,6 +194,11 @@ fun TabProductos(
                 mostrarDialog = true
             },
             onGuardar = { nombre, precio, categoria, imagenUri, codigoBarras, detalle, unidadVenta ->
+                if (viaEscaner && nombreEscaneado.isNotBlank() && codigoBarras.isNotBlank()) {
+                    scope.launch {
+                        CatalogoRepository.guardarDesdeEscaneo(nombre.trim(), categoria, codigoBarras.trim())
+                    }
+                }
                 onGuardar(nombre, precio, categoria, editando?.id, imagenUri, codigoBarras, detalle, unidadVenta) {
                     val desdeEscaner = viaEscaner
                     ultimaEdicion = editando?.copy(

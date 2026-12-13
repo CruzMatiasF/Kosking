@@ -47,12 +47,13 @@ object CatalogoRepository {
                 .orderBy("categoria")
                 .limit(500)
                 .get().await()
-            snap.documents.map {
+            val items = snap.documents.map {
                 ItemCatalogo(
                     nombre = it.getString("nombre") ?: "",
                     categoria = it.getString("categoria") ?: ""
                 )
             }.filter { it.nombre.isNotBlank() }
+            if (items.isEmpty()) cargarDelJson(context) else items
         } catch (e: Exception) {
             cargarDelJson(context)
         }

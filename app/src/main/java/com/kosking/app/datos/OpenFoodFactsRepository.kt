@@ -39,8 +39,9 @@ object OpenFoodFactsRepository {
             val imagen = product.optString("image_front_small_url")
                 .ifBlank { product.optString("image_url") }
             val detalle = product.optString("quantity").trim()
+            val nombreFinal = combinarMarcaNombre(nombre, marca)
             ProductoExterno(
-                nombre = nombre.replaceFirstChar { it.uppercaseChar() },
+                nombre = nombreFinal,
                 marca = marca,
                 codigoBarras = codigo,
                 imagenUrl = imagen,
@@ -49,5 +50,12 @@ object OpenFoodFactsRepository {
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun combinarMarcaNombre(nombre: String, marca: String): String {
+        val nombreCapitalizado = nombre.replaceFirstChar { it.uppercaseChar() }
+        if (marca.isBlank()) return nombreCapitalizado
+        if (nombreCapitalizado.contains(marca, ignoreCase = true)) return nombreCapitalizado
+        return "${marca.replaceFirstChar { it.uppercaseChar() }} $nombreCapitalizado"
     }
 }

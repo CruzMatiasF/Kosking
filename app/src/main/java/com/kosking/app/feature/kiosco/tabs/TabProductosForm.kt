@@ -463,10 +463,10 @@ internal fun PantallaProducto(
                             scope.launch {
                                 val ext = try { OpenFoodFactsRepository.buscarPorCodigo(code) } catch (_: Exception) { null }
                                 if (ext != null) {
-                                    if (nombre.isBlank()) {
-                                        nombre = ext.nombre
-                                        vioDeOpenFood = true
-                                    }
+                                    nombre = ext.nombre
+                                    busqueda = ext.nombre
+                                    mostrarSugerencias = false
+                                    vioDeOpenFood = true
                                     if (detalle.isBlank() && ext.detalle.isNotBlank()) detalle = ext.detalle
                                 }
                                 buscandoOpenFood = false

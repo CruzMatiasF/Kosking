@@ -339,8 +339,8 @@ internal fun PantallaProducto(
                             nombre = v
                             mostrarSugerencias = v.isNotBlank() && !v.all { it.isDigit() }
                         },
-                        label = { Text("Nombre o código de barras") },
-                        placeholder = { Text("Buscá, escribí o escaneá") },
+                        label = { Text("Nombre del producto") },
+                        placeholder = { Text("Escribí o buscá") },
                         singleLine = true,
                         leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(20.dp)) },
                         trailingIcon = {
@@ -396,14 +396,7 @@ internal fun PantallaProducto(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(item.nombre, style = MaterialTheme.typography.bodyMedium)
-                                    if (item.codigoBarras.isNotBlank()) {
-                                        Text(item.codigoBarras,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary)
-                                    }
-                                }
+                                Text(item.nombre, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                                 if (item.categoria.isNotBlank()) {
                                     Text(
                                         item.categoria,

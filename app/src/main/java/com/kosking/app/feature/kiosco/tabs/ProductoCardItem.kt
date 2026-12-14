@@ -34,6 +34,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kosking.app.modelo.Producto
 import com.kosking.app.modelo.esPorPeso
+import com.kosking.app.modelo.precioDisplay
 
 @Composable
 internal fun ProductoCard(
@@ -141,7 +142,7 @@ internal fun ProductoCard(
                         Row(verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                "$${"%.0f".format(if (prod.esPorPeso) prod.ultimoPrecio * 10 else prod.ultimoPrecio)}${if (prod.esPorPeso) "/kg" else ""}",
+                                prod.precioDisplay,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
                                 modifier = if (!esEmpleado) Modifier.clickable { editandoPrecio = true } else Modifier)
@@ -286,7 +287,7 @@ internal fun ProductoListItem(
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            "$${"%.0f".format(if (prod.esPorPeso) prod.ultimoPrecio * 10 else prod.ultimoPrecio)}${if (prod.esPorPeso) "/kg" else ""}",
+                            prod.precioDisplay,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,

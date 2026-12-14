@@ -22,6 +22,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kosking.app.modelo.Producto
 import com.kosking.app.modelo.esPorPeso
+import com.kosking.app.modelo.precioDisplay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -152,7 +153,7 @@ internal fun ScannerProductoCard(
                     Spacer(Modifier.weight(1f))
                 if (prod.ultimoPrecio > 0) {
                     Text(
-                        "$${"%.0f".format(if (prod.esPorPeso) prod.ultimoPrecio * 10 else prod.ultimoPrecio)}${if (prod.esPorPeso) "/kg" else ""}",
+                        prod.precioDisplay,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (cantEnCarrito > 0)

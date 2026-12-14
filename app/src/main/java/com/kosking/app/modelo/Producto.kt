@@ -18,3 +18,5 @@ data class Producto(
 
 val Producto.esPorPeso: Boolean get() = unidadVenta == "kg" || unidadVenta == "1kg"
 val Producto.divisorPeso: Double get() = 100.0
+val Producto.precioDisplay: String get() = if (ultimoPrecio <= 0) "—" else
+    "$${"%.0f".format(if (esPorPeso) ultimoPrecio * 10 else ultimoPrecio)}${if (esPorPeso) "/kg" else ""}"

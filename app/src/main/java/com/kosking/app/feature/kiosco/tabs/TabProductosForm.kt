@@ -39,6 +39,7 @@ import com.kosking.app.datos.ItemCatalogo
 import com.kosking.app.datos.OpenFoodFactsRepository
 import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Producto
+import com.kosking.app.modelo.esPorPeso
 import com.kosking.app.scanner.components.ScannerDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -101,10 +102,9 @@ internal fun PantallaProducto(
 
     var nombre by remember(producto) { mutableStateOf(producto?.nombre ?: nombreInicial) }
     var precioTexto by remember(producto) { mutableStateOf(
-        if (producto != null && producto.ultimoPrecio > 0) {
-            val esPeso = producto.unidadVenta == "kg" || producto.unidadVenta == "1kg"
-            "%.0f".format(if (esPeso) producto.ultimoPrecio * 10.0 else producto.ultimoPrecio)
-        } else ""
+        if (producto != null && producto.ultimoPrecio > 0)
+            "%.0f".format(if (producto.esPorPeso) producto.ultimoPrecio * 10.0 else producto.ultimoPrecio)
+        else ""
     ) }
     var categoria by remember(producto) { mutableStateOf(producto?.categoria ?: "") }
     var detalle by remember(producto) { mutableStateOf(producto?.detalle ?: detalleInicial) }
@@ -182,10 +182,9 @@ internal fun PantallaProducto(
     }
     val puedeGuardar = nombre.isNotBlank() && !cargando
 
-    val precioOriginal = if (producto != null && producto.ultimoPrecio > 0) {
-        val esPeso = producto.unidadVenta == "kg" || producto.unidadVenta == "1kg"
-        "%.0f".format(if (esPeso) producto.ultimoPrecio * 10.0 else producto.ultimoPrecio)
-    } else ""
+    val precioOriginal = if (producto != null && producto.ultimoPrecio > 0)
+        "%.0f".format(if (producto.esPorPeso) producto.ultimoPrecio * 10.0 else producto.ultimoPrecio)
+    else ""
     val hayCambios = nombre != (producto?.nombre ?: nombreInicial) ||
         precioTexto != precioOriginal ||
         categoria != (producto?.categoria ?: "") ||

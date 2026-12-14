@@ -151,6 +151,7 @@ internal fun PantallaProducto(
                     nombre = ext.nombre
                     vioDeOpenFood = true
                     if (ext.detalle.isNotBlank()) detalle = ext.detalle
+                    if (ext.categoria.isNotBlank()) categoria = ext.categoria
                 }
                 buscandoOpenFood = false
             }
@@ -194,7 +195,6 @@ internal fun PantallaProducto(
                 if (tieneCodigo) item.codigoBarras !in codigosEnOpen
                 else CatalogoRepository.normalizar(item.nombre) !in nombresNormOpen
             }
-            val codigosYaCubiertos = (catalogoFiltrado.map { it.codigoBarras } + codigosEnOpen).filter { it.isNotBlank() }.toSet()
             val nombresYaCubiertos = (catalogoFiltrado + codigosOpen).map { CatalogoRepository.normalizar(it.nombre) }.toSet()
             val openSinCodigo = resultadosOpen.filter { it.codigoBarras.isBlank() && CatalogoRepository.normalizar(it.nombre) !in nombresYaCubiertos }
             val nombresFinales = (nombresYaCubiertos + openSinCodigo.map { CatalogoRepository.normalizar(it.nombre) }).toSet()
@@ -548,6 +548,7 @@ internal fun PantallaProducto(
                                     mostrarSugerencias = false
                                     vioDeOpenFood = true
                                     if (ext.detalle.isNotBlank()) detalle = ext.detalle
+                                    if (ext.categoria.isNotBlank()) categoria = ext.categoria
                                 }
                                 buscandoOpenFood = false
                             }

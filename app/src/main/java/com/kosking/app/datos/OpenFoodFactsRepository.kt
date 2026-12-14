@@ -42,14 +42,13 @@ object OpenFoodFactsRepository {
             val quantity = product.optString("quantity").trim()
             val detalle = if (quantity.isNotBlank()) quantity else extraerTamano(nombre)
             val nombreFinal = combinarMarcaNombre(nombre, marca)
-            val categoria = resolverCategoria(product.optString("categories_tags"))
             ProductoExterno(
                 nombre = nombreFinal,
                 marca = marca,
                 codigoBarras = codigo,
                 imagenUrl = imagen,
                 detalle = detalle,
-                categoria = categoria
+                categoria = resolverCategoria(product)
             )
         } catch (_: Exception) {
             null
@@ -76,14 +75,13 @@ object OpenFoodFactsRepository {
                 val marca = p.optString("brands").split(",").firstOrNull()?.trim() ?: ""
                 val detalle = p.optString("quantity").trim()
                 val codigo = p.optString("code").ifBlank { p.optString("_id") }
-                val categoria = resolverCategoria(p.optString("categories_tags"))
                 resultados.add(
                     ProductoExterno(
                         nombre = combinarMarcaNombre(nombre, marca),
                         marca = marca,
                         codigoBarras = codigo,
                         detalle = detalle,
-                        categoria = categoria
+                        categoria = resolverCategoria(p)
                     )
                 )
             }
@@ -136,10 +134,14 @@ object OpenFoodFactsRepository {
         "en:soaps" to "Higiene"
     )
 
-    private fun resolverCategoria(tags: String): String {
-        if (tags.isBlank()) return ""
-        return tags.split(",").map { it.trim() }
-            .firstNotNullOfOrNull { CATEGORIAS[it] } ?: ""
+    private fun resolverCategoria(product: JSONObject): String {
+        val arr = product.optJSONArray("categories_tags") ?: return ""
+        for (i in 0 until arr.length()) {
+            val tag = arr.optString(i)
+            val cat = CATEGORIAS[tag]
+            if (cat != null) return cat
+        }
+        return ""
     }
 
     private fun extraerTamano(nombre: String): String {

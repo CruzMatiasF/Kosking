@@ -166,27 +166,27 @@ internal fun PantallaProducto(
         delay(300)
         val delCatalogo = CatalogoRepository.buscar(context, busqueda)
         val resultadosOpen = try {
-            OpenFoodFactsRepository.buscarPorTexto(busqueda)
-                .map { ItemCatalogo(it.nombre + if (it.detalle.isNotBlank()) " ${it.detalle}" else "", "", it.codigoBarras) }
+            OpenFoodFactsRepository.buscarPorTexto(busqueda).map {
+                val nombreCompleto = it.nombre + if (it.detalle.isNotBlank()) " ${it.detalle}" else ""
+                ItemCatalogo(nombreCompleto, "", it.codigoBarras)
+            }
         } catch (e: Exception) { emptyList() }
-        // Si el catálogo tiene el item pero sin código, tomamos el código de Open
-        val codigosPorNombre = resultadosOpen.filter { it.codigoBarras.isNotBlank() }
-            .associateBy { it.nombre.lowercase() }
-        val catalogoConCodigos = delCatalogo.map { item ->
-            if (item.codigoBarras.isBlank()) {
-                val deOpen = codigosPorNombre[item.nombre.lowercase()]
-                if (deOpen != null) item.copy(codigoBarras = deOpen.codigoBarras) else item
-            } else item
+        // Open tiene prioridad sobre catálogo cuando trae código de barras
+        val codigosOpen = resultadosOpen.filter { it.codigoBarras.isNotBlank() }
+        val nombresConCodigo = codigosOpen.map { it.nombre.lowercase() }.toSet()
+        // Del catálogo solo mostramos los que Open no cubre con código
+        val catalogoFiltrado = delCatalogo.filter { cat ->
+            codigosOpen.none { open -> open.nombre.lowercase().contains(cat.nombre.lowercase()) || cat.nombre.lowercase().contains(open.nombre.lowercase()) }
         }
-        val nombresYaCubiertos = catalogoConCodigos.map { it.nombre.lowercase() }.toSet()
-        val delOpenFood = resultadosOpen.filter { it.nombre.lowercase() !in nombresYaCubiertos }
-        val nombresYaCubiertosConOpenFood = (nombresYaCubiertos + delOpenFood.map { it.nombre.lowercase() }).toSet()
+        val nombresYaCubiertos = (catalogoFiltrado + codigosOpen).map { it.nombre.lowercase() }.toSet()
+        val openSinCodigo = resultadosOpen.filter { it.codigoBarras.isBlank() && it.nombre.lowercase() !in nombresYaCubiertos }
+        val nombresFinales = (nombresYaCubiertos + openSinCodigo.map { it.nombre.lowercase() }).toSet()
         val delGlobal = try {
             onBuscarGlobal(busqueda)
-                .filter { it.lowercase() !in nombresYaCubiertosConOpenFood }
+                .filter { it.lowercase() !in nombresFinales }
                 .map { ItemCatalogo(it, "") }
         } catch (e: Exception) { emptyList() }
-        sugerencias = (catalogoConCodigos + delOpenFood + delGlobal).take(10)
+        sugerencias = (codigosOpen + catalogoFiltrado + openSinCodigo + delGlobal).take(10)
     }
 
     val precioDouble = run {

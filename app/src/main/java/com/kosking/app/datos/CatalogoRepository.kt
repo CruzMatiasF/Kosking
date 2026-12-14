@@ -13,6 +13,21 @@ object CatalogoRepository {
     private var migradoEnEstaSession = false
     private var cacheJson: List<ItemCatalogo>? = null
 
+    suspend fun buscarPorCodigo(codigo: String): ItemCatalogo? {
+        if (codigo.isBlank()) return null
+        return try {
+            val snap = db.collection("catalogo_base").document(codigo).get().await()
+            if (snap.exists()) {
+                val nombre = snap.getString("nombre") ?: return null
+                ItemCatalogo(
+                    nombre = nombre,
+                    categoria = snap.getString("categoria") ?: "",
+                    codigoBarras = codigo
+                )
+            } else null
+        } catch (_: Exception) { null }
+    }
+
     suspend fun buscar(context: Context, query: String): List<ItemCatalogo> {
         if (query.isBlank()) return emptyList()
         val q = normalizar(query)

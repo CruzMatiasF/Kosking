@@ -48,7 +48,6 @@ fun TabProductos(
     mostrarHeader: Boolean = true,
     mostrarDialogExterno: Boolean = false,
     onDismissDialogExterno: () -> Unit = {},
-    onBuscarGlobal: suspend (String) -> List<String> = { emptyList() },
     esEmpleado: Boolean = false,
     tieneLocal: Boolean = true,
     vm: ProductosViewModel? = null,
@@ -136,7 +135,6 @@ fun TabProductos(
             categorias = categoriasParaForm,
             cargando = cargando,
             productosExistentes = productos,
-            onBuscarGlobal = onBuscarGlobal,
             onEditarProducto = { prod ->
                 mostrarDialog = false
                 editando = prod

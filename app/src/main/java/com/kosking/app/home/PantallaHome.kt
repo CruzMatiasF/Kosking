@@ -291,7 +291,6 @@ fun PantallaHome(
                             tieneLocal = esDueno || esEmpleado,
                             esEmpleado = esEmpleado,
                             vm = productosVm,
-                            onBuscarGlobal = { query -> productosVm.buscarProductosGlobales(query) },
                             onGuardar = { nombre, precio, categoria, productoId, uri, codigoBarras, detalle, unidadVenta, onExito, onError ->
                                 productosVm.guardarProducto(nombre, precio, productoId, categoria, uri, codigoBarras = codigoBarras, detalle = detalle, unidadVenta = unidadVenta, onExito = onExito, onError = onError)
                             },

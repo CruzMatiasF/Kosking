@@ -36,17 +36,13 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kosking.app.datos.CatalogoRepository
 import com.kosking.app.datos.ItemCatalogo
-import com.kosking.app.datos.OpenFoodFactsRepository
 import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Producto
 import com.kosking.app.modelo.esPorPeso
 import com.kosking.app.scanner.components.ScannerDialog
 import com.kosking.app.util.filtrarDecimal
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.rememberCoroutineScope
 import java.io.File
 
@@ -57,7 +53,6 @@ internal fun DialogProducto(
     categorias: List<CategoriaLocal>,
     cargando: Boolean,
     productosExistentes: List<Producto> = emptyList(),
-    onBuscarGlobal: suspend (String) -> List<String> = { emptyList() },
     onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
     onEditarProducto: ((Producto) -> Unit)? = null,
     resultadoGuardado: Boolean? = null,
@@ -72,7 +67,6 @@ internal fun DialogProducto(
             categorias = categorias,
             cargando = cargando,
             productosExistentes = productosExistentes,
-            onBuscarGlobal = onBuscarGlobal,
             onGuardar = onGuardar,
             onEditarProducto = onEditarProducto,
             resultadoGuardado = resultadoGuardado,
@@ -88,7 +82,6 @@ internal fun PantallaProducto(
     categorias: List<CategoriaLocal>,
     cargando: Boolean,
     productosExistentes: List<Producto> = emptyList(),
-    onBuscarGlobal: suspend (String) -> List<String>,
     onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
     onEditarProducto: ((Producto) -> Unit)? = null,
     resultadoGuardado: Boolean? = null,
@@ -116,7 +109,6 @@ internal fun PantallaProducto(
     var mostrarEscanerCodigo by remember { mutableStateOf(false) }
     var productoDuplicado by remember { mutableStateOf<Producto?>(null) }
     var buscando by remember { mutableStateOf(false) }
-    var guardarEnCatalogo by remember { mutableStateOf(false) }
 
     val pickerGaleria = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) imagenUri = uri
@@ -131,12 +123,11 @@ internal fun PantallaProducto(
     }
 
     LaunchedEffect(busqueda) {
-        // Si parece código de barras (8+ dígitos), buscar en OpenFoodFacts
         val esCodigo = busqueda.length >= 8 && busqueda.all { it.isDigit() }
         if (esCodigo) {
             sugerencias = emptyList()
             mostrarSugerencias = false
-            delay(600) // esperar a que terminen de escribir
+            delay(600)
             if (busqueda.length < 8 || !busqueda.all { it.isDigit() }) return@LaunchedEffect
             val existente = productosExistentes.firstOrNull { it.codigoBarras == busqueda && it.id != producto?.id }
             if (existente != null) {
@@ -144,14 +135,10 @@ internal fun PantallaProducto(
             } else {
                 codigoBarras = busqueda
                 buscando = true
-                val ext = withTimeoutOrNull(3000) {
-                    try { OpenFoodFactsRepository.buscarPorCodigo(busqueda) } catch (_: Exception) { null }
-                }
-                if (ext != null) {
-                    nombre = ext.nombre
-                    guardarEnCatalogo = true
-                    if (ext.detalle.isNotBlank()) detalle = ext.detalle
-                    if (ext.categoria.isNotBlank()) categoria = ext.categoria
+                val item = CatalogoRepository.buscarPorCodigo(busqueda)
+                if (item != null) {
+                    nombre = item.nombre
+                    if (item.categoria.isNotBlank()) categoria = item.categoria
                 }
                 buscando = false
             }
@@ -159,53 +146,9 @@ internal fun PantallaProducto(
         }
         if (busqueda.length < 2) { sugerencias = emptyList(); mostrarSugerencias = false; return@LaunchedEffect }
         delay(300)
-        // Mostrar catálogo rápido primero
-        val delCatalogo = CatalogoRepository.buscar(context, busqueda)
-        if (delCatalogo.isNotEmpty()) {
-            sugerencias = delCatalogo.take(10)
-            mostrarSugerencias = true
-        }
-        // Luego OpenFoodFacts y global en paralelo
-        buscando = true
-        coroutineScope {
-            val openDeferred = async {
-                withTimeoutOrNull(2500) {
-                    try {
-                        OpenFoodFactsRepository.buscarPorTexto(busqueda).map {
-                            val nombreCompleto = it.nombre + if (it.detalle.isNotBlank()) " ${it.detalle}" else ""
-                            ItemCatalogo(nombreCompleto, it.categoria, it.codigoBarras)
-                        }
-                    } catch (e: Exception) { null }
-                } ?: emptyList()
-            }
-            val globalDeferred = async {
-                withTimeoutOrNull(2500) {
-                    try { onBuscarGlobal(busqueda) } catch (e: Exception) { null }
-                } ?: emptyList()
-            }
-            val resultadosOpen = openDeferred.await()
-            val globalNombres = globalDeferred.await()
-
-            val codigosOpen = resultadosOpen.filter { it.codigoBarras.isNotBlank() }
-            // Deduplicar catálogo: primero por código (exacto), luego por nombre normalizado
-            val codigosEnOpen = codigosOpen.map { it.codigoBarras }.toSet()
-            val nombresNormOpen = codigosOpen.map { CatalogoRepository.normalizar(it.nombre) }.toSet()
-            val catalogoFiltrado = delCatalogo.filter { item ->
-                val tieneCodigo = item.codigoBarras.isNotBlank()
-                if (tieneCodigo) item.codigoBarras !in codigosEnOpen
-                else CatalogoRepository.normalizar(item.nombre) !in nombresNormOpen
-            }
-            val nombresYaCubiertos = (catalogoFiltrado + codigosOpen).map { CatalogoRepository.normalizar(it.nombre) }.toSet()
-            val openSinCodigo = resultadosOpen.filter { it.codigoBarras.isBlank() && CatalogoRepository.normalizar(it.nombre) !in nombresYaCubiertos }
-            val nombresFinales = (nombresYaCubiertos + openSinCodigo.map { CatalogoRepository.normalizar(it.nombre) }).toSet()
-            val delGlobal = globalNombres
-                .filter { CatalogoRepository.normalizar(it) !in nombresFinales }
-                .map { ItemCatalogo(it, "otros kioscos") }
-
-            sugerencias = (codigosOpen + catalogoFiltrado + openSinCodigo + delGlobal).take(10)
-            mostrarSugerencias = sugerencias.isNotEmpty()
-        }
-        buscando = false
+        val resultados = CatalogoRepository.buscar(context, busqueda)
+        sugerencias = resultados
+        mostrarSugerencias = resultados.isNotEmpty()
     }
 
     val precioDouble = run {
@@ -307,11 +250,6 @@ internal fun PantallaProducto(
                     onClick = {
                         val nombreFinal = nombre.trim()
                         val codigoFinal = codigoBarras.trim()
-                        if (guardarEnCatalogo) {
-                            scope.launch {
-                                CatalogoRepository.guardarEnCatalogoBase(nombreFinal, categoria, codigoFinal)
-                            }
-                        }
                         onGuardar(nombreFinal, precioDouble, categoria, imagenUri, codigoFinal, detalle.trim(), unidadVenta)
                     },
                     enabled = puedeGuardar && resultadoGuardado == null,
@@ -364,7 +302,7 @@ internal fun PantallaProducto(
                         singleLine = true,
                         trailingIcon = {
                             if (nombre.isNotBlank() || busqueda.isNotBlank()) {
-                                IconButton(onClick = { nombre = ""; busqueda = ""; codigoBarras = ""; mostrarSugerencias = false; guardarEnCatalogo = false }) {
+                                IconButton(onClick = { nombre = ""; busqueda = ""; codigoBarras = ""; mostrarSugerencias = false }) {
                                     Icon(Icons.Default.Close, null, Modifier.size(18.dp))
                                 }
                             }
@@ -410,7 +348,6 @@ internal fun PantallaProducto(
                                         if (item.categoria.isNotBlank()) categoria = item.categoria
                                         if (item.codigoBarras.isNotBlank()) {
                                             codigoBarras = item.codigoBarras
-                                            guardarEnCatalogo = true
                                         }
                                         mostrarSugerencias = false
                                     }
@@ -539,16 +476,12 @@ internal fun PantallaProducto(
                             codigoBarras = code
                             buscando = true
                             scope.launch {
-                                val ext = withTimeoutOrNull(3000) {
-                                    try { OpenFoodFactsRepository.buscarPorCodigo(code) } catch (_: Exception) { null }
-                                }
-                                if (ext != null) {
-                                    nombre = ext.nombre
-                                    busqueda = ext.nombre
+                                val item = CatalogoRepository.buscarPorCodigo(code)
+                                if (item != null) {
+                                    nombre = item.nombre
+                                    busqueda = item.nombre
                                     mostrarSugerencias = false
-                                    guardarEnCatalogo = true
-                                    if (ext.detalle.isNotBlank()) detalle = ext.detalle
-                                    if (ext.categoria.isNotBlank()) categoria = ext.categoria
+                                    if (item.categoria.isNotBlank()) categoria = item.categoria
                                 }
                                 buscando = false
                             }

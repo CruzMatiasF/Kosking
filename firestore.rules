@@ -130,16 +130,20 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Productos globales: solo lectura para usuarios, escritura solo desde admin (consola Firebase)
+    // Productos globales: sin uso activo, solo lectura si es necesario en el futuro
     match /productos_globales/{productoId} {
       allow read:  if isAuth();
       allow write: if false;
     }
 
-    // Catálogo base: solo lectura, nunca escritura desde la app
+    function isAdmin() {
+      return isAuth() && request.auth.token.email == 'matiascf04@gmail.com';
+    }
+
+    // Catálogo base: lectura para todos, escritura solo para el admin
     match /catalogo_base/{productoId} {
       allow read:  if isAuth();
-      allow write: if false;
+      allow write: if isAdmin();
     }
   }
 }

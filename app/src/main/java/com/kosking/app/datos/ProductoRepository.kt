@@ -81,38 +81,4 @@ object ProductoRepository : IProductoRepository {
     }
 
 
-    override suspend fun upsertProductoGlobal(nombre: String) {
-        val normalizado = normalizarNombre(nombre)
-        if (normalizado.isBlank()) return
-        val id = normalizado.lowercase().replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
-        db.collection("productos_globales").document(id)
-            .set(mapOf("nombre" to normalizado, "tokens" to tokenizar(normalizado), "vecesUsado" to FieldValue.increment(1)), SetOptions.merge())
-            .await()
-    }
-
-    override suspend fun syncProductosGlobales(nombres: List<String>) {
-        if (nombres.isEmpty()) return
-        nombres.filter { it.isNotBlank() }
-            .map { normalizarNombre(it) }
-            .distinct()
-            .chunked(500).forEach { lote ->
-                val batch = db.batch()
-                lote.forEach { normalizado ->
-                    val id = normalizado.lowercase().replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
-                    batch.set(
-                        db.collection("productos_globales").document(id),
-                        mapOf("nombre" to normalizado, "tokens" to tokenizar(normalizado), "vecesUsado" to FieldValue.increment(1)),
-                        SetOptions.merge()
-                    )
-                }
-                batch.commit().await()
-            }
-    }
-
-    private fun tokenizar(nombre: String): List<String> =
-        nombre.lowercase().split(" ").filter { it.isNotBlank() }.distinct()
-
-    private fun normalizarNombre(nombre: String): String =
-        nombre.trim().lowercase().split(" ")
-            .joinToString(" ") { it.replaceFirstChar { c -> c.uppercaseChar() } }
 }

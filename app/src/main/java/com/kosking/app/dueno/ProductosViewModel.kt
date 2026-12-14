@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import com.kosking.app.util.UiEvent
 
 @HiltViewModel
@@ -70,7 +69,6 @@ class ProductosViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private var syncProductosHecho = false
     private var categoriasInicializadas = false
 
     init {
@@ -86,16 +84,6 @@ class ProductosViewModel @Inject constructor(
                     ).map { CategoriaLocal(it) }
                     try { localRepo.actualizarLocal(local.copy(categorias = predefinidas)) }
                     catch (e: Exception) { CrashLogger.log(e, "inicializarCategorias") }
-                }
-            }
-        }
-        if (!syncProductosHecho) viewModelScope.launch {
-            val lista = withTimeoutOrNull(10_000L) { productos.first { it.isNotEmpty() } }
-            if (!syncProductosHecho && lista != null) {
-                syncProductosHecho = true
-                launch(Dispatchers.Default) {
-                    try { productoRepo.syncProductosGlobales(lista.map { it.nombre }) }
-                    catch (e: Exception) { CrashLogger.log(e, "syncProductosGlobales") }
                 }
             }
         }
@@ -129,8 +117,6 @@ class ProductosViewModel @Inject constructor(
                     productoRepo.editarProducto(productoId, nombre, precio, categoria, imagenUrl, codigoBarras, detalle, unidadVenta)
                 } else {
                     productoRepo.upsertProducto(localId, nombre, precio, categoria, imagenUrl ?: "", targetId, codigoBarras, detalle, unidadVenta)
-                    try { productoRepo.upsertProductoGlobal(nombre) }
-                    catch (e: Exception) { CrashLogger.log(e, "upsertProductoGlobal") }
                 }
                 onExito()
             } catch (e: Exception) {

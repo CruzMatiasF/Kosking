@@ -166,18 +166,18 @@ internal fun PantallaProducto(
         delay(300)
         val delCatalogo = CatalogoRepository.buscar(context, busqueda)
         val nombresYaCubiertos = delCatalogo.map { it.nombre.lowercase() }.toSet()
-        val delGlobal = try {
-            onBuscarGlobal(busqueda)
-                .filter { it.lowercase() !in nombresYaCubiertos }
-                .map { ItemCatalogo(it, "") }
-        } catch (e: Exception) { emptyList() }
-        val nombresYaCubiertosGlobal = (nombresYaCubiertos + delGlobal.map { it.nombre.lowercase() }).toSet()
         val delOpenFood = try {
             OpenFoodFactsRepository.buscarPorTexto(busqueda)
-                .filter { it.nombre.lowercase() !in nombresYaCubiertosGlobal }
+                .filter { it.nombre.lowercase() !in nombresYaCubiertos }
                 .map { ItemCatalogo(it.nombre + if (it.detalle.isNotBlank()) " ${it.detalle}" else "", "", it.codigoBarras) }
         } catch (e: Exception) { emptyList() }
-        sugerencias = (delCatalogo + delGlobal + delOpenFood).take(10)
+        val nombresYaCubiertosConOpenFood = (nombresYaCubiertos + delOpenFood.map { it.nombre.lowercase() }).toSet()
+        val delGlobal = try {
+            onBuscarGlobal(busqueda)
+                .filter { it.lowercase() !in nombresYaCubiertosConOpenFood }
+                .map { ItemCatalogo(it, "") }
+        } catch (e: Exception) { emptyList() }
+        sugerencias = (delCatalogo + delOpenFood + delGlobal).take(10)
     }
 
     val precioDouble = run {

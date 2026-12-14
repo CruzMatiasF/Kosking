@@ -31,13 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kosking.app.datos.CatalogoRepository
-import com.kosking.app.datos.OpenFoodFactsRepository
-import kotlinx.coroutines.Job
 import com.kosking.app.dueno.ProductosViewModel
 import kotlinx.coroutines.launch
 import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Producto
-import com.kosking.app.scanner.components.ScannerDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,13 +87,9 @@ fun TabProductos(
     var mostrarDialog by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf<Producto?>(null) }
     var ultimaEdicion by remember { mutableStateOf<Producto?>(null) }
-    var mostrarEscanerProducto by remember { mutableStateOf(false) }
     var codigoEscaneado by remember { mutableStateOf("") }
     var nombreEscaneado by remember { mutableStateOf("") }
     var detalleEscaneado by remember { mutableStateOf("") }
-    var buscandoExterno by remember { mutableStateOf(false) }
-    var busquedaExternaJob by remember { mutableStateOf<Job?>(null) }
-    var viaEscaner by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(mostrarDialogExterno) {
         if (mostrarDialogExterno) { editando = null; mostrarDialog = true }
@@ -128,53 +121,6 @@ fun TabProductos(
         try { CatalogoRepository.migrarSiVacio(context) } catch (_: Exception) {}
     }
 
-    if (mostrarEscanerProducto) {
-        ScannerDialog(
-            onCodigo = { code ->
-                mostrarEscanerProducto = false
-                val encontrado = productos.firstOrNull { it.codigoBarras == code }
-                if (encontrado != null) {
-                    editando = encontrado
-                    viaEscaner = true
-                    mostrarDialog = true
-                } else {
-                    codigoEscaneado = code
-                    editando = null
-                    viaEscaner = true
-                    buscandoExterno = true
-                    busquedaExternaJob = scope.launch {
-                        val ext = try { OpenFoodFactsRepository.buscarPorCodigo(code) } catch (_: Exception) { null }
-                        nombreEscaneado = ext?.nombre ?: ""
-                        detalleEscaneado = ext?.detalle ?: ""
-                        buscandoExterno = false
-                        mostrarDialog = true
-                    }
-                }
-            },
-            onDismiss = { mostrarEscanerProducto = false }
-        )
-    }
-
-    if (buscandoExterno) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text("Buscando producto...") },
-            text = {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = {
-                    busquedaExternaJob?.cancel()
-                    buscandoExterno = false
-                    codigoEscaneado = ""
-                }) { Text("Cancelar") }
-            }
-        )
-    }
-
     if (mostrarDialog) {
         DialogProducto(
             producto = editando,
@@ -194,13 +140,12 @@ fun TabProductos(
                 mostrarDialog = true
             },
             onGuardar = { nombre, precio, categoria, imagenUri, codigoBarras, detalle, unidadVenta ->
-                if (viaEscaner && nombre.isNotBlank() && codigoBarras.isNotBlank()) {
+                if (nombre.isNotBlank() && codigoBarras.isNotBlank()) {
                     scope.launch {
                         CatalogoRepository.guardarDesdeEscaneo(nombre.trim(), categoria, codigoBarras.trim())
                     }
                 }
                 onGuardar(nombre, precio, categoria, editando?.id, imagenUri, codigoBarras, detalle, unidadVenta) {
-                    val desdeEscaner = viaEscaner
                     ultimaEdicion = editando?.copy(
                         nombre = nombre.trim(),
                         ultimoPrecio = precio,
@@ -209,24 +154,18 @@ fun TabProductos(
                         unidadVenta = unidadVenta,
                         codigoBarras = codigoBarras.trim()
                     )
-                    mostrarDialog = false
+                    val eraEdicion = editando != null
                     editando = null
                     codigoEscaneado = ""
                     nombreEscaneado = ""
                     detalleEscaneado = ""
-                    viaEscaner = false
-                    if (desdeEscaner) {
-                        mostrarEscanerProducto = true
-                        scope.launch {
-                            val resultado = snackbarHostState.showSnackbar(
-                                message = "Producto guardado",
-                                actionLabel = "Ir a productos",
-                                duration = SnackbarDuration.Short
-                            )
-                            if (resultado == SnackbarResult.ActionPerformed) {
-                                mostrarEscanerProducto = false
-                            }
-                        }
+                    // Si era edición cerramos, si era creación limpiamos y quedamos abiertos
+                    if (eraEdicion) mostrarDialog = false
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            message = if (eraEdicion) "Producto actualizado" else "Producto guardado",
+                            duration = SnackbarDuration.Short
+                        )
                     }
                 }
             },
@@ -236,7 +175,6 @@ fun TabProductos(
                 codigoEscaneado = ""
                 nombreEscaneado = ""
                 detalleEscaneado = ""
-                viaEscaner = false
             }
         )
     }
@@ -267,7 +205,7 @@ fun TabProductos(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (!esEmpleado) {
-                FloatingActionButton(onClick = { viaEscaner = false; editando = null; codigoEscaneado = ""; mostrarDialog = true }) {
+                FloatingActionButton(onClick = { editando = null; codigoEscaneado = ""; mostrarDialog = true }) {
                     Icon(Icons.Default.Add, "Agregar producto")
                 }
             }

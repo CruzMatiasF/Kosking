@@ -56,9 +56,6 @@ internal fun DialogProducto(
     producto: Producto?,
     categorias: List<CategoriaLocal>,
     cargando: Boolean,
-    codigoInicial: String = "",
-    nombreInicial: String = "",
-    detalleInicial: String = "",
     productosExistentes: List<Producto> = emptyList(),
     onBuscarGlobal: suspend (String) -> List<String> = { emptyList() },
     onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
@@ -74,9 +71,6 @@ internal fun DialogProducto(
             producto = producto,
             categorias = categorias,
             cargando = cargando,
-            codigoInicial = codigoInicial,
-            nombreInicial = nombreInicial,
-            detalleInicial = detalleInicial,
             productosExistentes = productosExistentes,
             onBuscarGlobal = onBuscarGlobal,
             onGuardar = onGuardar,
@@ -93,9 +87,6 @@ internal fun PantallaProducto(
     producto: Producto?,
     categorias: List<CategoriaLocal>,
     cargando: Boolean,
-    codigoInicial: String = "",
-    nombreInicial: String = "",
-    detalleInicial: String = "",
     productosExistentes: List<Producto> = emptyList(),
     onBuscarGlobal: suspend (String) -> List<String>,
     onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
@@ -107,17 +98,17 @@ internal fun PantallaProducto(
     val esEdicion = producto != null
     val scope = rememberCoroutineScope()
 
-    var nombre by remember(producto) { mutableStateOf(producto?.nombre ?: nombreInicial) }
+    var nombre by remember(producto) { mutableStateOf(producto?.nombre ?: "") }
     var precioTexto by remember(producto) { mutableStateOf(
         if (producto != null && producto.ultimoPrecio > 0)
             "%.0f".format(if (producto.esPorPeso) producto.ultimoPrecio * 10.0 else producto.ultimoPrecio)
         else ""
     ) }
     var categoria by remember(producto) { mutableStateOf(producto?.categoria ?: "") }
-    var detalle by remember(producto) { mutableStateOf(producto?.detalle ?: detalleInicial) }
-    var codigoBarras by remember(producto) { mutableStateOf(producto?.codigoBarras ?: codigoInicial) }
+    var detalle by remember(producto) { mutableStateOf(producto?.detalle ?: "") }
+    var codigoBarras by remember(producto) { mutableStateOf(producto?.codigoBarras ?: "") }
     var unidadVenta by remember(producto) { mutableStateOf(producto?.unidadVenta ?: "") }
-    var busqueda by remember { mutableStateOf(producto?.nombre ?: nombreInicial) }
+    var busqueda by remember { mutableStateOf(producto?.nombre ?: "") }
     var mostrarSugerencias by remember { mutableStateOf(false) }
     var sugerencias by remember { mutableStateOf(emptyList<ItemCatalogo>()) }
     var imagenUri by remember { mutableStateOf<Uri?>(null) }
@@ -219,11 +210,11 @@ internal fun PantallaProducto(
     val precioOriginal = if (producto != null && producto.ultimoPrecio > 0)
         "%.0f".format(if (producto.esPorPeso) producto.ultimoPrecio * 10.0 else producto.ultimoPrecio)
     else ""
-    val hayCambios = nombre != (producto?.nombre ?: nombreInicial) ||
+    val hayCambios = nombre != (producto?.nombre ?: "") ||
         precioTexto != precioOriginal ||
         categoria != (producto?.categoria ?: "") ||
-        codigoBarras != (producto?.codigoBarras ?: codigoInicial) ||
-        detalle != (producto?.detalle ?: detalleInicial) ||
+        codigoBarras != (producto?.codigoBarras ?: "") ||
+        detalle != (producto?.detalle ?: "") ||
         unidadVenta != (producto?.unidadVenta ?: "") ||
         imagenUri != null
 

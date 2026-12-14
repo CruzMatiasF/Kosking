@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kosking.app.datos.CatalogoRepository
 import com.kosking.app.dueno.ProductosViewModel
-import kotlinx.coroutines.launch
 import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Producto
 
@@ -86,7 +85,6 @@ fun TabProductos(
 
     val context = LocalContext.current
 
-    val scope = rememberCoroutineScope()
     var mostrarDialog by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf<Producto?>(null) }
     var ultimaEdicion by remember { mutableStateOf<Producto?>(null) }
@@ -137,9 +135,6 @@ fun TabProductos(
             producto = editando,
             categorias = categoriasParaForm,
             cargando = cargando,
-            codigoInicial = "",
-            nombreInicial = "",
-            detalleInicial = "",
             productosExistentes = productos,
             onBuscarGlobal = onBuscarGlobal,
             onEditarProducto = { prod ->

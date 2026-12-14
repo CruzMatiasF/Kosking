@@ -353,27 +353,6 @@ internal fun PantallaProducto(
                         Icon(Icons.Default.QrCodeScanner, "Escanear", Modifier.size(22.dp))
                     }
                 }
-                AnimatedVisibility(visible = codigoBarras.isNotBlank() && !mostrarSugerencias) {
-                    Row(
-                        modifier = Modifier.padding(top = 4.dp, start = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(Icons.Default.QrCode, null, Modifier.size(13.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            codigoBarras,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            Icons.Default.Close, "Quitar código",
-                            Modifier.size(13.dp).clickable { codigoBarras = "" },
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
                 AnimatedVisibility(visible = buscandoOpenFood) {
                     Column {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))

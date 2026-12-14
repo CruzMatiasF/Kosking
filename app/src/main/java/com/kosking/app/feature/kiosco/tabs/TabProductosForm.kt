@@ -153,10 +153,9 @@ internal fun PantallaProducto(
                 val ext = try { OpenFoodFactsRepository.buscarPorCodigo(busqueda) } catch (_: Exception) { null }
                 if (ext != null) {
                     nombre = ext.nombre
+                    busqueda = ext.nombre
                     vioDeOpenFood = true
                     if (ext.detalle.isNotBlank()) detalle = ext.detalle
-                } else {
-                    nombre = ""
                 }
                 buscandoOpenFood = false
             }
@@ -173,11 +172,9 @@ internal fun PantallaProducto(
         } catch (e: Exception) { emptyList() }
         // Open tiene prioridad sobre catálogo cuando trae código de barras
         val codigosOpen = resultadosOpen.filter { it.codigoBarras.isNotBlank() }
-        val nombresConCodigo = codigosOpen.map { it.nombre.lowercase() }.toSet()
-        // Del catálogo solo mostramos los que Open no cubre con código
-        val catalogoFiltrado = delCatalogo.filter { cat ->
-            codigosOpen.none { open -> open.nombre.lowercase().contains(cat.nombre.lowercase()) || cat.nombre.lowercase().contains(open.nombre.lowercase()) }
-        }
+        val nombresOpen = codigosOpen.map { it.nombre.lowercase() }.toSet()
+        // Del catálogo solo mostramos los que Open no cubre exactamente
+        val catalogoFiltrado = delCatalogo.filter { it.nombre.lowercase() !in nombresOpen }
         val nombresYaCubiertos = (catalogoFiltrado + codigosOpen).map { it.nombre.lowercase() }.toSet()
         val openSinCodigo = resultadosOpen.filter { it.codigoBarras.isBlank() && it.nombre.lowercase() !in nombresYaCubiertos }
         val nombresFinales = (nombresYaCubiertos + openSinCodigo.map { it.nombre.lowercase() }).toSet()

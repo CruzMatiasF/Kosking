@@ -55,6 +55,7 @@ private val VistaExtraSaver = Saver<VistaExtra, Int>(
             is VistaExtra.AcercaDe         -> 12
             is VistaExtra.Alertas          -> 13
             is VistaExtra.MiPlan           -> 14
+            is VistaExtra.AdminCatalogo    -> 15
         }
     },
     restore = { n ->
@@ -70,6 +71,7 @@ private val VistaExtraSaver = Saver<VistaExtra, Int>(
             12 -> VistaExtra.AcercaDe
             13 -> VistaExtra.Alertas
             14 -> VistaExtra.MiPlan
+            15 -> VistaExtra.AdminCatalogo
             else -> VistaExtra.Ninguna
         }
     }
@@ -88,6 +90,7 @@ internal sealed class VistaExtra {
     object AcercaDe : VistaExtra()
     object Alertas : VistaExtra()
     object MiPlan : VistaExtra()
+    object AdminCatalogo : VistaExtra()
 }
 
 internal enum class TabNav(val titulo: String) {
@@ -379,6 +382,8 @@ fun PantallaHome(
                     onInformacionPersonal = { vistaExtra = VistaExtra.ConfigurarPerfil },
                     onSeguridad = { vistaExtra = VistaExtra.Seguridad },
                     onPrivacidad = { vistaExtra = VistaExtra.Privacidad },
+                    esAdmin = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email == "matiascf04@gmail.com",
+                    onAdminCatalogo = { vistaExtra = VistaExtra.AdminCatalogo },
                 )
                 is VistaExtra.ConfigurarPerfil -> PantallaConfigurarPerfil(
                     nombreActual = nombreUsuario,
@@ -440,6 +445,9 @@ fun PantallaHome(
                 is VistaExtra.MiPlan -> PantallaMiPlan(
                     onVolver = { vistaExtra = VistaExtra.Ninguna },
                     localVm = localVm,
+                )
+                is VistaExtra.AdminCatalogo -> com.kosking.app.admin.PantallaAdminCatalogo(
+                    onVolver = { vistaExtra = VistaExtra.Perfil }
                 )
                 else -> {}
             }

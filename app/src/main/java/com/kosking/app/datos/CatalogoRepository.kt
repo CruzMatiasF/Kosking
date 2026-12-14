@@ -51,6 +51,20 @@ object CatalogoRepository {
         }
     }
 
+    suspend fun guardarProductoAdmin(nombre: String, categoria: String, codigoBarras: String) {
+        if (nombre.length < 2) return
+        val nombreNorm = normalizar(nombre)
+        val docId = if (codigoBarras.isNotBlank()) codigoBarras
+                    else nombreNorm.replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
+        val data = mutableMapOf(
+            "nombre" to nombre.trim(),
+            "nombreNormalizado" to nombreNorm,
+            "categoria" to categoria.trim()
+        )
+        if (codigoBarras.isNotBlank()) data["codigoBarras"] = codigoBarras
+        db.collection("catalogo_base").document(docId).set(data).await()
+    }
+
     suspend fun migrarSiVacio(context: Context) {
         if (migradoEnEstaSession) return
         migradoEnEstaSession = true

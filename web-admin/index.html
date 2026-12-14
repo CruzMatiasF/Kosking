@@ -144,7 +144,6 @@
   window.loginGoogle = async () => {
     try {
       const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ login_hint: ADMIN_EMAIL });
       await signInWithPopup(auth, provider);
     } catch (e) {
       mostrarLoginError("No se pudo iniciar sesión");

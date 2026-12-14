@@ -46,6 +46,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.rememberCoroutineScope
 import java.io.File
 
@@ -152,7 +153,9 @@ internal fun PantallaProducto(
             } else {
                 codigoBarras = busqueda
                 buscandoOpenFood = true
-                val ext = try { OpenFoodFactsRepository.buscarPorCodigo(busqueda) } catch (_: Exception) { null }
+                val ext = withTimeoutOrNull(3000) {
+                    try { OpenFoodFactsRepository.buscarPorCodigo(busqueda) } catch (_: Exception) { null }
+                }
                 if (ext != null) {
                     nombre = ext.nombre
                     vioDeOpenFood = true
@@ -174,15 +177,19 @@ internal fun PantallaProducto(
         buscandoOpenFood = true
         coroutineScope {
             val openDeferred = async {
-                try {
-                    OpenFoodFactsRepository.buscarPorTexto(busqueda).map {
-                        val nombreCompleto = it.nombre + if (it.detalle.isNotBlank()) " ${it.detalle}" else ""
-                        ItemCatalogo(nombreCompleto, "", it.codigoBarras)
-                    }
-                } catch (e: Exception) { emptyList() }
+                withTimeoutOrNull(2500) {
+                    try {
+                        OpenFoodFactsRepository.buscarPorTexto(busqueda).map {
+                            val nombreCompleto = it.nombre + if (it.detalle.isNotBlank()) " ${it.detalle}" else ""
+                            ItemCatalogo(nombreCompleto, "", it.codigoBarras)
+                        }
+                    } catch (e: Exception) { null }
+                } ?: emptyList()
             }
             val globalDeferred = async {
-                try { onBuscarGlobal(busqueda) } catch (e: Exception) { emptyList() }
+                withTimeoutOrNull(2500) {
+                    try { onBuscarGlobal(busqueda) } catch (e: Exception) { null }
+                } ?: emptyList()
             }
             val resultadosOpen = openDeferred.await()
             val globalNombres = globalDeferred.await()
@@ -533,7 +540,9 @@ internal fun PantallaProducto(
                             codigoBarras = code
                             buscandoOpenFood = true
                             scope.launch {
-                                val ext = try { OpenFoodFactsRepository.buscarPorCodigo(code) } catch (_: Exception) { null }
+                                val ext = withTimeoutOrNull(3000) {
+                                    try { OpenFoodFactsRepository.buscarPorCodigo(code) } catch (_: Exception) { null }
+                                }
                                 if (ext != null) {
                                     nombre = ext.nombre
                                     busqueda = ext.nombre

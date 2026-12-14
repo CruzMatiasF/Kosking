@@ -401,6 +401,39 @@ internal fun PantallaProducto(
                 }
             }
 
+            // ── Código de barras ──────────────────────────────────────────
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = codigoBarras,
+                    onValueChange = { codigoBarras = it },
+                    label = { Text("Código de barras") },
+                    placeholder = { Text("Opcional") },
+                    singleLine = true,
+                    readOnly = true,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    trailingIcon = {
+                        if (codigoBarras.isNotBlank()) {
+                            IconButton(onClick = { codigoBarras = "" }) {
+                                Icon(Icons.Default.Close, null, Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                )
+                IconButton(
+                    onClick = { mostrarEscanerCodigo = true },
+                    modifier = Modifier
+                        .size(52.dp)
+                        .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(14.dp))
+                ) {
+                    Icon(Icons.Default.QrCodeScanner, "Escanear código",
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+
             // ── Tamaño + Precio + Unidad en la misma fila ─────────────────
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

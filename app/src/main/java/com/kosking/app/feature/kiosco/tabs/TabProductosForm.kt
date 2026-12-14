@@ -396,7 +396,14 @@ internal fun PantallaProducto(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(item.nombre, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(item.nombre, style = MaterialTheme.typography.bodyMedium)
+                                    if (item.codigoBarras.isNotBlank()) {
+                                        Text(item.codigoBarras,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
                                 Text(
                                     if (item.categoria.isNotBlank()) item.categoria else "otros locales",
                                     style = MaterialTheme.typography.labelSmall,

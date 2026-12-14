@@ -42,6 +42,8 @@ import com.kosking.app.modelo.Producto
 import com.kosking.app.modelo.esPorPeso
 import com.kosking.app.scanner.components.ScannerDialog
 import com.kosking.app.util.filtrarDecimal
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -160,30 +162,40 @@ internal fun PantallaProducto(
             }
             return@LaunchedEffect
         }
-        if (busqueda.length < 2) { sugerencias = emptyList(); return@LaunchedEffect }
+        if (busqueda.length < 2) { sugerencias = emptyList(); mostrarSugerencias = false; return@LaunchedEffect }
         delay(300)
-        val delCatalogo = CatalogoRepository.buscar(context, busqueda)
-        val resultadosOpen = try {
-            OpenFoodFactsRepository.buscarPorTexto(busqueda).map {
-                val nombreCompleto = it.nombre + if (it.detalle.isNotBlank()) " ${it.detalle}" else ""
-                ItemCatalogo(nombreCompleto, "", it.codigoBarras)
+        buscandoOpenFood = true
+        coroutineScope {
+            val catalogoDeferred = async { CatalogoRepository.buscar(context, busqueda) }
+            val openDeferred = async {
+                try {
+                    OpenFoodFactsRepository.buscarPorTexto(busqueda).map {
+                        val nombreCompleto = it.nombre + if (it.detalle.isNotBlank()) " ${it.detalle}" else ""
+                        ItemCatalogo(nombreCompleto, "", it.codigoBarras)
+                    }
+                } catch (e: Exception) { emptyList() }
             }
-        } catch (e: Exception) { emptyList() }
-        // Open tiene prioridad sobre catálogo cuando trae código de barras
-        val codigosOpen = resultadosOpen.filter { it.codigoBarras.isNotBlank() }
-        val nombresOpen = codigosOpen.map { it.nombre.lowercase() }.toSet()
-        // Del catálogo solo mostramos los que Open no cubre exactamente
-        val catalogoFiltrado = delCatalogo.filter { it.nombre.lowercase() !in nombresOpen }
-        val nombresYaCubiertos = (catalogoFiltrado + codigosOpen).map { it.nombre.lowercase() }.toSet()
-        val openSinCodigo = resultadosOpen.filter { it.codigoBarras.isBlank() && it.nombre.lowercase() !in nombresYaCubiertos }
-        val nombresFinales = (nombresYaCubiertos + openSinCodigo.map { it.nombre.lowercase() }).toSet()
-        val delGlobal = try {
-            onBuscarGlobal(busqueda)
+            val globalDeferred = async {
+                try { onBuscarGlobal(busqueda) } catch (e: Exception) { emptyList() }
+            }
+            val delCatalogo = catalogoDeferred.await()
+            val resultadosOpen = openDeferred.await()
+            val globalNombres = globalDeferred.await()
+
+            val codigosOpen = resultadosOpen.filter { it.codigoBarras.isNotBlank() }
+            val nombresOpen = codigosOpen.map { it.nombre.lowercase() }.toSet()
+            val catalogoFiltrado = delCatalogo.filter { it.nombre.lowercase() !in nombresOpen }
+            val nombresYaCubiertos = (catalogoFiltrado + codigosOpen).map { it.nombre.lowercase() }.toSet()
+            val openSinCodigo = resultadosOpen.filter { it.codigoBarras.isBlank() && it.nombre.lowercase() !in nombresYaCubiertos }
+            val nombresFinales = (nombresYaCubiertos + openSinCodigo.map { it.nombre.lowercase() }).toSet()
+            val delGlobal = globalNombres
                 .filter { it.lowercase() !in nombresFinales }
                 .map { ItemCatalogo(it, "otros kioscos") }
-        } catch (e: Exception) { emptyList() }
-        sugerencias = (codigosOpen + catalogoFiltrado + openSinCodigo + delGlobal).take(10)
-        mostrarSugerencias = sugerencias.isNotEmpty()
+
+            sugerencias = (codigosOpen + catalogoFiltrado + openSinCodigo + delGlobal).take(10)
+            mostrarSugerencias = sugerencias.isNotEmpty()
+        }
+        buscandoOpenFood = false
     }
 
     val precioDouble = run {

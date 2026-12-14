@@ -11,6 +11,7 @@ object CatalogoRepository {
 
     private val db = FirebaseFirestore.getInstance()
     private var migradoEnEstaSession = false
+    private var cacheJson: List<ItemCatalogo>? = null
 
     suspend fun buscar(context: Context, query: String): List<ItemCatalogo> {
         if (query.isBlank()) return emptyList()
@@ -29,7 +30,6 @@ object CatalogoRepository {
                     codigoBarras = doc.getString("codigoBarras") ?: ""
                 )
             }
-            // Si Firestore no devuelve nada (aún no hay nombreNormalizado), usar JSON local
             if (deFirestore.isNotEmpty()) deFirestore else buscarEnJson(context, q)
         } catch (e: Exception) {
             buscarEnJson(context, q)
@@ -60,10 +60,8 @@ object CatalogoRepository {
         if (migradoEnEstaSession) return
         migradoEnEstaSession = true
         try {
-            // Chequear si ya tiene nombreNormalizado
             val muestra = db.collection("catalogo_base").limit(1).get().await()
             if (!muestra.isEmpty && muestra.documents.first().getString("nombreNormalizado") != null) return
-            // Migrar: cargar JSON y subir con nombreNormalizado
             val items = cargarDelJson(context)
             if (items.isEmpty()) return
             items.chunked(500).forEach { lote ->
@@ -88,12 +86,11 @@ object CatalogoRepository {
             .replace('á', 'a').replace('é', 'e').replace('í', 'i')
             .replace('ó', 'o').replace('ú', 'u').replace('ü', 'u').replace('ñ', 'n')
 
-    private fun buscarEnJson(context: Context, query: String): List<ItemCatalogo> {
-        return try {
-            cargarDelJson(context).filter { item ->
-                normalizar(item.nombre).split(" ").any { it.startsWith(query) }
-            }.take(10)
-        } catch (e: Exception) { emptyList() }
+    private suspend fun buscarEnJson(context: Context, query: String): List<ItemCatalogo> {
+        val catalogo = cacheJson ?: cargarDelJson(context).also { cacheJson = it }
+        return catalogo.filter { item ->
+            normalizar(item.nombre).split(" ").any { it.startsWith(query) }
+        }.take(10)
     }
 
     private fun cargarDelJson(context: Context): List<ItemCatalogo> {

@@ -304,13 +304,8 @@ fun TabProductos(
                 }
             }
             if (!esEmpleado && tieneLocal) {
-                Row {
-                    IconButton(onClick = { mostrarEscanerProducto = true }) {
-                        Icon(Icons.Default.QrCodeScanner, "Escanear", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    IconButton(onClick = { mostrarCategorias = true }) {
-                        Icon(Icons.AutoMirrored.Filled.Label, "Categorías", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                IconButton(onClick = { mostrarCategorias = true }) {
+                    Icon(Icons.AutoMirrored.Filled.Label, "Categorías", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

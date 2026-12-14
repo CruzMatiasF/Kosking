@@ -358,6 +358,7 @@ internal fun PantallaProducto(
                         onValueChange = { v ->
                             busqueda = v
                             nombre = v
+                            sugerencias = emptyList()
                             mostrarSugerencias = v.isNotBlank() && !v.all { it.isDigit() }
                         },
                         label = { Text("Nombre del producto") },

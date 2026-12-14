@@ -115,8 +115,8 @@ internal fun PantallaProducto(
     var mostrarOpcionesImagen by remember { mutableStateOf(false) }
     var mostrarEscanerCodigo by remember { mutableStateOf(false) }
     var productoDuplicado by remember { mutableStateOf<Producto?>(null) }
-    var buscandoOpenFood by remember { mutableStateOf(false) }
-    var vioDeOpenFood by remember { mutableStateOf(false) }
+    var buscando by remember { mutableStateOf(false) }
+    var guardarEnCatalogo by remember { mutableStateOf(false) }
 
     val pickerGaleria = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) imagenUri = uri
@@ -143,17 +143,17 @@ internal fun PantallaProducto(
                 productoDuplicado = existente
             } else {
                 codigoBarras = busqueda
-                buscandoOpenFood = true
+                buscando = true
                 val ext = withTimeoutOrNull(3000) {
                     try { OpenFoodFactsRepository.buscarPorCodigo(busqueda) } catch (_: Exception) { null }
                 }
                 if (ext != null) {
                     nombre = ext.nombre
-                    vioDeOpenFood = true
+                    guardarEnCatalogo = true
                     if (ext.detalle.isNotBlank()) detalle = ext.detalle
                     if (ext.categoria.isNotBlank()) categoria = ext.categoria
                 }
-                buscandoOpenFood = false
+                buscando = false
             }
             return@LaunchedEffect
         }
@@ -166,7 +166,7 @@ internal fun PantallaProducto(
             mostrarSugerencias = true
         }
         // Luego OpenFoodFacts y global en paralelo
-        buscandoOpenFood = true
+        buscando = true
         coroutineScope {
             val openDeferred = async {
                 withTimeoutOrNull(2500) {
@@ -205,7 +205,7 @@ internal fun PantallaProducto(
             sugerencias = (codigosOpen + catalogoFiltrado + openSinCodigo + delGlobal).take(10)
             mostrarSugerencias = sugerencias.isNotEmpty()
         }
-        buscandoOpenFood = false
+        buscando = false
     }
 
     val precioDouble = run {
@@ -307,9 +307,9 @@ internal fun PantallaProducto(
                     onClick = {
                         val nombreFinal = nombre.trim()
                         val codigoFinal = codigoBarras.trim()
-                        if (vioDeOpenFood) {
+                        if (guardarEnCatalogo) {
                             scope.launch {
-                                CatalogoRepository.guardarDesdeEscaneo(nombreFinal, categoria, codigoFinal)
+                                CatalogoRepository.guardarEnCatalogoBase(nombreFinal, categoria, codigoFinal)
                             }
                         }
                         onGuardar(nombreFinal, precioDouble, categoria, imagenUri, codigoFinal, detalle.trim(), unidadVenta)
@@ -364,7 +364,7 @@ internal fun PantallaProducto(
                         singleLine = true,
                         trailingIcon = {
                             if (nombre.isNotBlank() || busqueda.isNotBlank()) {
-                                IconButton(onClick = { nombre = ""; busqueda = ""; codigoBarras = ""; mostrarSugerencias = false; vioDeOpenFood = false }) {
+                                IconButton(onClick = { nombre = ""; busqueda = ""; codigoBarras = ""; mostrarSugerencias = false; guardarEnCatalogo = false }) {
                                     Icon(Icons.Default.Close, null, Modifier.size(18.dp))
                                 }
                             }
@@ -381,7 +381,7 @@ internal fun PantallaProducto(
                         Icon(Icons.Default.QrCodeScanner, "Escanear", Modifier.size(22.dp))
                     }
                 }
-                AnimatedVisibility(visible = buscandoOpenFood) {
+                AnimatedVisibility(visible = buscando) {
                     Column {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                         Text(
@@ -410,7 +410,7 @@ internal fun PantallaProducto(
                                         if (item.categoria.isNotBlank()) categoria = item.categoria
                                         if (item.codigoBarras.isNotBlank()) {
                                             codigoBarras = item.codigoBarras
-                                            vioDeOpenFood = true
+                                            guardarEnCatalogo = true
                                         }
                                         mostrarSugerencias = false
                                     }
@@ -537,7 +537,7 @@ internal fun PantallaProducto(
                             productoDuplicado = existente
                         } else {
                             codigoBarras = code
-                            buscandoOpenFood = true
+                            buscando = true
                             scope.launch {
                                 val ext = withTimeoutOrNull(3000) {
                                     try { OpenFoodFactsRepository.buscarPorCodigo(code) } catch (_: Exception) { null }
@@ -546,11 +546,11 @@ internal fun PantallaProducto(
                                     nombre = ext.nombre
                                     busqueda = ext.nombre
                                     mostrarSugerencias = false
-                                    vioDeOpenFood = true
+                                    guardarEnCatalogo = true
                                     if (ext.detalle.isNotBlank()) detalle = ext.detalle
                                     if (ext.categoria.isNotBlank()) categoria = ext.categoria
                                 }
-                                buscandoOpenFood = false
+                                buscando = false
                             }
                         }
                     },

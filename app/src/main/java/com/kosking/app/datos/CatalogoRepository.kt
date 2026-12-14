@@ -36,7 +36,7 @@ object CatalogoRepository {
         }
     }
 
-    suspend fun guardarDesdeEscaneo(nombre: String, categoria: String, codigoBarras: String) {
+    suspend fun guardarEnCatalogoBase(nombre: String, categoria: String, codigoBarras: String) {
         if (nombre.length < 3) return
         try {
             val nombreNorm = normalizar(nombre)

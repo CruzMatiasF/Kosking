@@ -7,7 +7,7 @@ import okhttp3.Request
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
-data class ProductoExterno(
+data class ProductoOpen(
     val nombre: String,
     val marca: String = "",
     val codigoBarras: String = "",
@@ -23,7 +23,7 @@ object OpenFoodFactsRepository {
         .readTimeout(5, TimeUnit.SECONDS)
         .build()
 
-    suspend fun buscarPorCodigo(codigo: String): ProductoExterno? = withContext(Dispatchers.IO) {
+    suspend fun buscarPorCodigo(codigo: String): ProductoOpen? = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder()
                 .url("https://world.openfoodfacts.org/api/v0/product/$codigo.json")
@@ -42,7 +42,7 @@ object OpenFoodFactsRepository {
             val quantity = product.optString("quantity").trim()
             val detalle = if (quantity.isNotBlank()) quantity else extraerTamano(nombre)
             val nombreFinal = combinarMarcaNombre(nombre, marca)
-            ProductoExterno(
+            ProductoOpen(
                 nombre = nombreFinal,
                 marca = marca,
                 codigoBarras = codigo,
@@ -55,7 +55,7 @@ object OpenFoodFactsRepository {
         }
     }
 
-    suspend fun buscarPorTexto(query: String): List<ProductoExterno> = withContext(Dispatchers.IO) {
+    suspend fun buscarPorTexto(query: String): List<ProductoOpen> = withContext(Dispatchers.IO) {
         if (query.length < 3) return@withContext emptyList()
         try {
             val q = java.net.URLEncoder.encode(query.trim(), "UTF-8")
@@ -65,7 +65,7 @@ object OpenFoodFactsRepository {
             val response = client.newCall(request).execute().use { it.body?.string() } ?: return@withContext emptyList()
             val json = JSONObject(response)
             val products = json.optJSONArray("products") ?: return@withContext emptyList()
-            val resultados = mutableListOf<ProductoExterno>()
+            val resultados = mutableListOf<ProductoOpen>()
             for (i in 0 until products.length()) {
                 val p = products.optJSONObject(i) ?: continue
                 val nombre = p.optString("product_name_es")
@@ -76,7 +76,7 @@ object OpenFoodFactsRepository {
                 val detalle = p.optString("quantity").trim()
                 val codigo = p.optString("code").ifBlank { p.optString("_id") }
                 resultados.add(
-                    ProductoExterno(
+                    ProductoOpen(
                         nombre = combinarMarcaNombre(nombre, marca),
                         marca = marca,
                         codigoBarras = codigo,

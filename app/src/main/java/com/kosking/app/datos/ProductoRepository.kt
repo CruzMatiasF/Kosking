@@ -15,7 +15,6 @@ import kotlinx.coroutines.tasks.await
 object ProductoRepository : IProductoRepository {
 
     private val db = FirebaseFirestore.getInstance()
-    private var cacheGlobal: List<String>? = null
 
     override fun productosFlow(localId: String): Flow<List<Producto>> = callbackFlow {
         val sub = db.collection("productos")
@@ -81,20 +80,6 @@ object ProductoRepository : IProductoRepository {
         db.collection("productos").document(productoId).delete().await()
     }
 
-    override suspend fun buscarProductosGlobales(query: String): List<String> {
-        if (query.length < 2) return emptyList()
-        val catalogo = cacheGlobal ?: run {
-            val snap = db.collection("productos_globales")
-                .orderBy("vecesUsado", com.google.firebase.firestore.Query.Direction.DESCENDING)
-                .limit(200)
-                .get().await()
-            snap.documents.mapNotNull { it.getString("nombre") }.also { cacheGlobal = it }
-        }
-        val q = query.trim().lowercase()
-        return catalogo.filter { nombre ->
-            nombre.lowercase().split(" ").any { it.startsWith(q) }
-        }.take(10)
-    }
 
     override suspend fun upsertProductoGlobal(nombre: String) {
         val normalizado = normalizarNombre(nombre)
@@ -103,7 +88,6 @@ object ProductoRepository : IProductoRepository {
         db.collection("productos_globales").document(id)
             .set(mapOf("nombre" to normalizado, "tokens" to tokenizar(normalizado), "vecesUsado" to FieldValue.increment(1)), SetOptions.merge())
             .await()
-        cacheGlobal = null
     }
 
     override suspend fun syncProductosGlobales(nombres: List<String>) {

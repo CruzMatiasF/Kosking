@@ -101,9 +101,6 @@ class ProductosViewModel @Inject constructor(
         }
     }
 
-    suspend fun buscarProductosGlobales(query: String): List<String> =
-        productoRepo.buscarProductosGlobales(query)
-
     private suspend fun resolverLocalId(): String? {
         val existing = localIdRepo.localId.value
         if (existing.isNotBlank()) return existing

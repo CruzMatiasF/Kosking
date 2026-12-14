@@ -51,26 +51,6 @@ object CatalogoRepository {
         }
     }
 
-    suspend fun guardarEnCatalogoBase(nombre: String, categoria: String, codigoBarras: String) {
-        if (nombre.length < 3) return
-        try {
-            val nombreNorm = normalizar(nombre)
-            val docId = if (codigoBarras.isNotBlank()) codigoBarras
-                        else nombreNorm.replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
-            val ref = db.collection("catalogo_base").document(docId)
-            val snap = ref.get().await()
-            if (snap.exists()) return
-            val data = mutableMapOf(
-                "nombre" to nombre.trim(),
-                "nombreNormalizado" to nombreNorm,
-                "categoria" to categoria.trim(),
-                "fuente" to "usuario"
-            )
-            if (codigoBarras.isNotBlank()) data["codigoBarras"] = codigoBarras
-            ref.set(data).await()
-        } catch (_: Exception) {}
-    }
-
     suspend fun migrarSiVacio(context: Context) {
         if (migradoEnEstaSession) return
         migradoEnEstaSession = true

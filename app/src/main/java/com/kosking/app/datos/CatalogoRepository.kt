@@ -14,14 +14,14 @@ object CatalogoRepository {
 
     suspend fun buscar(context: Context, query: String): List<ItemCatalogo> {
         if (query.isBlank()) return emptyList()
-        val q = query.trim().lowercase()
+        val q = normalizar(query)
         return try {
             val snap = db.collection("catalogo_base")
                 .whereGreaterThanOrEqualTo("nombreNormalizado", q)
                 .whereLessThanOrEqualTo("nombreNormalizado", q + "")
                 .limit(10)
                 .get().await()
-            snap.documents.mapNotNull { doc ->
+            val deFirestore = snap.documents.mapNotNull { doc ->
                 val nombre = doc.getString("nombre") ?: return@mapNotNull null
                 ItemCatalogo(
                     nombre = nombre,
@@ -29,8 +29,9 @@ object CatalogoRepository {
                     codigoBarras = doc.getString("codigoBarras") ?: ""
                 )
             }
+            // Si Firestore no devuelve nada (aún no hay nombreNormalizado), usar JSON local
+            if (deFirestore.isNotEmpty()) deFirestore else buscarEnJson(context, q)
         } catch (e: Exception) {
-            // Fallback al JSON local si Firestore falla
             buscarEnJson(context, q)
         }
     }
@@ -39,7 +40,6 @@ object CatalogoRepository {
         if (nombre.length < 3) return
         try {
             val nombreNorm = normalizar(nombre)
-            // ID: código de barras si tiene, sino nombre normalizado
             val docId = if (codigoBarras.isNotBlank()) codigoBarras
                         else nombreNorm.replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
             val ref = db.collection("catalogo_base").document(docId)
@@ -58,28 +58,32 @@ object CatalogoRepository {
 
     suspend fun migrarSiVacio(context: Context) {
         if (migradoEnEstaSession) return
-        val snap = db.collection("catalogo_base").limit(1).get().await()
-        if (!snap.isEmpty) { migradoEnEstaSession = true; return }
-        val items = cargarDelJson(context)
-        if (items.isEmpty()) return
-        items.chunked(500).forEach { lote ->
-            val batch = db.batch()
-            lote.forEach { item ->
-                val id = normalizar(item.nombre)
-                    .replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
-                val ref = db.collection("catalogo_base").document(id)
-                batch.set(ref, mapOf(
-                    "nombre" to item.nombre,
-                    "nombreNormalizado" to normalizar(item.nombre),
-                    "categoria" to item.categoria
-                ))
-            }
-            batch.commit().await()
-        }
         migradoEnEstaSession = true
+        try {
+            // Chequear si ya tiene nombreNormalizado
+            val muestra = db.collection("catalogo_base").limit(1).get().await()
+            if (!muestra.isEmpty && muestra.documents.first().getString("nombreNormalizado") != null) return
+            // Migrar: cargar JSON y subir con nombreNormalizado
+            val items = cargarDelJson(context)
+            if (items.isEmpty()) return
+            items.chunked(500).forEach { lote ->
+                val batch = db.batch()
+                lote.forEach { item ->
+                    val id = normalizar(item.nombre)
+                        .replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
+                    val ref = db.collection("catalogo_base").document(id)
+                    batch.set(ref, mapOf(
+                        "nombre" to item.nombre,
+                        "nombreNormalizado" to normalizar(item.nombre),
+                        "categoria" to item.categoria
+                    ))
+                }
+                batch.commit().await()
+            }
+        } catch (_: Exception) {}
     }
 
-    private fun normalizar(texto: String): String =
+    fun normalizar(texto: String): String =
         texto.trim().lowercase()
             .replace('á', 'a').replace('é', 'e').replace('í', 'i')
             .replace('ó', 'o').replace('ú', 'u').replace('ü', 'u').replace('ñ', 'n')
@@ -87,7 +91,7 @@ object CatalogoRepository {
     private fun buscarEnJson(context: Context, query: String): List<ItemCatalogo> {
         return try {
             cargarDelJson(context).filter { item ->
-                item.nombre.lowercase().split(" ").any { it.startsWith(query) }
+                normalizar(item.nombre).split(" ").any { it.startsWith(query) }
             }.take(10)
         } catch (e: Exception) { emptyList() }
     }

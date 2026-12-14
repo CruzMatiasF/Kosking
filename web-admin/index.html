@@ -13,10 +13,13 @@
     .subtitle { color: #666; font-size: 14px; }
     .btn-google { display: flex; align-items: center; gap: 10px; background: white; border: 1px solid #ddd; border-radius: 8px; padding: 12px 20px; font-size: 15px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
     .btn-google:hover { background: #f8f8f8; }
-    #app-screen { justify-content: flex-start; max-width: 480px; width: 100%; margin: 0 auto; }
-    .header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid #e0e0e0; margin-bottom: 24px; }
+    #app-screen { justify-content: flex-start; max-width: 520px; width: 100%; margin: 0 auto; }
+    .header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid #e0e0e0; margin-bottom: 20px; }
     .header-title { font-size: 18px; font-weight: 600; color: #1976d2; }
     .btn-out { background: none; border: none; color: #999; cursor: pointer; font-size: 13px; }
+    .tabs { display: flex; gap: 0; width: 100%; margin-bottom: 20px; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
+    .tab { flex: 1; padding: 10px; background: white; border: none; cursor: pointer; font-size: 14px; font-weight: 500; color: #666; }
+    .tab.active { background: #1976d2; color: white; }
     .form { width: 100%; display: flex; flex-direction: column; gap: 14px; }
     .field { display: flex; flex-direction: column; gap: 4px; }
     label { font-size: 13px; font-weight: 500; color: #555; }
@@ -37,16 +40,38 @@
     .estado.ok { background: #e8f5e9; color: #2e7d32; }
     .estado.error { background: #ffebee; color: #c62828; }
     .estado.info { background: #e3f2fd; color: #1565c0; }
+    .search-bar { display: flex; gap: 8px; width: 100%; margin-bottom: 12px; }
+    .search-bar input { flex: 1; }
+    .product-list { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+    .product-card { background: white; border: 1px solid #e0e0e0; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+    .product-info { flex: 1; min-width: 0; }
+    .product-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .product-meta { font-size: 12px; color: #888; margin-top: 2px; }
+    .product-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-edit { background: #e3f2fd; color: #1976d2; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; font-weight: 500; }
+    .btn-edit:hover { background: #bbdefb; }
+    .btn-del { background: #ffebee; color: #c62828; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; font-weight: 500; }
+    .btn-del:hover { background: #ffcdd2; }
+    .empty { text-align: center; color: #aaa; padding: 32px; font-size: 14px; }
+    .load-more { width: 100%; padding: 10px; background: white; border: 1px solid #ddd; border-radius: 8px; cursor: pointer; color: #666; font-size: 14px; margin-top: 8px; }
+    .load-more:hover { background: #f5f5f5; }
     #scanner-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
     #scanner-modal.open { display: flex; }
     #scanner-video { width: 300px; height: 300px; object-fit: cover; border-radius: 12px; border: 3px solid #1976d2; }
     .btn-cerrar-scanner { background: white; border: none; border-radius: 8px; padding: 10px 24px; font-size: 15px; cursor: pointer; }
     .user-email { font-size: 12px; color: #999; }
+    #confirm-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; }
+    #confirm-modal.open { display: flex; }
+    .confirm-box { background: white; border-radius: 12px; padding: 24px; max-width: 320px; width: 90%; display: flex; flex-direction: column; gap: 16px; }
+    .confirm-title { font-size: 16px; font-weight: 600; }
+    .confirm-msg { font-size: 14px; color: #555; }
+    .confirm-btns { display: flex; gap: 8px; }
+    .btn-cancel { flex: 1; padding: 10px; background: white; border: 1px solid #ccc; border-radius: 8px; cursor: pointer; font-size: 14px; }
+    .btn-confirm-del { flex: 1; padding: 10px; background: #c62828; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
   </style>
 </head>
 <body>
 
-<!-- Login -->
 <div id="login-screen">
   <div class="logo">Kosking</div>
   <div class="subtitle">Panel de administración de catálogo</div>
@@ -57,7 +82,6 @@
   <div id="login-error" class="estado error" style="display:none"></div>
 </div>
 
-<!-- App -->
 <div id="app-screen" style="display:none">
   <div class="header">
     <div>
@@ -67,7 +91,13 @@
     <button class="btn-out" onclick="logout()">Salir</button>
   </div>
 
-  <div class="form">
+  <div class="tabs">
+    <button class="tab active" id="tab-nuevo" onclick="switchTab('nuevo')">➕ Nuevo producto</button>
+    <button class="tab" id="tab-lista" onclick="switchTab('lista')">📋 Ver catálogo</button>
+  </div>
+
+  <div id="panel-nuevo" class="form">
+    <div id="edit-banner" style="display:none" class="estado info">Editando producto — guardá para actualizar</div>
     <div class="field">
       <label>Código de barras</label>
       <div class="input-row">
@@ -75,12 +105,10 @@
         <button class="btn-scan" onclick="abrirScanner()" title="Escanear">📷</button>
       </div>
     </div>
-
     <div class="field">
       <label>Nombre del producto</label>
       <input type="text" id="nombre" placeholder="Ej: Coca Cola 500ml">
     </div>
-
     <div class="field">
       <label>Categoría</label>
       <select id="categoria">
@@ -104,30 +132,45 @@
         <option>Varios</option>
       </select>
     </div>
-
     <div id="estado" style="display:none"></div>
-
     <div class="row-btns">
-      <button class="btn-limpiar" onclick="limpiar()">Limpiar</button>
+      <button class="btn-limpiar" onclick="limpiar()">Cancelar</button>
       <button class="btn-guardar" id="btn-guardar" onclick="guardar()">Guardar</button>
     </div>
   </div>
+
+  <div id="panel-lista" style="display:none; width:100%">
+    <div class="search-bar">
+      <input type="text" id="busqueda-lista" placeholder="Buscar por nombre o código..." oninput="filtrarLista()">
+    </div>
+    <div class="product-list" id="product-list"></div>
+    <button class="load-more" id="btn-load-more" onclick="cargarMas()" style="display:none">Cargar más</button>
+  </div>
 </div>
 
-<!-- Scanner modal -->
 <div id="scanner-modal">
   <video id="scanner-video" autoplay playsinline></video>
   <button class="btn-cerrar-scanner" onclick="cerrarScanner()">Cancelar</button>
 </div>
 
+<div id="confirm-modal">
+  <div class="confirm-box">
+    <div class="confirm-title">¿Eliminar producto?</div>
+    <div class="confirm-msg" id="confirm-msg"></div>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="cerrarConfirm()">Cancelar</button>
+      <button class="btn-confirm-del" id="btn-confirm-del">Eliminar</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, orderBy, limit, startAfter, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { BarcodeDetector } from "https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.js";
 
   const ADMIN_EMAIL = "matiasfc.info@gmail.com";
-
   const app = initializeApp({
     apiKey: "AIzaSyA_hZhd3WvWB2epUIJiag4Ykwcs2NYMmFE",
     authDomain: "kosking-prod.firebaseapp.com",
@@ -140,14 +183,13 @@
   const auth = getAuth(app);
   const db = getFirestore(app);
   let scanInterval = null;
+  let lastDoc = null;
+  let allProducts = [];
+  let editingDocId = null;
 
   window.loginGoogle = async () => {
-    try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-    } catch (e) {
-      mostrarLoginError("No se pudo iniciar sesión");
-    }
+    try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+    catch { mostrarLoginError("No se pudo iniciar sesión"); }
   };
 
   window.logout = () => signOut(auth);
@@ -155,22 +197,34 @@
   onAuthStateChanged(auth, user => {
     if (user && user.email === ADMIN_EMAIL) {
       document.getElementById("login-screen").style.display = "none";
-      document.getElementById("app-screen").style.display = "flex";
+      const app = document.getElementById("app-screen");
+      app.style.display = "flex";
+      app.style.flexDirection = "column";
+      app.style.alignItems = "center";
       document.getElementById("user-email").textContent = user.email;
     } else if (user) {
       signOut(auth);
-      mostrarLoginError("Esta cuenta no tiene acceso al panel admin.");
+      mostrarLoginError("Esta cuenta no tiene acceso.");
     } else {
       document.getElementById("login-screen").style.display = "flex";
       document.getElementById("app-screen").style.display = "none";
     }
   });
 
-  function normalizar(texto) {
-    return texto.trim().toLowerCase()
+  function normalizar(t) {
+    return t.trim().toLowerCase()
       .replace(/á/g,"a").replace(/é/g,"e").replace(/í/g,"i")
       .replace(/ó/g,"o").replace(/ú/g,"u").replace(/ü/g,"u").replace(/ñ/g,"n");
   }
+
+  window.switchTab = (tab) => {
+    const esNuevo = tab === "nuevo";
+    document.getElementById("panel-nuevo").style.display = esNuevo ? "flex" : "none";
+    document.getElementById("panel-lista").style.display = esNuevo ? "none" : "block";
+    document.getElementById("tab-nuevo").className = "tab" + (esNuevo ? " active" : "");
+    document.getElementById("tab-lista").className = "tab" + (!esNuevo ? " active" : "");
+    if (!esNuevo && allProducts.length === 0) cargarProductos();
+  };
 
   window.onCodigoChange = async () => {
     const codigo = document.getElementById("codigo").value.trim();
@@ -178,10 +232,12 @@
       try {
         const snap = await getDoc(doc(db, "catalogo_base", codigo));
         if (snap.exists()) {
-          const data = snap.data();
-          document.getElementById("nombre").value = data.nombre || "";
-          document.getElementById("categoria").value = data.categoria || "";
-          mostrarEstado("Ya existe en el catálogo — podés editar y guardar para actualizar.", "info");
+          const d = snap.data();
+          document.getElementById("nombre").value = d.nombre || "";
+          document.getElementById("categoria").value = d.categoria || "";
+          editingDocId = codigo;
+          document.getElementById("edit-banner").style.display = "block";
+          mostrarEstado("Ya existe — podés editar y guardar para actualizar.", "info");
         }
       } catch {}
     }
@@ -194,22 +250,20 @@
     if (!nombre) { mostrarEstado("El nombre es obligatorio", "error"); return; }
     if (!categoria) { mostrarEstado("Elegí una categoría", "error"); return; }
     const btn = document.getElementById("btn-guardar");
-    btn.disabled = true;
-    btn.textContent = "Guardando...";
+    btn.disabled = true; btn.textContent = "Guardando...";
     try {
       const nombreNorm = normalizar(nombre);
-      const docId = codigo || nombreNorm.replace(/\s+/g,"_").replace(/[^a-z0-9_]/g,"");
+      const docId = editingDocId || codigo || nombreNorm.replace(/\s+/g,"_").replace(/[^a-z0-9_]/g,"");
       const data = { nombre, nombreNormalizado: nombreNorm, categoria };
       if (codigo) data.codigoBarras = codigo;
       await setDoc(doc(db, "catalogo_base", docId), data);
-      mostrarEstado("✓ Guardado", "ok");
+      allProducts = [];
       limpiar();
       mostrarEstado("✓ Guardado", "ok");
     } catch (e) {
-      mostrarEstado("Error al guardar: " + e.message, "error");
+      mostrarEstado("Error: " + e.message, "error");
     } finally {
-      btn.disabled = false;
-      btn.textContent = "Guardar";
+      btn.disabled = false; btn.textContent = "Guardar";
     }
   };
 
@@ -217,8 +271,78 @@
     document.getElementById("codigo").value = "";
     document.getElementById("nombre").value = "";
     document.getElementById("categoria").value = "";
+    document.getElementById("edit-banner").style.display = "none";
+    editingDocId = null;
     ocultarEstado();
   };
+
+  async function cargarProductos(reset = true) {
+    if (reset) { lastDoc = null; allProducts = []; }
+    const q = lastDoc
+      ? query(collection(db, "catalogo_base"), orderBy("nombreNormalizado"), startAfter(lastDoc), limit(50))
+      : query(collection(db, "catalogo_base"), orderBy("nombreNormalizado"), limit(50));
+    try {
+      const snap = await getDocs(q);
+      snap.docs.forEach(d => allProducts.push({ id: d.id, ...d.data() }));
+      lastDoc = snap.docs[snap.docs.length - 1] || null;
+      document.getElementById("btn-load-more").style.display = snap.docs.length === 50 ? "block" : "none";
+      renderLista(allProducts);
+    } catch(e) { console.error(e); }
+  }
+
+  window.cargarMas = () => cargarProductos(false);
+
+  window.filtrarLista = () => {
+    const q = normalizar(document.getElementById("busqueda-lista").value);
+    renderLista(q ? allProducts.filter(p => normalizar(p.nombre||"").includes(q) || (p.codigoBarras||"").includes(q)) : allProducts);
+  };
+
+  function renderLista(productos) {
+    const list = document.getElementById("product-list");
+    if (!productos.length) { list.innerHTML = '<div class="empty">No hay productos</div>'; return; }
+    list.innerHTML = productos.map(p => `
+      <div class="product-card">
+        <div class="product-info">
+          <div class="product-name">${esc(p.nombre||"")}</div>
+          <div class="product-meta">${esc(p.categoria||"")}${p.codigoBarras?" · "+esc(p.codigoBarras):""}</div>
+        </div>
+        <div class="product-actions">
+          <button class="btn-edit" onclick="editarProducto('${esc(p.id)}')">Editar</button>
+          <button class="btn-del" onclick="confirmarEliminar('${esc(p.id)}','${esc(p.nombre||"")}')">Eliminar</button>
+        </div>
+      </div>`).join("");
+  }
+
+  window.editarProducto = async (docId) => {
+    const snap = await getDoc(doc(db, "catalogo_base", docId));
+    if (!snap.exists()) return;
+    const d = snap.data();
+    editingDocId = docId;
+    document.getElementById("codigo").value = d.codigoBarras || "";
+    document.getElementById("nombre").value = d.nombre || "";
+    document.getElementById("categoria").value = d.categoria || "";
+    document.getElementById("edit-banner").style.display = "block";
+    switchTab("nuevo");
+    window.scrollTo(0,0);
+  };
+
+  window.confirmarEliminar = (docId, nombre) => {
+    document.getElementById("confirm-msg").textContent =
+      `"${nombre}" se eliminará del catálogo. Los kiosqueros que ya lo tienen en su local no se ven afectados.`;
+    document.getElementById("confirm-modal").classList.add("open");
+    document.getElementById("btn-confirm-del").onclick = () => eliminar(docId, nombre);
+  };
+
+  window.cerrarConfirm = () => document.getElementById("confirm-modal").classList.remove("open");
+
+  async function eliminar(docId) {
+    cerrarConfirm();
+    try {
+      await deleteDoc(doc(db, "catalogo_base", docId));
+      allProducts = allProducts.filter(p => p.id !== docId);
+      renderLista(allProducts);
+    } catch(e) { alert("Error: " + e.message); }
+  }
 
   window.abrirScanner = async () => {
     document.getElementById("scanner-modal").classList.add("open");
@@ -229,19 +353,11 @@
       const detector = new BarcodeDetector({ formats: ["ean_13","ean_8","upc_a","upc_e","code_128","code_39"] });
       scanInterval = setInterval(async () => {
         try {
-          const barcodes = await detector.detect(video);
-          if (barcodes.length > 0) {
-            const code = barcodes[0].rawValue;
-            cerrarScanner();
-            document.getElementById("codigo").value = code;
-            await window.onCodigoChange();
-          }
+          const codes = await detector.detect(video);
+          if (codes.length) { cerrarScanner(); document.getElementById("codigo").value = codes[0].rawValue; await window.onCodigoChange(); }
         } catch {}
       }, 300);
-    } catch {
-      cerrarScanner();
-      alert("No se pudo acceder a la cámara.");
-    }
+    } catch { cerrarScanner(); alert("No se pudo acceder a la cámara."); }
   };
 
   window.cerrarScanner = () => {
@@ -253,15 +369,15 @@
 
   function mostrarEstado(msg, tipo) {
     const el = document.getElementById("estado");
-    el.textContent = msg;
-    el.className = "estado " + tipo;
-    el.style.display = "block";
+    el.textContent = msg; el.className = "estado "+tipo; el.style.display = "block";
   }
   function ocultarEstado() { document.getElementById("estado").style.display = "none"; }
   function mostrarLoginError(msg) {
     const el = document.getElementById("login-error");
-    el.textContent = msg;
-    el.style.display = "block";
+    el.textContent = msg; el.style.display = "block";
+  }
+  function esc(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }
 </script>
 </body>

@@ -10,16 +10,50 @@ data class ItemCatalogo(val nombre: String, val categoria: String, val codigoBar
 object CatalogoRepository {
 
     private val db = FirebaseFirestore.getInstance()
-    private var cache: List<ItemCatalogo>? = null
     private var migradoEnEstaSession = false
 
     suspend fun buscar(context: Context, query: String): List<ItemCatalogo> {
         if (query.isBlank()) return emptyList()
-        val catalogo = cache ?: cargarDeFirestore(context).also { cache = it }
         val q = query.trim().lowercase()
-        return catalogo.filter { item ->
-            item.nombre.lowercase().split(" ").any { it.startsWith(q) }
-        }.take(8)
+        return try {
+            val snap = db.collection("catalogo_base")
+                .whereGreaterThanOrEqualTo("nombreNormalizado", q)
+                .whereLessThanOrEqualTo("nombreNormalizado", q + "")
+                .limit(10)
+                .get().await()
+            snap.documents.mapNotNull { doc ->
+                val nombre = doc.getString("nombre") ?: return@mapNotNull null
+                ItemCatalogo(
+                    nombre = nombre,
+                    categoria = doc.getString("categoria") ?: "",
+                    codigoBarras = doc.getString("codigoBarras") ?: ""
+                )
+            }
+        } catch (e: Exception) {
+            // Fallback al JSON local si Firestore falla
+            buscarEnJson(context, q)
+        }
+    }
+
+    suspend fun guardarDesdeEscaneo(nombre: String, categoria: String, codigoBarras: String) {
+        if (nombre.length < 3) return
+        try {
+            val nombreNorm = normalizar(nombre)
+            // ID: código de barras si tiene, sino nombre normalizado
+            val docId = if (codigoBarras.isNotBlank()) codigoBarras
+                        else nombreNorm.replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
+            val ref = db.collection("catalogo_base").document(docId)
+            val snap = ref.get().await()
+            if (snap.exists()) return
+            val data = mutableMapOf(
+                "nombre" to nombre.trim(),
+                "nombreNormalizado" to nombreNorm,
+                "categoria" to categoria.trim(),
+                "fuente" to "usuario"
+            )
+            if (codigoBarras.isNotBlank()) data["codigoBarras"] = codigoBarras
+            ref.set(data).await()
+        } catch (_: Exception) {}
     }
 
     suspend fun migrarSiVacio(context: Context) {
@@ -31,50 +65,31 @@ object CatalogoRepository {
         items.chunked(500).forEach { lote ->
             val batch = db.batch()
             lote.forEach { item ->
-                val id = item.nombre.trim().lowercase()
+                val id = normalizar(item.nombre)
                     .replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
                 val ref = db.collection("catalogo_base").document(id)
-                batch.set(ref, mapOf("nombre" to item.nombre, "categoria" to item.categoria))
+                batch.set(ref, mapOf(
+                    "nombre" to item.nombre,
+                    "nombreNormalizado" to normalizar(item.nombre),
+                    "categoria" to item.categoria
+                ))
             }
             batch.commit().await()
         }
         migradoEnEstaSession = true
     }
 
-    private suspend fun cargarDeFirestore(context: Context): List<ItemCatalogo> {
-        return try {
-            val snap = db.collection("catalogo_base")
-                .orderBy("categoria")
-                .limit(500)
-                .get().await()
-            val items = snap.documents.map {
-                ItemCatalogo(
-                    nombre = it.getString("nombre") ?: "",
-                    categoria = it.getString("categoria") ?: "",
-                    codigoBarras = it.getString("codigoBarras") ?: ""
-                )
-            }.filter { it.nombre.isNotBlank() }
-            if (items.isEmpty()) cargarDelJson(context) else items
-        } catch (e: Exception) {
-            cargarDelJson(context)
-        }
-    }
+    private fun normalizar(texto: String): String =
+        texto.trim().lowercase()
+            .replace('á', 'a').replace('é', 'e').replace('í', 'i')
+            .replace('ó', 'o').replace('ú', 'u').replace('ü', 'u').replace('ñ', 'n')
 
-    suspend fun guardarDesdeEscaneo(nombre: String, categoria: String, codigoBarras: String) {
-        if (nombre.length < 3) return
-        if (codigoBarras.isBlank()) return
-        try {
-            val ref = db.collection("catalogo_base").document(codigoBarras)
-            val snap = ref.get().await()
-            if (snap.exists()) return  // ya está, no sobreescribir
-            ref.set(mapOf(
-                "nombre" to nombre.trim(),
-                "categoria" to categoria.trim(),
-                "codigoBarras" to codigoBarras,
-                "fuente" to "openfoodfacts"
-            )).await()
-            cache = null  // invalidar cache para que aparezca en próximas búsquedas
-        } catch (_: Exception) {}
+    private fun buscarEnJson(context: Context, query: String): List<ItemCatalogo> {
+        return try {
+            cargarDelJson(context).filter { item ->
+                item.nombre.lowercase().split(" ").any { it.startsWith(query) }
+            }.take(10)
+        } catch (e: Exception) { emptyList() }
     }
 
     private fun cargarDelJson(context: Context): List<ItemCatalogo> {

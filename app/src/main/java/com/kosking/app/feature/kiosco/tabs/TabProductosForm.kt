@@ -285,7 +285,7 @@ internal fun PantallaProducto(
                     onClick = {
                         val nombreFinal = nombre.trim()
                         val codigoFinal = codigoBarras.trim()
-                        if (vioDeOpenFood && codigoFinal.isNotBlank()) {
+                        if (vioDeOpenFood) {
                             scope.launch {
                                 CatalogoRepository.guardarDesdeEscaneo(nombreFinal, categoria, codigoFinal)
                             }

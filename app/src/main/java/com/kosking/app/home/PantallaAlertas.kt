@@ -76,6 +76,7 @@ fun PantallaAlertas(
     val alertas = remember(clientes) { generarAlertas(clientes) }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = {
@@ -90,7 +91,8 @@ fun PantallaAlertas(
                     IconButton(onClick = onVolver) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
                     }
-                }
+                },
+                windowInsets = WindowInsets(0)
             )
         }
     ) { padding ->

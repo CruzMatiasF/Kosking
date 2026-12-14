@@ -58,7 +58,7 @@ object OpenFoodFactsRepository {
         try {
             val q = java.net.URLEncoder.encode(query.trim(), "UTF-8")
             val request = Request.Builder()
-                .url("https://world.openfoodfacts.org/cgi/search.pl?search_terms=$q&json=1&page_size=5&fields=product_name,product_name_es,generic_name,brands,quantity,code")
+                .url("https://world.openfoodfacts.org/cgi/search.pl?search_terms=$q&json=1&page_size=5&fields=product_name,product_name_es,generic_name,brands,quantity,code,_id")
                 .build()
             val response = client.newCall(request).execute().use { it.body?.string() } ?: return@withContext emptyList()
             val json = JSONObject(response)
@@ -72,7 +72,7 @@ object OpenFoodFactsRepository {
                 if (nombre.isBlank()) continue
                 val marca = p.optString("brands").split(",").firstOrNull()?.trim() ?: ""
                 val detalle = p.optString("quantity").trim()
-                val codigo = p.optString("code")
+                val codigo = p.optString("code").ifBlank { p.optString("_id") }
                 resultados.add(
                     ProductoExterno(
                         nombre = combinarMarcaNombre(nombre, marca),

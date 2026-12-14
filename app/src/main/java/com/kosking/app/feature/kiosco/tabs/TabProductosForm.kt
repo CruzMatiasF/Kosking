@@ -626,12 +626,19 @@ internal fun PantallaProducto(
             // ── Código de barras ──────────────────────────────────────────
             OutlinedTextField(
                 value = codigoBarras,
-                onValueChange = { codigoBarras = it },
+                onValueChange = {},
                 label = { Text("Código de barras") },
-                placeholder = { Text("Opcional") },
+                placeholder = { Text("Se carga al buscar o escanear") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                readOnly = true,
                 leadingIcon = { Icon(Icons.Default.QrCode, null, Modifier.size(18.dp)) },
+                trailingIcon = {
+                    if (codigoBarras.isNotBlank()) {
+                        IconButton(onClick = { codigoBarras = "" }) {
+                            Icon(Icons.Default.Close, null, Modifier.size(18.dp))
+                        }
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             )

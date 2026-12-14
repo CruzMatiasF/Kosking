@@ -186,13 +186,20 @@ internal fun PantallaProducto(
             val globalNombres = globalDeferred.await()
 
             val codigosOpen = resultadosOpen.filter { it.codigoBarras.isNotBlank() }
-            val nombresOpen = codigosOpen.map { it.nombre.lowercase() }.toSet()
-            val catalogoFiltrado = delCatalogo.filter { it.nombre.lowercase() !in nombresOpen }
-            val nombresYaCubiertos = (catalogoFiltrado + codigosOpen).map { it.nombre.lowercase() }.toSet()
-            val openSinCodigo = resultadosOpen.filter { it.codigoBarras.isBlank() && it.nombre.lowercase() !in nombresYaCubiertos }
-            val nombresFinales = (nombresYaCubiertos + openSinCodigo.map { it.nombre.lowercase() }).toSet()
+            // Deduplicar catálogo: primero por código (exacto), luego por nombre normalizado
+            val codigosEnOpen = codigosOpen.map { it.codigoBarras }.toSet()
+            val nombresNormOpen = codigosOpen.map { CatalogoRepository.normalizar(it.nombre) }.toSet()
+            val catalogoFiltrado = delCatalogo.filter { item ->
+                val tieneCodigo = item.codigoBarras.isNotBlank()
+                if (tieneCodigo) item.codigoBarras !in codigosEnOpen
+                else CatalogoRepository.normalizar(item.nombre) !in nombresNormOpen
+            }
+            val codigosYaCubiertos = (catalogoFiltrado.map { it.codigoBarras } + codigosEnOpen).filter { it.isNotBlank() }.toSet()
+            val nombresYaCubiertos = (catalogoFiltrado + codigosOpen).map { CatalogoRepository.normalizar(it.nombre) }.toSet()
+            val openSinCodigo = resultadosOpen.filter { it.codigoBarras.isBlank() && CatalogoRepository.normalizar(it.nombre) !in nombresYaCubiertos }
+            val nombresFinales = (nombresYaCubiertos + openSinCodigo.map { CatalogoRepository.normalizar(it.nombre) }).toSet()
             val delGlobal = globalNombres
-                .filter { it.lowercase() !in nombresFinales }
+                .filter { CatalogoRepository.normalizar(it) !in nombresFinales }
                 .map { ItemCatalogo(it, "otros kioscos") }
 
             sugerencias = (codigosOpen + catalogoFiltrado + openSinCodigo + delGlobal).take(10)

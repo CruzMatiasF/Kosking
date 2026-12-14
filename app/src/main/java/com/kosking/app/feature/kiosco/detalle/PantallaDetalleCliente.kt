@@ -6,6 +6,7 @@ import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
+import com.kosking.app.util.filtrarDecimal
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -393,7 +394,7 @@ private fun DialogCobrar(
                 )
                 OutlinedTextField(
                     value = texto,
-                    onValueChange = { texto = it.filter { c -> c.isDigit() || c == '.' } },
+                    onValueChange = { texto = it.filtrarDecimal() },
                     label = { Text("Monto cobrado $") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

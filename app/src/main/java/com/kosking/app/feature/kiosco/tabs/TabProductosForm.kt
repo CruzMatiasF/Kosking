@@ -41,6 +41,7 @@ import com.kosking.app.modelo.CategoriaLocal
 import com.kosking.app.modelo.Producto
 import com.kosking.app.modelo.esPorPeso
 import com.kosking.app.scanner.components.ScannerDialog
+import com.kosking.app.util.filtrarDecimal
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -402,7 +403,7 @@ internal fun PantallaProducto(
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     OutlinedTextField(
                         value = precioTexto,
-                        onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
+                        onValueChange = { precioTexto = it.filtrarDecimal() },
                         label = { Text(if (unidadVenta == "kg") "Precio por kg $" else "Precio $") },
                         placeholder = { Text(if (unidadVenta == "kg") "8000" else "1500") },
                         singleLine = true,

@@ -42,6 +42,9 @@ import com.kosking.app.modelo.divisorPeso
 import com.kosking.app.modelo.esPorPeso
 import com.kosking.app.modelo.puedeUsarFeaturesPremium
 import com.kosking.app.scanner.components.*
+import com.kosking.app.util.parsearGramos
+import com.kosking.app.util.filtrarDecimal
+import com.kosking.app.ui.components.ConfirmarSalidaDialog
 
 @Composable
 private fun SelectorModo(
@@ -258,7 +261,7 @@ fun PantallaEscaner(
     }
 
     productoPeso?.let { prod ->
-        val gramosCalculadosEsc = parsearGramosEscaner(gramosEscaner)
+        val gramosCalculadosEsc = parsearGramos(gramosEscaner)
         val precioPreviewEsc = if (gramosCalculadosEsc > 0) prod.ultimoPrecio * gramosCalculadosEsc / prod.divisorPeso else 0.0
         AlertDialog(
             onDismissRequest = { productoPeso = null; gramosEscaner = "" },
@@ -322,20 +325,10 @@ fun PantallaEscaner(
     BackHandler { intentarSalir() }
 
     if (mostrarDialogoSalir) {
-        AlertDialog(
-            onDismissRequest = { mostrarDialogoSalir = false },
-            title = { Text("¿Salir del escáner?") },
-            text = { Text("Tenés productos en el carrito que no fueron confirmados. Si salís, se van a perder.") },
-            confirmButton = {
-                TextButton(onClick = { mostrarDialogoSalir = false; onCerrar() }) {
-                    Text("Salir")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { mostrarDialogoSalir = false }) {
-                    Text("Cancelar")
-                }
-            }
+        ConfirmarSalidaDialog(
+            titulo = "¿Salir del escáner?",
+            onSalir = { mostrarDialogoSalir = false; onCerrar() },
+            onCancelar = { mostrarDialogoSalir = false }
         )
     }
 
@@ -566,7 +559,7 @@ fun PantallaEscaner(
                     )
                     OutlinedTextField(
                         value = precioManual,
-                        onValueChange = { precioManual = it.filter { c -> c.isDigit() || c == '.' } },
+                        onValueChange = { precioManual = it.filtrarDecimal() },
                         label = { Text("Precio $") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -654,9 +647,3 @@ private fun PantallaEscanerBloqueado(
     }
 }
 
-private fun parsearGramosEscaner(texto: String): Int {
-    val normalizado = texto.trim().replace(',', '.')
-    val valor = normalizado.toDoubleOrNull() ?: return 0
-    return if (valor in 0.001..9.999) (valor * 1000).toInt()
-    else valor.toInt()
-}

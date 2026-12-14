@@ -35,8 +35,9 @@ import com.kosking.app.modelo.Producto
 import com.kosking.app.modelo.divisorPeso
 import com.kosking.app.modelo.esPorPeso
 import com.kosking.app.modelo.precioDisplay
-import kotlin.math.roundToInt
 import com.kosking.app.modelo.TipoMovimiento
+import com.kosking.app.util.parsearGramos
+import com.kosking.app.ui.components.ConfirmarSalidaDialog
 import com.kosking.app.scanner.PantallaConfirmar
 import com.kosking.app.scanner.PantallaExitoAnotacion
 import kotlinx.coroutines.launch
@@ -85,18 +86,10 @@ fun PantallaManual(
     fun intentarSalir() { if (hayItems) mostrarDialogoSalir = true else onDismiss() }
 
     if (mostrarDialogoSalir) {
-        AlertDialog(
-            onDismissRequest = { mostrarDialogoSalir = false },
-            title = { Text("¿Salir sin confirmar?") },
-            text = { Text("Tenés productos en el carrito que no fueron confirmados. Si salís, se van a perder.") },
-            confirmButton = {
-                TextButton(onClick = { mostrarDialogoSalir = false; onDismiss() }) {
-                    Text("Salir", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { mostrarDialogoSalir = false }) { Text("Seguir cargando") }
-            }
+        ConfirmarSalidaDialog(
+            textoCancelar = "Seguir cargando",
+            onSalir = { mostrarDialogoSalir = false; onDismiss() },
+            onCancelar = { mostrarDialogoSalir = false }
         )
     }
 
@@ -638,13 +631,6 @@ fun PantallaManual(
     }
 }
 
-/** Acepta gramos enteros ("350") o formato balanza ("0,350" / "0.350" / "1.250"). */
-private fun parsearGramos(texto: String): Int {
-    val normalizado = texto.trim().replace(',', '.')
-    val valor = normalizado.toDoubleOrNull() ?: return 0
-    return if (valor in 0.001..9.999) (valor * 1000).roundToInt()
-    else valor.toInt()
-}
 
 @Composable
 private fun ProductoManualCard(

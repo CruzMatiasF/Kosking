@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kosking.app.modelo.Producto
+import com.kosking.app.util.filtrarDecimal
 import com.kosking.app.modelo.esPorPeso
 import com.kosking.app.modelo.precioDisplay
 
@@ -114,7 +115,7 @@ internal fun ProductoCard(
                                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             BasicTextField(
                                 value = precioTexto,
-                                onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
+                                onValueChange = { precioTexto = it.filtrarDecimal() },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                                 keyboardActions = KeyboardActions(onDone = {
                                     onGuardarPrecio(precioTexto.toDoubleOrNull() ?: 0.0)
@@ -259,7 +260,7 @@ internal fun ProductoListItem(
                         Text("$", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         BasicTextField(
                             value = precioTexto,
-                            onValueChange = { precioTexto = it.filter { c -> c.isDigit() || c == '.' } },
+                            onValueChange = { precioTexto = it.filtrarDecimal() },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = {
                                 onGuardarPrecio(precioTexto.toDoubleOrNull() ?: 0.0)

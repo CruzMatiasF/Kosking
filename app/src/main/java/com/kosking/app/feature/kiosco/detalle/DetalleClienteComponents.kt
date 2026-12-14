@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.ui.theme.Verde
+import com.kosking.app.util.filtrarDecimal
 
 @Composable
 internal fun HeroCliente(
@@ -221,7 +222,7 @@ internal fun SeccionInfoCliente(
                     ) {
                         OutlinedTextField(
                             value = limiteTexto,
-                            onValueChange = { limiteTexto = it.filter { c -> c.isDigit() || c == '.' } },
+                            onValueChange = { limiteTexto = it.filtrarDecimal() },
                             label = { Text("Límite \$") },
                             placeholder = { Text("Sin límite") },
                             singleLine = true,

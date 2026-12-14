@@ -4,6 +4,7 @@ import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.util.UiEvent
 import com.kosking.app.util.collectAsEffect
+import com.kosking.app.util.filtrarDecimal
 import com.kosking.app.ui.theme.Verde
 import com.kosking.app.modelo.quienAnoto
 
@@ -220,7 +221,7 @@ fun PantallaDetalleMovimiento(
                     Text("Ingresá el monto correcto. La deuda del cliente se ajustará automáticamente.")
                     OutlinedTextField(
                         value = montoCorregido,
-                        onValueChange = { montoCorregido = it.filter { c -> c.isDigit() || c == '.' } },
+                        onValueChange = { montoCorregido = it.filtrarDecimal() },
                         label = { Text("Monto $") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

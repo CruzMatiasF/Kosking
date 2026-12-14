@@ -172,7 +172,7 @@ internal fun PantallaProducto(
                     try {
                         OpenFoodFactsRepository.buscarPorTexto(busqueda).map {
                             val nombreCompleto = it.nombre + if (it.detalle.isNotBlank()) " ${it.detalle}" else ""
-                            ItemCatalogo(nombreCompleto, "", it.codigoBarras)
+                            ItemCatalogo(nombreCompleto, it.categoria, it.codigoBarras)
                         }
                     } catch (e: Exception) { null }
                 } ?: emptyList()
@@ -410,7 +410,7 @@ internal fun PantallaProducto(
                                         if (item.categoria.isNotBlank()) categoria = item.categoria
                                         if (item.codigoBarras.isNotBlank()) {
                                             codigoBarras = item.codigoBarras
-                                            if (item.categoria.isBlank()) vioDeOpenFood = true
+                                            vioDeOpenFood = true
                                         }
                                         mostrarSugerencias = false
                                     }

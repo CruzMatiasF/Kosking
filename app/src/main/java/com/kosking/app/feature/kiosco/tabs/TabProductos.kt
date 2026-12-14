@@ -50,7 +50,7 @@ fun TabProductos(
     esEmpleado: Boolean = false,
     tieneLocal: Boolean = true,
     vm: ProductosViewModel? = null,
-    onGuardar: (nombre: String, precio: Double, categoria: String, productoId: String?, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String, onExito: () -> Unit) -> Unit,
+    onGuardar: (nombre: String, precio: Double, categoria: String, productoId: String?, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String, onExito: () -> Unit, onError: () -> Unit) -> Unit,
     onEliminar: (Producto) -> Unit,
     onVolver: (() -> Unit)? = null
 ) {
@@ -90,6 +90,13 @@ fun TabProductos(
     var codigoEscaneado by remember { mutableStateOf("") }
     var nombreEscaneado by remember { mutableStateOf("") }
     var detalleEscaneado by remember { mutableStateOf("") }
+    var resultadoGuardado by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(resultadoGuardado) {
+        if (resultadoGuardado != null) {
+            kotlinx.coroutines.delay(1800)
+            resultadoGuardado = null
+        }
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(mostrarDialogExterno) {
         if (mostrarDialogExterno) { editando = null; mostrarDialog = true }
@@ -145,30 +152,28 @@ fun TabProductos(
                         CatalogoRepository.guardarDesdeEscaneo(nombre.trim(), categoria, codigoBarras.trim())
                     }
                 }
-                onGuardar(nombre, precio, categoria, editando?.id, imagenUri, codigoBarras, detalle, unidadVenta) {
-                    ultimaEdicion = editando?.copy(
-                        nombre = nombre.trim(),
-                        ultimoPrecio = precio,
-                        categoria = categoria,
-                        detalle = detalle.trim(),
-                        unidadVenta = unidadVenta,
-                        codigoBarras = codigoBarras.trim()
-                    )
-                    val eraEdicion = editando != null
-                    editando = null
-                    codigoEscaneado = ""
-                    nombreEscaneado = ""
-                    detalleEscaneado = ""
-                    // Si era edición cerramos, si era creación limpiamos y quedamos abiertos
-                    if (eraEdicion) mostrarDialog = false
-                    scope.launch {
-                        snackbarHostState.showSnackbar(
-                            message = if (eraEdicion) "Producto actualizado" else "Producto guardado",
-                            duration = SnackbarDuration.Short
+                onGuardar(nombre, precio, categoria, editando?.id, imagenUri, codigoBarras, detalle, unidadVenta,
+                    {
+                        ultimaEdicion = editando?.copy(
+                            nombre = nombre.trim(),
+                            ultimoPrecio = precio,
+                            categoria = categoria,
+                            detalle = detalle.trim(),
+                            unidadVenta = unidadVenta,
+                            codigoBarras = codigoBarras.trim()
                         )
-                    }
-                }
+                        val eraEdicion = editando != null
+                        editando = null
+                        codigoEscaneado = ""
+                        nombreEscaneado = ""
+                        detalleEscaneado = ""
+                        resultadoGuardado = true
+                        if (eraEdicion) mostrarDialog = false
+                    },
+                    { resultadoGuardado = false }
+                )
             },
+            resultadoGuardado = resultadoGuardado,
             onDismiss = {
                 mostrarDialog = false
                 editando = null
@@ -376,7 +381,7 @@ fun TabProductos(
                                 },
                                 onEliminar = { mostrarConfirmarEliminar = prod },
                                 onGuardarPrecio = { nuevoPrecio ->
-                                    onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta) {}
+                                    onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta, {}, {})
                                 }
                             )
                         }
@@ -415,7 +420,7 @@ fun TabProductos(
                                         },
                                         onEliminar = { onEliminar(prod) },
                                         onGuardarPrecio = { nuevoPrecio ->
-                                            onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta) {}
+                                            onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta, {}, {})
                                         }
                                     )
                                 }

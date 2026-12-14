@@ -116,7 +116,7 @@ class ProductosViewModel @Inject constructor(
         return uid
     }
 
-    fun guardarProducto(nombre: String, precio: Double, productoId: String?, categoria: String = "", imagenUri: Uri? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "", onExito: () -> Unit = {}) {
+    fun guardarProducto(nombre: String, precio: Double, productoId: String?, categoria: String = "", imagenUri: Uri? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "", onExito: () -> Unit = {}, onError: () -> Unit = {}) {
         viewModelScope.launch {
             _cargando.value = true
             try {
@@ -139,6 +139,7 @@ class ProductosViewModel @Inject constructor(
             } catch (e: Exception) {
                 CrashLogger.log(e, "guardarProducto")
                 _uiEvents.trySend(UiEvent.Snackbar("No se pudo guardar el producto"))
+                onError()
             } finally {
                 _cargando.value = false
             }

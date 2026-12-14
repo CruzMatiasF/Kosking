@@ -60,6 +60,7 @@ internal fun DialogProducto(
     onBuscarGlobal: suspend (String) -> List<String> = { emptyList() },
     onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
     onEditarProducto: ((Producto) -> Unit)? = null,
+    resultadoGuardado: Boolean? = null,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -77,6 +78,7 @@ internal fun DialogProducto(
             onBuscarGlobal = onBuscarGlobal,
             onGuardar = onGuardar,
             onEditarProducto = onEditarProducto,
+            resultadoGuardado = resultadoGuardado,
             onDismiss = onDismiss
         )
     }
@@ -95,6 +97,7 @@ internal fun PantallaProducto(
     onBuscarGlobal: suspend (String) -> List<String>,
     onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
     onEditarProducto: ((Producto) -> Unit)? = null,
+    resultadoGuardado: Boolean? = null,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -267,6 +270,11 @@ internal fun PantallaProducto(
                     .imePadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
+                val colorBoton = when (resultadoGuardado) {
+                    true -> MaterialTheme.colorScheme.tertiary
+                    false -> MaterialTheme.colorScheme.error
+                    null -> MaterialTheme.colorScheme.primary
+                }
                 Button(
                     onClick = {
                         val nombreFinal = nombre.trim()
@@ -278,14 +286,23 @@ internal fun PantallaProducto(
                         }
                         onGuardar(nombreFinal, precioDouble, categoria, imagenUri, codigoFinal, detalle.trim(), unidadVenta)
                     },
-                    enabled = puedeGuardar,
+                    enabled = puedeGuardar && resultadoGuardado == null,
+                    colors = ButtonDefaults.buttonColors(containerColor = colorBoton),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     if (cargando) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                     } else {
-                        Text("Guardar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            when (resultadoGuardado) {
+                                true -> "Guardado"
+                                false -> "No se pudo guardar"
+                                null -> "Guardar"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }

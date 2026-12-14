@@ -404,12 +404,13 @@ internal fun PantallaProducto(
                                             color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
-                                Text(
-                                    if (item.categoria.isNotBlank()) item.categoria else "otros locales",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (item.categoria.isNotBlank()) MaterialTheme.colorScheme.onSurfaceVariant
-                                            else MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-                                )
+                                if (item.categoria.isNotBlank()) {
+                                    Text(
+                                        item.categoria,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                             HorizontalDivider()
                         }

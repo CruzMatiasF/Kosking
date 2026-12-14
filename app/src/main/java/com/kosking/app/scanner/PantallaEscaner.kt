@@ -474,7 +474,8 @@ fun PantallaEscaner(
                 }
 
                 Column(modifier = Modifier.fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))) {
+                    .windowInsetsPadding(WindowInsets.ime)
+                    .navigationBarsPadding()) {
                     SelectorCarrito(
                         carritos = escanerVm.carritos,
                         activoIdx = escanerVm.carritoActivoIdx,

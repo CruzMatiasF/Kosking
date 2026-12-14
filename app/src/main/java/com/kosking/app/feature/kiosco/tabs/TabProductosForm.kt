@@ -175,7 +175,7 @@ internal fun PantallaProducto(
         val delOpenFood = try {
             OpenFoodFactsRepository.buscarPorTexto(busqueda)
                 .filter { it.nombre.lowercase() !in nombresYaCubiertosGlobal }
-                .map { ItemCatalogo(it.nombre + if (it.detalle.isNotBlank()) " ${it.detalle}" else "", "") }
+                .map { ItemCatalogo(it.nombre + if (it.detalle.isNotBlank()) " ${it.detalle}" else "", "", it.codigoBarras) }
         } catch (e: Exception) { emptyList() }
         sugerencias = (delCatalogo + delGlobal + delOpenFood).take(10)
     }
@@ -380,6 +380,7 @@ internal fun PantallaProducto(
                                         busqueda = partes.first
                                         if (partes.second.isNotBlank()) detalle = partes.second
                                         if (item.categoria.isNotBlank()) categoria = item.categoria
+                                        if (item.codigoBarras.isNotBlank()) codigoBarras = item.codigoBarras
                                         mostrarSugerencias = false
                                     }
                                     .padding(horizontal = 16.dp, vertical = 12.dp),

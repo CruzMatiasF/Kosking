@@ -5,7 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 
-data class ItemCatalogo(val nombre: String, val categoria: String)
+data class ItemCatalogo(val nombre: String, val categoria: String, val codigoBarras: String = "")
 
 object CatalogoRepository {
 
@@ -50,7 +50,8 @@ object CatalogoRepository {
             val items = snap.documents.map {
                 ItemCatalogo(
                     nombre = it.getString("nombre") ?: "",
-                    categoria = it.getString("categoria") ?: ""
+                    categoria = it.getString("categoria") ?: "",
+                    codigoBarras = it.getString("codigoBarras") ?: ""
                 )
             }.filter { it.nombre.isNotBlank() }
             if (items.isEmpty()) cargarDelJson(context) else items

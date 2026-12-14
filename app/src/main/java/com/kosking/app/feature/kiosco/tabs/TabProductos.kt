@@ -92,8 +92,12 @@ fun TabProductos(
     var ultimaEdicion by remember { mutableStateOf<Producto?>(null) }
     var resultadoGuardado by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(resultadoGuardado) {
-        if (resultadoGuardado != null) {
+        if (resultadoGuardado == true) {
             kotlinx.coroutines.delay(1800)
+            resultadoGuardado = null
+            mostrarDialog = false  // auto-cerrar tras guardar exitosamente
+        } else if (resultadoGuardado == false) {
+            kotlinx.coroutines.delay(2500)
             resultadoGuardado = null
         }
     }
@@ -201,7 +205,7 @@ fun TabProductos(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (!esEmpleado) {
-                FloatingActionButton(onClick = { editando = null; mostrarDialog = true }) {
+                FloatingActionButton(onClick = { editando = null; resultadoGuardado = null; mostrarDialog = true }) {
                     Icon(Icons.Default.Add, "Agregar producto")
                 }
             }
@@ -323,7 +327,7 @@ fun TabProductos(
                         if (!esEmpleado) {
                             Spacer(Modifier.height(4.dp))
                             Button(
-                                onClick = { editando = null; mostrarDialog = true },
+                                onClick = { editando = null; resultadoGuardado = null; mostrarDialog = true },
                                 modifier = Modifier.height(48.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) {

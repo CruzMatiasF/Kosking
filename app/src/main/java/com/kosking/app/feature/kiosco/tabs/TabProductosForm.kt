@@ -164,9 +164,15 @@ internal fun PantallaProducto(
         }
         if (busqueda.length < 2) { sugerencias = emptyList(); mostrarSugerencias = false; return@LaunchedEffect }
         delay(300)
+        // Mostrar catálogo rápido primero
+        val delCatalogo = CatalogoRepository.buscar(context, busqueda)
+        if (delCatalogo.isNotEmpty()) {
+            sugerencias = delCatalogo.take(10)
+            mostrarSugerencias = true
+        }
+        // Luego OpenFoodFacts y global en paralelo
         buscandoOpenFood = true
         coroutineScope {
-            val catalogoDeferred = async { CatalogoRepository.buscar(context, busqueda) }
             val openDeferred = async {
                 try {
                     OpenFoodFactsRepository.buscarPorTexto(busqueda).map {
@@ -178,7 +184,6 @@ internal fun PantallaProducto(
             val globalDeferred = async {
                 try { onBuscarGlobal(busqueda) } catch (e: Exception) { emptyList() }
             }
-            val delCatalogo = catalogoDeferred.await()
             val resultadosOpen = openDeferred.await()
             val globalNombres = globalDeferred.await()
 
@@ -342,7 +347,7 @@ internal fun PantallaProducto(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedTextField(
-                        value = if (mostrarSugerencias) busqueda else nombre,
+                        value = nombre,
                         onValueChange = { v ->
                             busqueda = v
                             nombre = v
@@ -394,7 +399,7 @@ internal fun PantallaProducto(
                                     .clickable {
                                         val partes = separarNombreYTamano(item.nombre)
                                         nombre = partes.first
-                                        busqueda = partes.first
+                                        // No actualizar busqueda: evita re-disparar LaunchedEffect
                                         if (partes.second.isNotBlank()) detalle = partes.second
                                         if (item.categoria.isNotBlank()) categoria = item.categoria
                                         if (item.codigoBarras.isNotBlank()) {

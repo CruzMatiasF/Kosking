@@ -223,7 +223,10 @@ fun PantallaHome(
             }
         }
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        val paddingEfectivo = if (tabNav == TabNav.ESCANER)
+            PaddingValues(top = padding.calculateTopPadding(), bottom = 0.dp)
+        else padding
+        Box(modifier = Modifier.fillMaxSize().padding(paddingEfectivo)) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.weight(1f)) {
             // NavDueno sub-screens — render over any tab when active

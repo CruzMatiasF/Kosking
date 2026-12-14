@@ -34,7 +34,6 @@ import com.kosking.app.dueno.MovimientosViewModel
 import com.kosking.app.dueno.ProductosViewModel
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
-import com.kosking.app.datos.OpenFoodFactsRepository
 import com.kosking.app.modelo.ItemAnotado
 import com.kosking.app.modelo.Producto
 import com.kosking.app.modelo.TipoMovimiento
@@ -43,7 +42,6 @@ import com.kosking.app.modelo.esPorPeso
 import com.kosking.app.modelo.puedeUsarFeaturesPremium
 import com.kosking.app.scanner.components.*
 import com.kosking.app.util.parsearGramos
-import com.kosking.app.util.filtrarDecimal
 import com.kosking.app.ui.components.ConfirmarSalidaDialog
 
 @Composable
@@ -225,9 +223,6 @@ fun PantallaEscaner(
         if (busquedaClienteActiva.isBlank()) clientesOrdenados
         else clientesOrdenados.filter { it.nombre.contains(busquedaClienteActiva, ignoreCase = true) }
     }
-    // Sugerencia de nombre de OpenFoodFacts para barcode desconocido
-    var nombreSugeridoOFF by remember { mutableStateOf<String?>(null) }
-    var buscandoSugerenciaOFF by remember { mutableStateOf(false) }
 
     var permiso by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> permiso = granted }
@@ -518,73 +513,22 @@ fun PantallaEscaner(
 
     }
 
-    // ── Producto no encontrado en catálogo — buscar nombre en OpenFoodFacts ──
-    val codigoDesconocido = escanerVm.codigoDesconocido
-    LaunchedEffect(codigoDesconocido) {
-        nombreSugeridoOFF = null
-        val codigo = codigoDesconocido ?: return@LaunchedEffect
-        buscandoSugerenciaOFF = true
-        try {
-            val result = OpenFoodFactsRepository.buscarPorCodigo(codigo)
-            nombreSugeridoOFF = result?.nombre?.takeIf { it.isNotBlank() }
-        } catch (_: Exception) {}
-        buscandoSugerenciaOFF = false
-    }
-
-    if (codigoDesconocido != null) {
-        var nombreManual by remember(nombreSugeridoOFF) {
-            mutableStateOf(nombreSugeridoOFF ?: "")
-        }
-        var precioManual by remember { mutableStateOf("") }
-        val precioValido = precioManual.toDoubleOrNull()?.let { it > 0 } == true
-
+    if (escanerVm.codigoDesconocido != null) {
         AlertDialog(
             onDismissRequest = { escanerVm.codigoDesconocido = null; escanerVm.yaDetecto.set(false) },
             title = { Text("Producto no encontrado") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (buscandoSugerenciaOFF) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
-                    Text(
-                        "Ingresá el nombre y precio para agregarlo a tus productos.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = nombreManual,
-                        onValueChange = { nombreManual = it },
-                        label = { Text("Nombre") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = precioManual,
-                        onValueChange = { precioManual = it.filtrarDecimal() },
-                        label = { Text("Precio $") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                Text(
+                    "Este producto no está en tu catálogo. Agregalo desde la pestaña Productos.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val precio = precioManual.toDouble()
-                        productosVm.guardarProducto(nombreManual.trim(), precio, null, codigoBarras = codigoDesconocido)
-                        escanerVm.agregarALista(ItemAnotado(nombreManual.trim(), precio, ""))
-                        escanerVm.codigoDesconocido = null
-                        escanerVm.yaDetecto.set(false)
-                    },
-                    enabled = nombreManual.isNotBlank() && precioValido
-                ) { Text("Guardar y agregar") }
-            },
+            confirmButton = {},
             dismissButton = {
                 TextButton(onClick = {
                     escanerVm.codigoDesconocido = null
                     escanerVm.yaDetecto.set(false)
-                }) { Text("Cancelar") }
+                }) { Text("Entendido") }
             }
         )
     }

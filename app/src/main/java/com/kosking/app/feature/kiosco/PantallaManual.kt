@@ -5,9 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -52,7 +50,7 @@ private data class CarritoManual(
     val clienteSeleccionado: Cliente? = null,
     val busquedaCliente: String = "",
     val mostrarSugerencias: Boolean = false,
-    val categoriaSeleccionada: String? = null
+    val busquedaProducto: String = ""
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,16 +103,10 @@ fun PantallaManual(
         carritos = carritos.mapIndexed { i, c -> if (i == carritoActivoIdx) c.block() else c }
     }
 
-    val nombresCategoria = remember(categorias, productos) {
-        val deLocal = categorias.map { it.nombre }
-        val deProductos = productos.map { it.categoria.ifBlank { "Otros" } }
-            .filter { it !in deLocal }
-            .distinct()
-        (deLocal + deProductos).sorted()
-    }
-    val productosFiltrados = remember(productos, carrito.categoriaSeleccionada) {
+    val productosFiltrados = remember(productos, carrito.busquedaProducto) {
+        val q = carrito.busquedaProducto.trim().lowercase()
         productos
-            .filter { carrito.categoriaSeleccionada == null || it.categoria.ifBlank { "Otros" } == carrito.categoriaSeleccionada }
+            .filter { q.isBlank() || it.nombre.lowercase().contains(q) || it.detalle.lowercase().contains(q) }
             .sortedByDescending { it.vecesUsado }
     }
     var productoParaGramos by remember { mutableStateOf<Producto?>(null) }
@@ -482,54 +474,26 @@ fun PantallaManual(
 
                 Column(modifier = Modifier.fillMaxSize()) {
 
-                    // ── Catálogo: chips de categorías + grilla de productos ──
+                    // ── Catálogo: buscador + grilla de productos ──
                     Column(modifier = Modifier.weight(1f)) {
-                        val chipListState = rememberLazyListState()
-                        val todasLasCategorias = remember(nombresCategoria) { listOf(null) + nombresCategoria }
-                        val filaArriba = remember(todasLasCategorias) {
-                            todasLasCategorias.filterIndexed { i, _ -> i % 2 == 0 }
-                        }
-                        val filaAbajo = remember(todasLasCategorias) {
-                            todasLasCategorias.filterIndexed { i, _ -> i % 2 == 1 }
-                        }
-                        val columnas = remember(filaArriba, filaAbajo) {
-                            filaArriba.mapIndexed { i, top -> top to filaAbajo.getOrNull(i) }
-                        }
-                        val idxSeleccionado = remember(carrito.categoriaSeleccionada, todasLasCategorias) {
-                            (todasLasCategorias.indexOf(carrito.categoriaSeleccionada).coerceAtLeast(0)) / 2
-                        }
-                        LaunchedEffect(idxSeleccionado) {
-                            chipListState.animateScrollToItem(idxSeleccionado)
-                        }
-                        LazyRow(
-                            state = chipListState,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            items(columnas) { (top, bottom) ->
-                                Column(
-                                    modifier = Modifier.width(IntrinsicSize.Max),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    FilterChip(
-                                        selected = carrito.categoriaSeleccionada == top,
-                                        onClick = { updateCarrito { copy(categoriaSeleccionada = top) } },
-                                        label = { Text(top ?: "Todos", style = MaterialTheme.typography.labelMedium) },
-                                        modifier = Modifier.fillMaxWidth().height(28.dp)
-                                    )
-                                    if (bottom != null) {
-                                        FilterChip(
-                                            selected = carrito.categoriaSeleccionada == bottom,
-                                            onClick = { updateCarrito { copy(categoriaSeleccionada = bottom) } },
-                                            label = { Text(bottom, style = MaterialTheme.typography.labelMedium) },
-                                            modifier = Modifier.fillMaxWidth().height(28.dp)
-                                        )
+                        OutlinedTextField(
+                            value = carrito.busquedaProducto,
+                            onValueChange = { updateCarrito { copy(busquedaProducto = it) } },
+                            placeholder = { Text("Buscar producto…") },
+                            leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(20.dp)) },
+                            trailingIcon = {
+                                if (carrito.busquedaProducto.isNotBlank()) {
+                                    IconButton(onClick = { updateCarrito { copy(busquedaProducto = "") } }) {
+                                        Icon(Icons.Default.Close, null, Modifier.size(18.dp))
                                     }
                                 }
-                            }
-                        }
-                        HorizontalDivider()
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(3),
                             contentPadding = PaddingValues(12.dp),

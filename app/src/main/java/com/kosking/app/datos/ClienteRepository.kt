@@ -1,6 +1,5 @@
 ﻿package com.kosking.app.datos
 
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.kosking.app.modelo.Cliente
 import com.kosking.app.util.CrashLogger
@@ -26,10 +25,7 @@ object ClienteRepository : IClienteRepository {
     override suspend fun agregarCliente(cliente: Cliente): String {
         val ref = db.collection("clientes").document()
         val conId = cliente.copy(id = ref.id)
-        val batch = db.batch()
-        batch.set(ref, conId)
-        batch.update(db.collection("locales").document(cliente.localId), "clienteCount", FieldValue.increment(1))
-        batch.commit().await()
+        ref.set(conId).await()
         return ref.id
     }
 
@@ -49,13 +45,8 @@ object ClienteRepository : IClienteRepository {
         ).await()
     }
 
-    override suspend fun eliminarCliente(clienteId: String, localId: String) {
-        val batch = db.batch()
-        batch.delete(db.collection("clientes").document(clienteId))
-        if (localId.isNotBlank()) {
-            batch.update(db.collection("locales").document(localId), "clienteCount", FieldValue.increment(-1))
-        }
-        batch.commit().await()
+    override suspend fun eliminarCliente(clienteId: String, localId: String) { // localId ignorado, se mantiene por compatibilidad con la interfaz
+        db.collection("clientes").document(clienteId).delete().await()
     }
 
     override suspend fun tieneMovimientos(clienteId: String): Boolean {

@@ -14,13 +14,10 @@ data class Local(
     val nombre: String = "",
     val duenoUid: String = "",
     val telefono: String = "",
-    val tipo: String = "Kiosco",
     val direccion: String = "",
     val categorias: List<CategoriaLocal> = emptyList(),
     val planPago: Boolean = false,
-    val clienteCount: Int = 0,
     val trialVence: Timestamp? = null,
-    val purchaseToken: String = "",
 )
 
 val Local?.tienePlan: Boolean get() = this?.planPago == true

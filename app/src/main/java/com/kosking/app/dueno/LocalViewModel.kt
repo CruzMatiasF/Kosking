@@ -113,7 +113,7 @@ class LocalViewModel @Inject constructor(
                     System.currentTimeMillis() / 1000 + 30L * 24 * 60 * 60, 0
                 )
                 val local = Local(id = localId, nombre = nombre, duenoUid = uid,
-                    tipo = tipo, direccion = direccion, trialVence = trialVence)
+                    direccion = direccion, trialVence = trialVence)
                 val db = FirebaseFirestore.getInstance()
                 val batch = db.batch()
                 batch.set(db.collection("locales").document(localId), local)

@@ -184,7 +184,7 @@ internal fun PantallaProducto(
         val delGlobal = try {
             onBuscarGlobal(busqueda)
                 .filter { it.lowercase() !in nombresFinales }
-                .map { ItemCatalogo(it, "") }
+                .map { ItemCatalogo(it, "otros kioscos") }
         } catch (e: Exception) { emptyList() }
         sugerencias = (codigosOpen + catalogoFiltrado + openSinCodigo + delGlobal).take(10)
     }

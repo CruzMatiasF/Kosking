@@ -12,7 +12,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -87,9 +90,6 @@ fun TabProductos(
     var mostrarDialog by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf<Producto?>(null) }
     var ultimaEdicion by remember { mutableStateOf<Producto?>(null) }
-    var codigoEscaneado by remember { mutableStateOf("") }
-    var nombreEscaneado by remember { mutableStateOf("") }
-    var detalleEscaneado by remember { mutableStateOf("") }
     var resultadoGuardado by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(resultadoGuardado) {
         if (resultadoGuardado != null) {
@@ -133,16 +133,13 @@ fun TabProductos(
             producto = editando,
             categorias = categoriasParaForm,
             cargando = cargando,
-            codigoInicial = if (editando == null) codigoEscaneado else "",
-            nombreInicial = if (editando == null) nombreEscaneado else "",
-            detalleInicial = if (editando == null) detalleEscaneado else "",
+            codigoInicial = "",
+            nombreInicial = "",
+            detalleInicial = "",
             productosExistentes = productos,
             onBuscarGlobal = onBuscarGlobal,
             onEditarProducto = { prod ->
                 mostrarDialog = false
-                codigoEscaneado = ""
-                nombreEscaneado = ""
-                detalleEscaneado = ""
                 editando = prod
                 mostrarDialog = true
             },
@@ -164,9 +161,6 @@ fun TabProductos(
                         )
                         val eraEdicion = editando != null
                         editando = null
-                        codigoEscaneado = ""
-                        nombreEscaneado = ""
-                        detalleEscaneado = ""
                         resultadoGuardado = true
                         if (eraEdicion) mostrarDialog = false
                     },
@@ -177,9 +171,6 @@ fun TabProductos(
             onDismiss = {
                 mostrarDialog = false
                 editando = null
-                codigoEscaneado = ""
-                nombreEscaneado = ""
-                detalleEscaneado = ""
             }
         )
     }
@@ -210,7 +201,7 @@ fun TabProductos(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (!esEmpleado) {
-                FloatingActionButton(onClick = { editando = null; codigoEscaneado = ""; mostrarDialog = true }) {
+                FloatingActionButton(onClick = { editando = null; mostrarDialog = true }) {
                     Icon(Icons.Default.Add, "Agregar producto")
                 }
             }
@@ -391,43 +382,42 @@ fun TabProductos(
                 }
             }
 
-            // Sin búsqueda: secciones por categoría con scroll horizontal
+            // Sin búsqueda: grilla 2 columnas con secciones por categoría
             else -> {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     secciones.forEach { (categoria, prods) ->
-                        item(key = "header_$categoria") {
+                        item(key = "header_$categoria", span = { GridItemSpan(2) }) {
                             Text(
                                 categoria.uppercase(),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 8.dp)
+                                modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 4.dp)
                             )
                         }
-                        item(key = "row_$categoria") {
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                items(prods, key = { it.id }) { prod ->
-                                    ProductoCard(
-                                        prod = prod,
-                                        esEmpleado = esEmpleado,
-                                        onEditar = {
-                                            val override = ultimaEdicion
-                                            editando = if (override != null && override.id == prod.id) { ultimaEdicion = null; override } else prod
-                                            mostrarDialog = true
-                                        },
-                                        onEliminar = { onEliminar(prod) },
-                                        onGuardarPrecio = { nuevoPrecio ->
-                                            onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta, {}, {})
-                                        }
-                                    )
+                        gridItems(prods, key = { it.id }) { prod ->
+                            ProductoCard(
+                                prod = prod,
+                                esEmpleado = esEmpleado,
+                                onEditar = {
+                                    val override = ultimaEdicion
+                                    editando = if (override != null && override.id == prod.id) { ultimaEdicion = null; override } else prod
+                                    mostrarDialog = true
+                                },
+                                onEliminar = { onEliminar(prod) },
+                                onGuardarPrecio = { nuevoPrecio ->
+                                    onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta, {}, {})
                                 }
-                            }
+                            )
                         }
                     }
-                    item { Spacer(Modifier.height(88.dp)) }
+                    item(span = { GridItemSpan(2) }) { Spacer(Modifier.height(88.dp)) }
                 }
             }
         }

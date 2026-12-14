@@ -38,6 +38,97 @@ import com.kosking.app.modelo.esPorPeso
 import com.kosking.app.modelo.precioDisplay
 
 @Composable
+private fun PrecioInlineEditor(
+    prod: Producto,
+    esEmpleado: Boolean,
+    onEditar: () -> Unit,
+    onGuardarPrecio: (Double) -> Unit,
+    compact: Boolean = false
+) {
+    var editandoPrecio by remember { mutableStateOf(false) }
+    val precioMostrado = if (prod.ultimoPrecio > 0 && prod.esPorPeso)
+        "%.0f".format(prod.ultimoPrecio * 10)
+    else if (prod.ultimoPrecio > 0) "%.0f".format(prod.ultimoPrecio)
+    else ""
+    var precioTexto by remember(prod.ultimoPrecio) { mutableStateOf(precioMostrado) }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(editandoPrecio) { if (editandoPrecio) focusRequester.requestFocus() }
+
+    when {
+        !esEmpleado && editandoPrecio -> {
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("$", style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (compact) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                BasicTextField(
+                    value = precioTexto,
+                    onValueChange = { precioTexto = it.filtrarDecimal() },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        val raw = precioTexto.toDoubleOrNull() ?: 0.0
+                        onGuardarPrecio(if (prod.esPorPeso) raw / 10.0 else raw)
+                        editandoPrecio = false
+                    }),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = if (compact) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface),
+                    modifier = (if (compact) Modifier.weight(1f) else Modifier.width(80.dp)).focusRequester(focusRequester),
+                    decorationBox = { inner ->
+                        Box { if (precioTexto.isEmpty()) Text("0",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant); inner() }
+                    }
+                )
+                IconButton(onClick = {
+                    val raw = precioTexto.toDoubleOrNull() ?: 0.0
+                    onGuardarPrecio(if (prod.esPorPeso) raw / 10.0 else raw)
+                    editandoPrecio = false
+                }, modifier = Modifier.size(if (compact) 24.dp else 32.dp)) {
+                    Icon(Icons.Default.Check, "Guardar",
+                        Modifier.size(if (compact) 14.dp else 16.dp),
+                        tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        prod.ultimoPrecio > 0 -> {
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    prod.precioDisplay,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (compact) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    modifier = if (!esEmpleado) Modifier.clickable { editandoPrecio = true } else Modifier)
+                if (!esEmpleado) {
+                    Icon(Icons.Default.Edit, "Editar precio",
+                        Modifier.size(if (compact) 12.dp else 14.dp).clickable { editandoPrecio = true },
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                }
+            }
+        }
+        !esEmpleado -> {
+            Surface(onClick = onEditar,
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = MaterialTheme.shapes.small,
+                modifier = if (compact) Modifier.fillMaxWidth() else Modifier) {
+                Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Warning, null, Modifier.size(12.dp),
+                        tint = MaterialTheme.colorScheme.onErrorContainer)
+                    Text(if (compact) "Falta precio" else "Poner precio",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onErrorContainer)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun ProductoCard(
     prod: Producto,
     esEmpleado: Boolean = false,
@@ -47,11 +138,7 @@ internal fun ProductoCard(
 ) {
     val context = LocalContext.current
     var pressed by remember { mutableStateOf(false) }
-    var editandoPrecio by remember { mutableStateOf(false) }
     var mostrarEliminar by remember { mutableStateOf(false) }
-    var precioTexto by remember(prod.ultimoPrecio) { mutableStateOf(if (prod.ultimoPrecio > 0) "%.0f".format(prod.ultimoPrecio) else "") }
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(editandoPrecio) { if (editandoPrecio) focusRequester.requestFocus() }
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.95f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -64,10 +151,10 @@ internal fun ProductoCard(
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.fillMaxWidth().pointerInput(esEmpleado, editandoPrecio) {
+                modifier = Modifier.fillMaxWidth().pointerInput(esEmpleado) {
                     detectTapGestures(
                         onPress = { pressed = true; tryAwaitRelease(); pressed = false },
-                        onTap = { if (!esEmpleado && !editandoPrecio) onEditar() },
+                        onTap = { if (!esEmpleado) onEditar() },
                         onLongPress = { if (!esEmpleado) mostrarEliminar = true }
                     )
                 }
@@ -108,64 +195,7 @@ internal fun ProductoCard(
                         Text(prod.detalle, style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (!esEmpleado && editandoPrecio) {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("$", style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                            BasicTextField(
-                                value = precioTexto,
-                                onValueChange = { precioTexto = it.filtrarDecimal() },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = {
-                                    onGuardarPrecio(precioTexto.toDoubleOrNull() ?: 0.0)
-                                    editandoPrecio = false
-                                }),
-                                singleLine = true,
-                                textStyle = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
-                                modifier = Modifier.weight(1f).focusRequester(focusRequester),
-                                decorationBox = { inner ->
-                                    Box { if (precioTexto.isEmpty()) Text("0",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant); inner() }
-                                }
-                            )
-                            IconButton(onClick = {
-                                onGuardarPrecio(precioTexto.toDoubleOrNull() ?: 0.0)
-                                editandoPrecio = false
-                            }, modifier = Modifier.size(24.dp)) {
-                                Icon(Icons.Default.Check, "Guardar", Modifier.size(14.dp),
-                                    tint = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    } else if (prod.ultimoPrecio > 0) {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                prod.precioDisplay,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
-                                modifier = if (!esEmpleado) Modifier.clickable { editandoPrecio = true } else Modifier)
-                            if (!esEmpleado) {
-                                Icon(Icons.Default.Edit, "Editar precio", Modifier.size(12.dp).clickable { editandoPrecio = true },
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
-                            }
-                        }
-                    } else if (!esEmpleado) {
-                        Surface(onClick = onEditar, color = MaterialTheme.colorScheme.errorContainer,
-                            shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
-                            Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Warning, null, Modifier.size(12.dp),
-                                    tint = MaterialTheme.colorScheme.onErrorContainer)
-                                Text("Falta precio", style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onErrorContainer)
-                            }
-                        }
-                    }
+                    PrecioInlineEditor(prod, esEmpleado, onEditar, onGuardarPrecio, compact = true)
                 }
             }
 
@@ -205,10 +235,6 @@ internal fun ProductoListItem(
     onGuardarPrecio: (Double) -> Unit = {}
 ) {
     val context = LocalContext.current
-    var editandoPrecio by remember { mutableStateOf(false) }
-    var precioTexto by remember(prod.ultimoPrecio) { mutableStateOf(if (prod.ultimoPrecio > 0) "%.0f".format(prod.ultimoPrecio) else "") }
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(editandoPrecio) { if (editandoPrecio) focusRequester.requestFocus() }
     ListItem(
         headlineContent = {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -254,66 +280,7 @@ internal fun ProductoListItem(
             }
         }),
         trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!esEmpleado && editandoPrecio) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("$", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        BasicTextField(
-                            value = precioTexto,
-                            onValueChange = { precioTexto = it.filtrarDecimal() },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = {
-                                onGuardarPrecio(precioTexto.toDoubleOrNull() ?: 0.0)
-                                editandoPrecio = false
-                            }),
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            ),
-                            modifier = Modifier.width(80.dp).focusRequester(focusRequester),
-                            decorationBox = { inner ->
-                                Box { if (precioTexto.isEmpty()) Text("0", style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant); inner() }
-                            }
-                        )
-                        IconButton(onClick = {
-                            onGuardarPrecio(precioTexto.toDoubleOrNull() ?: 0.0)
-                            editandoPrecio = false
-                        }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.Check, "Guardar", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                } else if (prod.ultimoPrecio > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            prod.precioDisplay,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = if (!esEmpleado) Modifier.clickable { editandoPrecio = true } else Modifier)
-                        if (!esEmpleado) {
-                            Icon(Icons.Default.Edit, "Editar precio",
-                                Modifier.size(14.dp).clickable { editandoPrecio = true },
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
-                        }
-                    }
-                } else if (!esEmpleado) {
-                    Surface(onClick = onEditar, color = MaterialTheme.colorScheme.errorContainer,
-                        shape = MaterialTheme.shapes.small) {
-                        Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Warning, null, Modifier.size(12.dp),
-                                tint = MaterialTheme.colorScheme.onErrorContainer)
-                            Text("Poner precio", style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onErrorContainer)
-                        }
-                    }
-                }
-            }
+            PrecioInlineEditor(prod, esEmpleado, onEditar, onGuardarPrecio, compact = false)
         },
         modifier = if (esEmpleado) Modifier
         else Modifier

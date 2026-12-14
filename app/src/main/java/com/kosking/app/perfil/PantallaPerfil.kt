@@ -25,8 +25,6 @@ fun PantallaPerfil(
     onInformacionPersonal: () -> Unit,
     onSeguridad: () -> Unit = {},
     onPrivacidad: () -> Unit,
-    esAdmin: Boolean = false,
-    onAdminCatalogo: () -> Unit = {},
 ) {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -117,15 +115,6 @@ fun PantallaPerfil(
                     onClick = {},
                     habilitado = false
                 )
-                if (esAdmin) {
-                    HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                    PerfilItem(
-                        icono = Icons.Default.Inventory2,
-                        titulo = "Administrar catálogo",
-                        subtitulo = "Agregar productos al catálogo base",
-                        onClick = onAdminCatalogo
-                    )
-                }
             }
         }
     }

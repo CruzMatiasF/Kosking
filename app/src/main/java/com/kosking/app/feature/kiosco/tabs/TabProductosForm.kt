@@ -187,6 +187,7 @@ internal fun PantallaProducto(
                 .map { ItemCatalogo(it, "otros kioscos") }
         } catch (e: Exception) { emptyList() }
         sugerencias = (codigosOpen + catalogoFiltrado + openSinCodigo + delGlobal).take(10)
+        mostrarSugerencias = sugerencias.isNotEmpty()
     }
 
     val precioDouble = run {
@@ -342,7 +343,6 @@ internal fun PantallaProducto(
                         label = { Text("Nombre del producto") },
                         placeholder = { Text("Escribí o buscá") },
                         singleLine = true,
-                        leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(20.dp)) },
                         trailingIcon = {
                             if (nombre.isNotBlank() || busqueda.isNotBlank()) {
                                 IconButton(onClick = { nombre = ""; busqueda = ""; codigoBarras = ""; mostrarSugerencias = false; vioDeOpenFood = false }) {
@@ -389,7 +389,10 @@ internal fun PantallaProducto(
                                         busqueda = partes.first
                                         if (partes.second.isNotBlank()) detalle = partes.second
                                         if (item.categoria.isNotBlank()) categoria = item.categoria
-                                        if (item.codigoBarras.isNotBlank()) codigoBarras = item.codigoBarras
+                                        if (item.codigoBarras.isNotBlank()) {
+                                            codigoBarras = item.codigoBarras
+                                            if (item.categoria.isBlank()) vioDeOpenFood = true
+                                        }
                                         mostrarSugerencias = false
                                     }
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -411,6 +414,34 @@ internal fun PantallaProducto(
                 }
             }
 
+            // ── Categoría ─────────────────────────────────────────────────
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Categoría", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (categoria.isNotBlank()) {
+                    AssistChip(
+                        onClick = {},
+                        label = { Text(categoria) },
+                        leadingIcon = { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) },
+                        trailingIcon = {
+                            Icon(
+                                Icons.Default.Close, "Quitar",
+                                Modifier.size(14.dp).clickable { categoria = "" }
+                            )
+                        }
+                    )
+                }
+                val disponiblesCat = categorias.filter { it.nombre != categoria }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(disponiblesCat, key = { it.nombre }) { cat ->
+                        SuggestionChip(
+                            onClick = { categoria = cat.nombre },
+                            label = { Text(cat.nombre, style = MaterialTheme.typography.labelMedium) }
+                        )
+                    }
+                }
+            }
+
             // ── Tamaño + Precio + Unidad en la misma fila ─────────────────
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -424,7 +455,7 @@ internal fun PantallaProducto(
                         placeholder = { Text("500ml, 1L...") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        modifier = Modifier.weight(1.1f),
+                        modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp)
                     )
                 }
@@ -529,34 +560,6 @@ internal fun PantallaProducto(
                         }) { Text("Usar igual") }
                     }
                 )
-            }
-
-            // ── Categoría ─────────────────────────────────────────────────
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Categoría", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (categoria.isNotBlank()) {
-                    AssistChip(
-                        onClick = {},
-                        label = { Text(categoria) },
-                        leadingIcon = { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) },
-                        trailingIcon = {
-                            Icon(
-                                Icons.Default.Close, "Quitar",
-                                Modifier.size(14.dp).clickable { categoria = "" }
-                            )
-                        }
-                    )
-                }
-                val disponiblesCat = categorias.filter { it.nombre != categoria }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(disponiblesCat, key = { it.nombre }) { cat ->
-                        SuggestionChip(
-                            onClick = { categoria = cat.nombre },
-                            label = { Text(cat.nombre, style = MaterialTheme.typography.labelMedium) }
-                        )
-                    }
-                }
             }
 
             // ── Foto: recuadro punteado ───────────────────────────────────

@@ -303,7 +303,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, orderBy, limit, startAfter, getDocs, getCountFromServer, getDocs as getAll } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, orderBy, limit, startAfter, getDocs, getCountFromServer, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { BarcodeDetector } from "https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.js";
 
   const ADMIN_EMAIL = "matiasfc.info@gmail.com";
@@ -655,26 +655,63 @@
     }).join("");
   }
 
-  window.abrirLocalDrawer = (localId) => {
+  window.abrirLocalDrawer = async (localId) => {
     const l = allLocales.find(x => x.id === localId);
     if (!l) return;
     const estado = estadoLocal(l);
     document.getElementById("local-drawer-title").textContent = l.nombre || "Sin nombre";
-    const now = Date.now();
     document.getElementById("local-drawer-body").innerHTML = `
       <div class="detail-row"><div class="detail-label">Estado</div><div class="detail-value"><span class="badge ${estado.clase}">${estado.texto}</span></div></div>
-      <div class="detail-row"><div class="detail-label">Nombre</div><div class="detail-value">${esc(l.nombre||"—")}</div></div>
       <div class="detail-row"><div class="detail-label">Dirección</div><div class="detail-value">${esc(l.direccion||"—")}</div></div>
       <div class="detail-row"><div class="detail-label">Teléfono</div><div class="detail-value">${esc(l.telefono||"—")}</div></div>
-      <div class="detail-row"><div class="detail-label">Categorías</div><div class="detail-value">${l.categorias?.length ? l.categorias.map(c=>esc(c.nombre||c)).join(", ") : "—"}</div></div>
       <div class="detail-row"><div class="detail-label">UID dueño</div><div class="detail-value mono">${esc(l.duenoUid||"—")}</div></div>
-      <div class="detail-row" style="border:none"><div class="detail-label">ID local</div><div class="detail-value mono">${esc(l.id)}</div></div>
-      <div style="margin-top:16px;padding:12px;background:#f0f4f8;border-radius:8px;font-size:12px;color:#666;line-height:1.6">
-        💡 Para buscar el email del dueño, copiá el <strong>UID</strong> y buscalo en<br>
-        <strong>Firebase Console → Authentication → Buscar por UID</strong>
-      </div>`;
+      <div class="detail-row" style="border:none;padding-bottom:0"><div class="detail-label">ID local</div><div class="detail-value mono">${esc(l.id)}</div></div>
+      <div style="margin:12px 0;padding:10px 12px;background:#f0f4f8;border-radius:8px;font-size:12px;color:#666;line-height:1.6">
+        💡 Para ver el email del dueño: copiá el UID → <strong>Firebase Console → Authentication</strong>
+      </div>
+      <div style="font-size:13px;font-weight:700;color:#555;margin-top:4px;margin-bottom:8px">Uso de la app</div>
+      <div id="local-stats-cargando" style="color:#aaa;font-size:13px;padding:8px 0">Cargando datos...</div>
+      <div id="local-stats"></div>
+      <div style="font-size:13px;font-weight:700;color:#555;margin-top:16px;margin-bottom:8px">Empleados</div>
+      <div id="local-empleados-cargando" style="color:#aaa;font-size:13px;padding:8px 0">Cargando...</div>
+      <div id="local-empleados"></div>`;
     document.getElementById("local-drawer-overlay").classList.add("open");
     document.getElementById("local-drawer").classList.add("open");
+
+    // Cargar stats y empleados en paralelo
+    const [productosSnap, clientesSnap, empleadosSnap] = await Promise.all([
+      getDocs(query(collection(db, "productos"), where("localId", "==", localId), limit(500))),
+      getDocs(query(collection(db, "clientes"), where("localId", "==", localId), limit(500))),
+      getDocs(query(collection(db, "empleados"), where("localId", "==", localId))),
+    ]).catch(() => [null, null, null]);
+
+    // Stats
+    document.getElementById("local-stats-cargando").style.display = "none";
+    document.getElementById("local-stats").innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:4px">
+        <div class="stat-card" style="flex:1">
+          <div class="stat-num" style="font-size:20px">${productosSnap ? productosSnap.size : "—"}</div>
+          <div class="stat-label">Productos</div>
+        </div>
+        <div class="stat-card" style="flex:1">
+          <div class="stat-num" style="font-size:20px">${clientesSnap ? clientesSnap.size : "—"}</div>
+          <div class="stat-label">Clientes</div>
+        </div>
+      </div>`;
+
+    // Empleados
+    document.getElementById("local-empleados-cargando").style.display = "none";
+    if (!empleadosSnap || empleadosSnap.empty) {
+      document.getElementById("local-empleados").innerHTML = '<div style="font-size:13px;color:#aaa;padding:4px 0">Sin empleados registrados</div>';
+    } else {
+      document.getElementById("local-empleados").innerHTML = empleadosSnap.docs.map(d => {
+        const e = d.data();
+        return `<div class="detail-row" style="padding:8px 0">
+          <div class="detail-label">👤 ${esc(e.nombre||"Sin nombre")}</div>
+          <div class="detail-value" style="font-size:12px;color:#888">${e.puedeVerDeuda ? "Ve deudas" : "Sin acceso a deudas"}</div>
+        </div>`;
+      }).join("");
+    }
   };
 
   window.cerrarLocalDrawer = () => {

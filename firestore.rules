@@ -73,7 +73,7 @@ service cloud.firestore {
     }
 
     match /clientes/{clienteId} {
-      allow read:   if tieneAcceso(resource.data.localId);
+      allow read:   if tieneAcceso(resource.data.localId) || isAdmin();
       allow create: if tieneAcceso(request.resource.data.localId)
                       && (planActivo(request.resource.data.localId)
                           || clienteCount(request.resource.data.localId) < LIMITE_GRATIS());
@@ -91,8 +91,8 @@ service cloud.firestore {
 
     // Empleado solo puede crearse a sí mismo, con un código válido y no expirado
     match /empleados/{empleadoId} {
-      allow read:   if isAuth()
-                      && (isDueno(resource.data.localId) || uid() == resource.data.uid);
+      allow read:   if isAdmin() || (isAuth()
+                      && (isDueno(resource.data.localId) || uid() == resource.data.uid));
       allow create: if isAuth()
                       && request.resource.data.uid == uid()
                       && codigoEmpleadoValido(request.resource.data.codigoId, request.resource.data.localId);
@@ -116,7 +116,7 @@ service cloud.firestore {
     }
 
     match /productos/{productoId} {
-      allow read:   if tieneAcceso(resource.data.localId) || isProductoPersonal(resource.data.localId);
+      allow read:   if tieneAcceso(resource.data.localId) || isProductoPersonal(resource.data.localId) || isAdmin();
       allow create: if tieneAcceso(request.resource.data.localId) || isProductoPersonal(request.resource.data.localId);
       allow update: if tieneAcceso(resource.data.localId) || isProductoPersonal(resource.data.localId);
       allow delete: if isDueno(resource.data.localId) || isProductoPersonal(resource.data.localId);

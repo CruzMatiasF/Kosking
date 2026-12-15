@@ -721,11 +721,16 @@
   };
 
   // Interceptar botón atrás del celular
-  window.addEventListener("popstate", () => {
+  // Al cargar la página, registrar el estado base para poder volver a él
+  history.replaceState({ base: true }, "");
+
+  window.addEventListener("popstate", (e) => {
     if (document.getElementById("drawer").classList.contains("open")) {
       cerrarDrawer(true);
     } else if (document.getElementById("local-drawer").classList.contains("open")) {
       cerrarLocalDrawer(true);
+    } else if (e.state && e.state.base) {
+      // Estamos en el estado base, no hacer nada
     }
   });
 </script>

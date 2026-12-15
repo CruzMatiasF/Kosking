@@ -139,7 +139,6 @@ internal fun PantallaProducto(
                 val item = CatalogoRepository.buscarPorCodigo(busqueda)
                 if (item != null) {
                     nombre = item.nombre
-                    if (item.categoria.isNotBlank()) categoria = item.categoria
                     if (item.imagenUrl.isNotBlank() && imagenUri == null) imagenUrlCatalogo = item.imagenUrl
                 }
                 buscando = false
@@ -347,7 +346,6 @@ internal fun PantallaProducto(
                                         nombre = partes.first
                                         // No actualizar busqueda: evita re-disparar LaunchedEffect
                                         if (partes.second.isNotBlank()) detalle = partes.second
-                                        if (item.categoria.isNotBlank()) categoria = item.categoria
                                         if (item.codigoBarras.isNotBlank()) {
                                             codigoBarras = item.codigoBarras
                                         }
@@ -486,7 +484,6 @@ internal fun PantallaProducto(
                                     nombre = item.nombre
                                     busqueda = item.nombre
                                     mostrarSugerencias = false
-                                    if (item.categoria.isNotBlank()) categoria = item.categoria
                                     if (item.imagenUrl.isNotBlank() && imagenUri == null) imagenUrlCatalogo = item.imagenUrl
                                 }
                                 buscando = false

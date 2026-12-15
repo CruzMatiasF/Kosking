@@ -53,7 +53,7 @@ internal fun DialogProducto(
     categorias: List<CategoriaLocal>,
     cargando: Boolean,
     productosExistentes: List<Producto> = emptyList(),
-    onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
+    onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String, imagenUrlCatalogo: String) -> Unit,
     onEditarProducto: ((Producto) -> Unit)? = null,
     resultadoGuardado: Boolean? = null,
     onDismiss: () -> Unit
@@ -82,7 +82,7 @@ internal fun PantallaProducto(
     categorias: List<CategoriaLocal>,
     cargando: Boolean,
     productosExistentes: List<Producto> = emptyList(),
-    onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String) -> Unit,
+    onGuardar: (nombre: String, precio: Double, categoria: String, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String, imagenUrlCatalogo: String) -> Unit,
     onEditarProducto: ((Producto) -> Unit)? = null,
     resultadoGuardado: Boolean? = null,
     onDismiss: () -> Unit
@@ -105,6 +105,7 @@ internal fun PantallaProducto(
     var mostrarSugerencias by remember { mutableStateOf(false) }
     var sugerencias by remember { mutableStateOf(emptyList<ItemCatalogo>()) }
     var imagenUri by remember { mutableStateOf<Uri?>(null) }
+    var imagenUrlCatalogo by remember { mutableStateOf("") }
     var mostrarOpcionesImagen by remember { mutableStateOf(false) }
     var mostrarEscanerCodigo by remember { mutableStateOf(false) }
     var productoDuplicado by remember { mutableStateOf<Producto?>(null) }
@@ -139,6 +140,7 @@ internal fun PantallaProducto(
                 if (item != null) {
                     nombre = item.nombre
                     if (item.categoria.isNotBlank()) categoria = item.categoria
+                    if (item.imagenUrl.isNotBlank() && imagenUri == null) imagenUrlCatalogo = item.imagenUrl
                 }
                 buscando = false
             }
@@ -178,7 +180,7 @@ internal fun PantallaProducto(
             title = { Text("¿Descartar cambios?") },
             text = { Text("Tenés cambios sin guardar.") },
             confirmButton = {
-                Button(onClick = { onGuardar(nombre.trim(), precioDouble, categoria, imagenUri, codigoBarras.trim(), detalle.trim(), unidadVenta) }) {
+                Button(onClick = { onGuardar(nombre.trim(), precioDouble, categoria, imagenUri, codigoBarras.trim(), detalle.trim(), unidadVenta, imagenUrlCatalogo) }) {
                     Text("Guardar")
                 }
             },
@@ -250,7 +252,7 @@ internal fun PantallaProducto(
                     onClick = {
                         val nombreFinal = nombre.trim()
                         val codigoFinal = codigoBarras.trim()
-                        onGuardar(nombreFinal, precioDouble, categoria, imagenUri, codigoFinal, detalle.trim(), unidadVenta)
+                        onGuardar(nombreFinal, precioDouble, categoria, imagenUri, codigoFinal, detalle.trim(), unidadVenta, imagenUrlCatalogo)
                     },
                     enabled = puedeGuardar && resultadoGuardado == null,
                     colors = ButtonDefaults.buttonColors(containerColor = colorBoton),
@@ -348,6 +350,9 @@ internal fun PantallaProducto(
                                         if (item.categoria.isNotBlank()) categoria = item.categoria
                                         if (item.codigoBarras.isNotBlank()) {
                                             codigoBarras = item.codigoBarras
+                                        }
+                                        if (item.imagenUrl.isNotBlank() && imagenUri == null) {
+                                            imagenUrlCatalogo = item.imagenUrl
                                         }
                                         mostrarSugerencias = false
                                     }
@@ -482,6 +487,7 @@ internal fun PantallaProducto(
                                     busqueda = item.nombre
                                     mostrarSugerencias = false
                                     if (item.categoria.isNotBlank()) categoria = item.categoria
+                                    if (item.imagenUrl.isNotBlank() && imagenUri == null) imagenUrlCatalogo = item.imagenUrl
                                 }
                                 buscando = false
                             }

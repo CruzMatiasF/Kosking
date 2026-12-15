@@ -5,7 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 
-data class ItemCatalogo(val nombre: String, val categoria: String, val codigoBarras: String = "")
+data class ItemCatalogo(val nombre: String, val categoria: String, val codigoBarras: String = "", val imagenUrl: String = "")
 
 object CatalogoRepository {
 
@@ -22,7 +22,8 @@ object CatalogoRepository {
                 ItemCatalogo(
                     nombre = nombre,
                     categoria = snap.getString("categoria") ?: "",
-                    codigoBarras = codigo
+                    codigoBarras = codigo,
+                    imagenUrl = snap.getString("imagenUrl") ?: ""
                 )
             } else null
         } catch (_: Exception) { null }
@@ -42,7 +43,8 @@ object CatalogoRepository {
                 ItemCatalogo(
                     nombre = nombre,
                     categoria = doc.getString("categoria") ?: "",
-                    codigoBarras = doc.getString("codigoBarras") ?: ""
+                    codigoBarras = doc.getString("codigoBarras") ?: "",
+                    imagenUrl = doc.getString("imagenUrl") ?: ""
                 )
             }
             if (deFirestore.isNotEmpty()) deFirestore else buscarEnJson(context, q)

@@ -51,7 +51,7 @@ fun TabProductos(
     esEmpleado: Boolean = false,
     tieneLocal: Boolean = true,
     vm: ProductosViewModel? = null,
-    onGuardar: (nombre: String, precio: Double, categoria: String, productoId: String?, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String, onExito: () -> Unit, onError: () -> Unit) -> Unit,
+    onGuardar: (nombre: String, precio: Double, categoria: String, productoId: String?, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String, imagenUrlCatalogo: String, onExito: () -> Unit, onError: () -> Unit) -> Unit,
     onEliminar: (Producto) -> Unit,
     onVolver: (() -> Unit)? = null
 ) {
@@ -140,8 +140,8 @@ fun TabProductos(
                 editando = prod
                 mostrarDialog = true
             },
-            onGuardar = { nombre, precio, categoria, imagenUri, codigoBarras, detalle, unidadVenta ->
-                onGuardar(nombre, precio, categoria, editando?.id, imagenUri, codigoBarras, detalle, unidadVenta,
+            onGuardar = { nombre, precio, categoria, imagenUri, codigoBarras, detalle, unidadVenta, imagenUrlCatalogo ->
+                onGuardar(nombre, precio, categoria, editando?.id, imagenUri, codigoBarras, detalle, unidadVenta, imagenUrlCatalogo,
                     {
                         ultimaEdicion = editando?.copy(
                             nombre = nombre.trim(),
@@ -364,7 +364,7 @@ fun TabProductos(
                                 },
                                 onEliminar = { mostrarConfirmarEliminar = prod },
                                 onGuardarPrecio = { nuevoPrecio ->
-                                    onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta, {}, {})
+                                    onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta, "", {}, {})
                                 }
                             )
                         }
@@ -404,7 +404,7 @@ fun TabProductos(
                                 },
                                 onEliminar = { onEliminar(prod) },
                                 onGuardarPrecio = { nuevoPrecio ->
-                                    onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta, {}, {})
+                                    onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta, "", {}, {})
                                 }
                             )
                         }

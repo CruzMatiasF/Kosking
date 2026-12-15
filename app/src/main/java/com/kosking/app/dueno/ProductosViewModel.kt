@@ -101,7 +101,7 @@ class ProductosViewModel @Inject constructor(
         return uid
     }
 
-    fun guardarProducto(nombre: String, precio: Double, productoId: String?, categoria: String = "", imagenUri: Uri? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "", onExito: () -> Unit = {}, onError: () -> Unit = {}) {
+    fun guardarProducto(nombre: String, precio: Double, productoId: String?, categoria: String = "", imagenUri: Uri? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "", imagenUrlCatalogo: String = "", onExito: () -> Unit = {}, onError: () -> Unit = {}) {
         viewModelScope.launch {
             _cargando.value = true
             try {
@@ -111,6 +111,7 @@ class ProductosViewModel @Inject constructor(
                     imagenUri == Uri.EMPTY -> ""
                     imagenUri != null -> try { productoRepo.subirImagenProducto(localId, targetId, imagenUri) }
                         catch (e: Exception) { CrashLogger.log(e, "subirImagenProducto"); null }
+                    imagenUrlCatalogo.isNotBlank() -> imagenUrlCatalogo
                     else -> null
                 }
                 if (productoId != null) {

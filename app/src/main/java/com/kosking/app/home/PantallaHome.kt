@@ -291,8 +291,8 @@ fun PantallaHome(
                             tieneLocal = esDueno || esEmpleado,
                             esEmpleado = esEmpleado,
                             vm = productosVm,
-                            onGuardar = { nombre, precio, categoria, productoId, uri, codigoBarras, detalle, unidadVenta, onExito, onError ->
-                                productosVm.guardarProducto(nombre, precio, productoId, categoria, uri, codigoBarras = codigoBarras, detalle = detalle, unidadVenta = unidadVenta, onExito = onExito, onError = onError)
+                            onGuardar = { nombre, precio, categoria, productoId, uri, codigoBarras, detalle, unidadVenta, imagenUrlCatalogo, onExito, onError ->
+                                productosVm.guardarProducto(nombre, precio, productoId, categoria, uri, codigoBarras = codigoBarras, detalle = detalle, unidadVenta = unidadVenta, imagenUrlCatalogo = imagenUrlCatalogo, onExito = onExito, onError = onError)
                             },
                             onEliminar = { productosVm.eliminarProducto(it) },
                             onVolver = { vistaDueno = NavDueno.Panel }

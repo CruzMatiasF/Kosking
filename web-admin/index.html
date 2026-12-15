@@ -404,6 +404,7 @@
   }
 
   window.abrirDrawer = async (docId) => {
+    history.pushState({ drawer: "catalogo" }, "");
     editingDocId = docId;
     limpiarForm();
     if (docId) {
@@ -430,9 +431,10 @@
     ocultarEstado();
   };
 
-  window.cerrarDrawer = () => {
+  window.cerrarDrawer = (porHistorial = false) => {
     document.getElementById("drawer-overlay").classList.remove("open");
     document.getElementById("drawer").classList.remove("open");
+    if (!porHistorial) history.back();
   };
 
   function limpiarForm() {
@@ -653,6 +655,7 @@
   }
 
   window.abrirLocalDrawer = async (localId) => {
+    history.pushState({ drawer: "local" }, "");
     const l = allLocales.find(x => x.id === localId);
     if (!l) return;
     const estado = estadoLocal(l);
@@ -711,10 +714,20 @@
     }
   };
 
-  window.cerrarLocalDrawer = () => {
+  window.cerrarLocalDrawer = (porHistorial = false) => {
     document.getElementById("local-drawer-overlay").classList.remove("open");
     document.getElementById("local-drawer").classList.remove("open");
+    if (!porHistorial) history.back();
   };
+
+  // Interceptar botón atrás del celular
+  window.addEventListener("popstate", () => {
+    if (document.getElementById("drawer").classList.contains("open")) {
+      cerrarDrawer(true);
+    } else if (document.getElementById("local-drawer").classList.contains("open")) {
+      cerrarLocalDrawer(true);
+    }
+  });
 </script>
 </body>
 </html>

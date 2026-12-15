@@ -106,6 +106,29 @@
     .btn-confirm-del { flex: 1; padding: 10px; background: #c62828; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
 
     #login-error { font-size: 14px; color: #c62828; }
+
+    /* NAV TABS */
+    .nav-tabs { display: flex; background: white; border-bottom: 1px solid #e0e0e0; padding: 0 20px; }
+    .nav-tab { padding: 14px 16px; font-size: 14px; font-weight: 500; color: #888; border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+    .nav-tab.active { color: #1976d2; border-bottom-color: #1976d2; }
+    .tab-content { display: none; flex-direction: column; flex: 1; }
+    .tab-content.active { display: flex; flex-direction: column; }
+
+    /* LOCALES */
+    .local-card { background: white; border: 1px solid #e8e8e8; border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; cursor: pointer; transition: box-shadow 0.15s; }
+    .local-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .local-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .local-nombre { font-size: 15px; font-weight: 600; }
+    .badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px; flex-shrink: 0; }
+    .badge-plan { background: #e8f5e9; color: #2e7d32; }
+    .badge-trial { background: #fff8e1; color: #f57f17; }
+    .badge-libre { background: #f5f5f5; color: #999; }
+    .local-meta { font-size: 12px; color: #888; margin-top: 5px; display: flex; flex-direction: column; gap: 2px; }
+    .local-uid { font-size: 11px; color: #bbb; margin-top: 6px; font-family: monospace; word-break: break-all; }
+    .detail-row { display: flex; gap: 8px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+    .detail-label { font-size: 12px; font-weight: 600; color: #888; min-width: 90px; padding-top: 1px; }
+    .detail-value { font-size: 14px; color: #333; flex: 1; word-break: break-all; }
+    .detail-value.mono { font-family: monospace; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -129,31 +152,62 @@
     </div>
   </div>
 
-  <div class="stats-bar">
-    <div class="stat-card">
-      <div class="stat-num" id="stat-total">—</div>
-      <div class="stat-label">Productos</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-num" id="stat-con-codigo">—</div>
-      <div class="stat-label">Con código</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-num" id="stat-sin-imagen">—</div>
-      <div class="stat-label">Sin imagen</div>
-    </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" id="ntab-catalogo" onclick="switchNav('catalogo')">📦 Catálogo</button>
+    <button class="nav-tab" id="ntab-locales" onclick="switchNav('locales')">🏪 Locales</button>
   </div>
 
-  <div class="list-container">
-    <div class="search-wrap">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="busqueda" placeholder="Buscar por nombre o código..." oninput="filtrarLista()">
+  <!-- PESTAÑA CATÁLOGO -->
+  <div class="tab-content active" id="tab-catalogo">
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-total">—</div>
+        <div class="stat-label">Productos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-con-codigo">—</div>
+        <div class="stat-label">Con código</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-sin-imagen">—</div>
+        <div class="stat-label">Sin imagen</div>
+      </div>
     </div>
-    <div id="product-list"></div>
-    <button class="load-more" id="btn-load-more" onclick="cargarMas()" style="display:none">Cargar más</button>
+    <div class="list-container">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="busqueda" placeholder="Buscar por nombre o código..." oninput="filtrarLista()">
+      </div>
+      <div id="product-list"></div>
+      <button class="load-more" id="btn-load-more" onclick="cargarMas()" style="display:none">Cargar más</button>
+    </div>
+    <button class="fab" onclick="abrirDrawer(null)" title="Nuevo producto">+</button>
   </div>
 
-  <button class="fab" onclick="abrirDrawer(null)" title="Nuevo producto">+</button>
+  <!-- PESTAÑA LOCALES -->
+  <div class="tab-content" id="tab-locales">
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-locales-total">—</div>
+        <div class="stat-label">Locales</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-locales-plan">—</div>
+        <div class="stat-label">Con plan</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-locales-trial">—</div>
+        <div class="stat-label">En trial</div>
+      </div>
+    </div>
+    <div class="list-container">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="busqueda-locales" placeholder="Buscar por nombre o dirección..." oninput="filtrarLocales()">
+      </div>
+      <div id="locales-list"></div>
+    </div>
+  </div>
 </div>
 
 <!-- DRAWER -->
@@ -218,6 +272,16 @@
   </div>
 </div>
 
+<!-- DRAWER LOCAL -->
+<div class="drawer-overlay" id="local-drawer-overlay" onclick="cerrarLocalDrawer()"></div>
+<div class="drawer" id="local-drawer">
+  <div class="drawer-header">
+    <button class="btn-back" onclick="cerrarLocalDrawer()">←</button>
+    <div class="drawer-title" id="local-drawer-title">Detalle del local</div>
+  </div>
+  <div class="drawer-body" id="local-drawer-body"></div>
+</div>
+
 <!-- SCANNER -->
 <div id="scanner-modal">
   <video id="scanner-video" autoplay playsinline></video>
@@ -239,7 +303,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, orderBy, limit, startAfter, getDocs, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, orderBy, limit, startAfter, getDocs, getCountFromServer, getDocs as getAll } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { BarcodeDetector } from "https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.js";
 
   const ADMIN_EMAIL = "matiasfc.info@gmail.com";
@@ -514,6 +578,109 @@
   function esc(s) {
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }
+
+  // ── NAV ──
+  window.switchNav = (tab) => {
+    ["catalogo","locales"].forEach(t => {
+      document.getElementById("tab-"+t).classList.toggle("active", t === tab);
+      document.getElementById("ntab-"+t).classList.toggle("active", t === tab);
+    });
+    if (tab === "locales" && allLocales.length === 0) cargarLocales();
+  };
+
+  // ── LOCALES ──
+  let allLocales = [];
+
+  async function cargarLocales() {
+    document.getElementById("locales-list").innerHTML = '<div class="empty">Cargando...</div>';
+    try {
+      const snap = await getDocs(query(collection(db, "locales"), orderBy("nombre"), limit(200)));
+      allLocales = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      actualizarStatsLocales();
+      filtrarLocales();
+    } catch(e) {
+      document.getElementById("locales-list").innerHTML = '<div class="empty">Error al cargar locales</div>';
+      console.error(e);
+    }
+  }
+
+  function actualizarStatsLocales() {
+    const now = Date.now();
+    let conPlan = 0, enTrial = 0;
+    allLocales.forEach(l => {
+      if (l.planPago) conPlan++;
+      else if (l.trialVence && l.trialVence.toMillis && l.trialVence.toMillis() > now) enTrial++;
+      else if (l.trialVence && l.trialVence.seconds && l.trialVence.seconds * 1000 > now) enTrial++;
+    });
+    document.getElementById("stat-locales-total").textContent = allLocales.length;
+    document.getElementById("stat-locales-plan").textContent = conPlan;
+    document.getElementById("stat-locales-trial").textContent = enTrial;
+  }
+
+  window.filtrarLocales = () => {
+    const q = normalizar(document.getElementById("busqueda-locales").value);
+    const filtrados = q
+      ? allLocales.filter(l => normalizar(l.nombre||"").includes(q) || normalizar(l.direccion||"").includes(q))
+      : allLocales;
+    renderLocales(filtrados);
+  };
+
+  function estadoLocal(l) {
+    const now = Date.now();
+    if (l.planPago) return { texto: "Con plan", clase: "badge-plan" };
+    const ms = l.trialVence?.toMillis?.() || (l.trialVence?.seconds ? l.trialVence.seconds * 1000 : 0);
+    if (ms > now) {
+      const dias = Math.ceil((ms - now) / 86400000);
+      return { texto: `Trial · ${dias}d`, clase: "badge-trial" };
+    }
+    if (l.trialVence) return { texto: "Trial vencido", clase: "badge-libre" };
+    return { texto: "Sin trial", clase: "badge-libre" };
+  }
+
+  function renderLocales(locales) {
+    const list = document.getElementById("locales-list");
+    if (!locales.length) { list.innerHTML = '<div class="empty">No hay locales registrados</div>'; return; }
+    list.innerHTML = locales.map(l => {
+      const estado = estadoLocal(l);
+      return `<div class="local-card" onclick="abrirLocalDrawer('${esc(l.id)}')">
+        <div class="local-header">
+          <div class="local-nombre">${esc(l.nombre||"Sin nombre")}</div>
+          <span class="badge ${estado.clase}">${estado.texto}</span>
+        </div>
+        <div class="local-meta">
+          ${l.direccion ? `<span>📍 ${esc(l.direccion)}</span>` : ""}
+          ${l.telefono ? `<span>📞 ${esc(l.telefono)}</span>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  window.abrirLocalDrawer = (localId) => {
+    const l = allLocales.find(x => x.id === localId);
+    if (!l) return;
+    const estado = estadoLocal(l);
+    document.getElementById("local-drawer-title").textContent = l.nombre || "Sin nombre";
+    const now = Date.now();
+    document.getElementById("local-drawer-body").innerHTML = `
+      <div class="detail-row"><div class="detail-label">Estado</div><div class="detail-value"><span class="badge ${estado.clase}">${estado.texto}</span></div></div>
+      <div class="detail-row"><div class="detail-label">Nombre</div><div class="detail-value">${esc(l.nombre||"—")}</div></div>
+      <div class="detail-row"><div class="detail-label">Dirección</div><div class="detail-value">${esc(l.direccion||"—")}</div></div>
+      <div class="detail-row"><div class="detail-label">Teléfono</div><div class="detail-value">${esc(l.telefono||"—")}</div></div>
+      <div class="detail-row"><div class="detail-label">Categorías</div><div class="detail-value">${l.categorias?.length ? l.categorias.map(c=>esc(c.nombre||c)).join(", ") : "—"}</div></div>
+      <div class="detail-row"><div class="detail-label">UID dueño</div><div class="detail-value mono">${esc(l.duenoUid||"—")}</div></div>
+      <div class="detail-row" style="border:none"><div class="detail-label">ID local</div><div class="detail-value mono">${esc(l.id)}</div></div>
+      <div style="margin-top:16px;padding:12px;background:#f0f4f8;border-radius:8px;font-size:12px;color:#666;line-height:1.6">
+        💡 Para buscar el email del dueño, copiá el <strong>UID</strong> y buscalo en<br>
+        <strong>Firebase Console → Authentication → Buscar por UID</strong>
+      </div>`;
+    document.getElementById("local-drawer-overlay").classList.add("open");
+    document.getElementById("local-drawer").classList.add("open");
+  };
+
+  window.cerrarLocalDrawer = () => {
+    document.getElementById("local-drawer-overlay").classList.remove("open");
+    document.getElementById("local-drawer").classList.remove("open");
+  };
 </script>
 </body>
 </html>

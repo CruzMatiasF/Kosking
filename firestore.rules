@@ -50,7 +50,7 @@ service cloud.firestore {
     }
 
     match /locales/{localId} {
-      allow read:   if isDueno(localId) || isEmpleado(localId);
+      allow read:   if isDueno(localId) || isEmpleado(localId) || isAdmin();
       allow create: if isAuth() && request.resource.data.duenoUid == uid();
       allow update: if isDueno(localId);
       allow delete: if false;

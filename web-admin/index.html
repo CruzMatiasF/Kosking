@@ -97,7 +97,7 @@
   </div>
 
   <div id="panel-nuevo" class="form">
-    <div id="edit-banner" style="display:none" class="estado info">Editando producto — guardá para actualizar</div>
+    <div id="form-titulo" style="font-size:17px;font-weight:600;color:#1a1a1a;">Nuevo producto</div>
     <div class="field">
       <label>Código de barras</label>
       <div class="input-row">
@@ -134,7 +134,7 @@
     </div>
     <div id="estado" style="display:none"></div>
     <div class="row-btns">
-      <button class="btn-limpiar" onclick="limpiar()">Cancelar</button>
+      <button class="btn-limpiar" id="btn-cancelar" onclick="limpiar()">Cancelar</button>
       <button class="btn-guardar" id="btn-guardar" onclick="guardar()">Guardar</button>
     </div>
   </div>
@@ -236,8 +236,8 @@
           document.getElementById("nombre").value = d.nombre || "";
           document.getElementById("categoria").value = d.categoria || "";
           editingDocId = codigo;
-          document.getElementById("edit-banner").style.display = "block";
-          mostrarEstado("Ya existe — podés editar y guardar para actualizar.", "info");
+          setModoEdicion(true);
+          mostrarEstado("Ya existe en el catálogo — podés modificarlo y guardar.", "info");
         }
       } catch {}
     }
@@ -259,7 +259,7 @@
       await setDoc(doc(db, "catalogo_base", docId), data);
       allProducts = [];
       limpiar();
-      mostrarEstado("✓ Guardado", "ok");
+      mostrarEstado("✓ Guardado correctamente", "ok");
     } catch (e) {
       mostrarEstado("Error: " + e.message, "error");
     } finally {
@@ -267,12 +267,18 @@
     }
   };
 
+  function setModoEdicion(editar) {
+    document.getElementById("form-titulo").textContent = editar ? "Editar producto" : "Nuevo producto";
+    document.getElementById("btn-guardar").textContent = editar ? "Actualizar" : "Guardar";
+    document.getElementById("btn-cancelar").textContent = editar ? "Cancelar edición" : "Limpiar";
+  }
+
   window.limpiar = () => {
     document.getElementById("codigo").value = "";
     document.getElementById("nombre").value = "";
     document.getElementById("categoria").value = "";
-    document.getElementById("edit-banner").style.display = "none";
     editingDocId = null;
+    setModoEdicion(false);
     ocultarEstado();
   };
 
@@ -321,7 +327,8 @@
     document.getElementById("codigo").value = d.codigoBarras || "";
     document.getElementById("nombre").value = d.nombre || "";
     document.getElementById("categoria").value = d.categoria || "";
-    document.getElementById("edit-banner").style.display = "block";
+    setModoEdicion(true);
+    ocultarEstado();
     switchTab("nuevo");
     window.scrollTo(0,0);
   };

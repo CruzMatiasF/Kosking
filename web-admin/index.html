@@ -6,75 +6,106 @@
   <title>Kosking — Admin Catálogo</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, sans-serif; background: #f5f5f5; color: #1a1a1a; }
-    #login-screen, #app-screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
-    #login-screen { gap: 16px; }
-    .logo { font-size: 28px; font-weight: 700; color: #1976d2; }
+    body { font-family: system-ui, sans-serif; background: #f0f4f8; color: #1a1a1a; }
+
+    /* LOGIN */
+    #login-screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; }
+    .logo { font-size: 32px; font-weight: 800; color: #1976d2; letter-spacing: -1px; }
     .subtitle { color: #666; font-size: 14px; }
-    .btn-google { display: flex; align-items: center; gap: 10px; background: white; border: 1px solid #ddd; border-radius: 8px; padding: 12px 20px; font-size: 15px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .btn-google { display: flex; align-items: center; gap: 10px; background: white; border: 1px solid #ddd; border-radius: 10px; padding: 13px 22px; font-size: 15px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
     .btn-google:hover { background: #f8f8f8; }
-    #app-screen { justify-content: flex-start; max-width: 520px; width: 100%; margin: 0 auto; }
-    .header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid #e0e0e0; margin-bottom: 20px; }
-    .header-title { font-size: 18px; font-weight: 600; color: #1976d2; }
+
+    /* APP SHELL */
+    #app-screen { display: none; min-height: 100vh; flex-direction: column; }
+    .topbar { background: white; border-bottom: 1px solid #e0e0e0; padding: 0 20px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+    .topbar-title { font-size: 17px; font-weight: 700; color: #1976d2; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .user-email { font-size: 12px; color: #999; }
     .btn-out { background: none; border: none; color: #999; cursor: pointer; font-size: 13px; }
-    .tabs { display: flex; gap: 0; width: 100%; margin-bottom: 20px; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
-    .tab { flex: 1; padding: 10px; background: white; border: none; cursor: pointer; font-size: 14px; font-weight: 500; color: #666; }
-    .tab.active { background: #1976d2; color: white; }
-    .form { width: 100%; display: flex; flex-direction: column; gap: 14px; }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    label { font-size: 13px; font-weight: 500; color: #555; }
+    .btn-out:hover { color: #333; }
+
+    /* STATS */
+    .stats-bar { display: flex; gap: 10px; padding: 16px 20px 0; }
+    .stat-card { flex: 1; background: white; border-radius: 10px; padding: 14px 16px; border: 1px solid #e8e8e8; }
+    .stat-num { font-size: 26px; font-weight: 700; color: #1976d2; }
+    .stat-label { font-size: 12px; color: #888; margin-top: 2px; }
+
+    /* LISTA */
+    .list-container { padding: 16px 20px 100px; }
+    .search-wrap { position: relative; margin-bottom: 14px; }
+    .search-wrap input { width: 100%; padding: 11px 14px 11px 38px; border: 1px solid #ddd; border-radius: 10px; font-size: 15px; outline: none; background: white; }
+    .search-wrap input:focus { border-color: #1976d2; }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #aaa; font-size: 16px; pointer-events: none; }
+    .product-card { background: white; border: 1px solid #e8e8e8; border-radius: 12px; padding: 13px 14px; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; cursor: pointer; transition: box-shadow 0.15s; }
+    .product-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .product-img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid #e0e0e0; flex-shrink: 0; }
+    .product-img-placeholder { width: 48px; height: 48px; border-radius: 8px; background: #f0f4f8; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+    .product-info { flex: 1; min-width: 0; }
+    .product-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .product-meta { font-size: 12px; color: #888; margin-top: 3px; }
+    .product-chevron { color: #ccc; font-size: 18px; flex-shrink: 0; }
+    .btn-del-inline { background: none; border: none; color: #e57373; cursor: pointer; font-size: 18px; flex-shrink: 0; padding: 4px; }
+    .btn-del-inline:hover { color: #c62828; }
+    .empty { text-align: center; color: #aaa; padding: 48px 20px; font-size: 14px; }
+    .load-more { width: 100%; padding: 12px; background: white; border: 1px solid #ddd; border-radius: 10px; cursor: pointer; color: #666; font-size: 14px; margin-top: 4px; }
+    .load-more:hover { background: #f5f5f5; }
+
+    /* FAB */
+    .fab { position: fixed; bottom: 24px; right: 24px; width: 56px; height: 56px; border-radius: 50%; background: #1976d2; color: white; border: none; font-size: 28px; cursor: pointer; box-shadow: 0 4px 12px rgba(25,118,210,0.4); display: flex; align-items: center; justify-content: center; z-index: 20; }
+    .fab:hover { background: #1565c0; }
+
+    /* DRAWER (formulario lateral) */
+    .drawer-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 30; }
+    .drawer-overlay.open { display: block; }
+    .drawer { position: fixed; right: 0; top: 0; bottom: 0; width: min(480px, 100vw); background: white; z-index: 31; transform: translateX(100%); transition: transform 0.25s ease; display: flex; flex-direction: column; }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header { padding: 18px 20px; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; gap: 12px; }
+    .btn-back { background: none; border: none; font-size: 22px; cursor: pointer; color: #555; padding: 0; line-height: 1; }
+    .drawer-title { font-size: 18px; font-weight: 700; flex: 1; }
+    .btn-del-drawer { background: #ffebee; color: #c62828; border: none; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14px; font-weight: 500; }
+    .btn-del-drawer:hover { background: #ffcdd2; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+    .drawer-footer { padding: 16px 20px; border-top: 1px solid #e8e8e8; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    label { font-size: 13px; font-weight: 600; color: #555; }
     .input-row { display: flex; gap: 8px; }
-    input, select { width: 100%; padding: 11px 14px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; outline: none; transition: border 0.2s; }
-    input:focus, select:focus { border-color: #1976d2; }
-    .btn-scan { flex-shrink: 0; padding: 11px 14px; background: #1976d2; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 20px; }
+    input[type=text], input[type=number], select, textarea { width: 100%; padding: 11px 14px; border: 1px solid #ddd; border-radius: 10px; font-size: 15px; outline: none; transition: border 0.2s; background: white; }
+    input:focus, select:focus, textarea:focus { border-color: #1976d2; }
+    .btn-scan { flex-shrink: 0; padding: 11px 14px; background: #1976d2; color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 20px; }
     .btn-scan:hover { background: #1565c0; }
-    .btn-guardar { padding: 14px; background: #1976d2; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 4px; }
+    .btn-guardar { width: 100%; padding: 14px; background: #1976d2; color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
     .btn-guardar:hover { background: #1565c0; }
     .btn-guardar:disabled { background: #90bde6; cursor: not-allowed; }
-    .btn-limpiar { padding: 12px; background: white; color: #666; border: 1px solid #ccc; border-radius: 10px; font-size: 15px; cursor: pointer; }
-    .btn-limpiar:hover { background: #f5f5f5; }
-    .row-btns { display: flex; gap: 10px; }
-    .row-btns .btn-limpiar { flex: 1; }
-    .row-btns .btn-guardar { flex: 2; }
     .estado { font-size: 14px; font-weight: 500; padding: 10px 14px; border-radius: 8px; text-align: center; }
     .estado.ok { background: #e8f5e9; color: #2e7d32; }
     .estado.error { background: #ffebee; color: #c62828; }
     .estado.info { background: #e3f2fd; color: #1565c0; }
-    .search-bar { display: flex; gap: 8px; width: 100%; margin-bottom: 12px; }
-    .search-bar input { flex: 1; }
-    .product-list { width: 100%; display: flex; flex-direction: column; gap: 8px; }
-    .product-card { background: white; border: 1px solid #e0e0e0; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
-    .product-info { flex: 1; min-width: 0; }
-    .product-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .product-meta { font-size: 12px; color: #888; margin-top: 2px; }
-    .product-actions { display: flex; gap: 6px; flex-shrink: 0; }
-    .btn-edit { background: #e3f2fd; color: #1976d2; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; font-weight: 500; }
-    .btn-edit:hover { background: #bbdefb; }
-    .btn-del { background: #ffebee; color: #c62828; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; font-weight: 500; }
-    .btn-del:hover { background: #ffcdd2; }
-    .empty { text-align: center; color: #aaa; padding: 32px; font-size: 14px; }
-    .load-more { width: 100%; padding: 10px; background: white; border: 1px solid #ddd; border-radius: 8px; cursor: pointer; color: #666; font-size: 14px; margin-top: 8px; }
-    .load-more:hover { background: #f5f5f5; }
+
+    /* IMAGEN */
+    .img-preview-wrap { width: 100%; height: 160px; border-radius: 10px; border: 2px dashed #ddd; background: #fafafa; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; position: relative; }
+    .img-preview-wrap:hover { border-color: #1976d2; }
+    .img-preview-wrap img { width: 100%; height: 100%; object-fit: contain; }
+    .img-placeholder-text { color: #aaa; font-size: 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .img-placeholder-text span { font-size: 32px; }
+    .btn-img-del { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.5); color: white; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-size: 14px; display: none; align-items: center; justify-content: center; }
+
+    /* SCANNER MODAL */
     #scanner-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
     #scanner-modal.open { display: flex; }
     #scanner-video { width: 300px; height: 300px; object-fit: cover; border-radius: 12px; border: 3px solid #1976d2; }
     .btn-cerrar-scanner { background: white; border: none; border-radius: 8px; padding: 10px 24px; font-size: 15px; cursor: pointer; }
-    .user-email { font-size: 12px; color: #999; }
+
+    /* CONFIRM MODAL */
     #confirm-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; }
     #confirm-modal.open { display: flex; }
-    .confirm-box { background: white; border-radius: 12px; padding: 24px; max-width: 320px; width: 90%; display: flex; flex-direction: column; gap: 16px; }
-    .confirm-title { font-size: 16px; font-weight: 600; }
-    .confirm-msg { font-size: 14px; color: #555; }
+    .confirm-box { background: white; border-radius: 14px; padding: 24px; max-width: 320px; width: 90%; display: flex; flex-direction: column; gap: 16px; }
+    .confirm-title { font-size: 16px; font-weight: 700; }
+    .confirm-msg { font-size: 14px; color: #555; line-height: 1.5; }
     .confirm-btns { display: flex; gap: 8px; }
     .btn-cancel { flex: 1; padding: 10px; background: white; border: 1px solid #ccc; border-radius: 8px; cursor: pointer; font-size: 14px; }
     .btn-confirm-del { flex: 1; padding: 10px; background: #c62828; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
-    .img-preview { width: 100%; max-height: 180px; object-fit: contain; border-radius: 8px; border: 1px solid #e0e0e0; background: #fafafa; display: none; }
-    .img-preview.visible { display: block; }
-    .btn-img { padding: 10px 14px; background: white; border: 1px solid #ccc; border-radius: 8px; cursor: pointer; font-size: 14px; color: #555; }
-    .btn-img:hover { background: #f5f5f5; }
-    .btn-img-del { padding: 8px 12px; background: #ffebee; color: #c62828; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
-    .product-img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid #e0e0e0; flex-shrink: 0; }
-    .product-img-placeholder { width: 48px; height: 48px; border-radius: 6px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+
+    #login-error { font-size: 14px; color: #c62828; }
   </style>
 </head>
 <body>
@@ -86,25 +117,54 @@
     <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.29-8.16 2.29-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
     Entrar con Google
   </button>
-  <div id="login-error" class="estado error" style="display:none"></div>
+  <div id="login-error"></div>
 </div>
 
-<div id="app-screen" style="display:none">
-  <div class="header">
-    <div>
-      <div class="header-title">Catálogo base</div>
-      <div class="user-email" id="user-email"></div>
+<div id="app-screen">
+  <div class="topbar">
+    <div class="topbar-title">Kosking Admin</div>
+    <div class="topbar-right">
+      <span class="user-email" id="user-email"></span>
+      <button class="btn-out" onclick="logout()">Salir</button>
     </div>
-    <button class="btn-out" onclick="logout()">Salir</button>
   </div>
 
-  <div class="tabs">
-    <button class="tab active" id="tab-nuevo" onclick="switchTab('nuevo')">➕ Nuevo producto</button>
-    <button class="tab" id="tab-lista" onclick="switchTab('lista')">📋 Ver catálogo</button>
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-num" id="stat-total">—</div>
+      <div class="stat-label">Productos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="stat-con-codigo">—</div>
+      <div class="stat-label">Con código</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="stat-sin-imagen">—</div>
+      <div class="stat-label">Sin imagen</div>
+    </div>
   </div>
 
-  <div id="panel-nuevo" class="form">
-    <div id="form-titulo" style="font-size:17px;font-weight:600;color:#1a1a1a;">Nuevo producto</div>
+  <div class="list-container">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="busqueda" placeholder="Buscar por nombre o código..." oninput="filtrarLista()">
+    </div>
+    <div id="product-list"></div>
+    <button class="load-more" id="btn-load-more" onclick="cargarMas()" style="display:none">Cargar más</button>
+  </div>
+
+  <button class="fab" onclick="abrirDrawer(null)" title="Nuevo producto">+</button>
+</div>
+
+<!-- DRAWER -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="cerrarDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <button class="btn-back" onclick="cerrarDrawer()">←</button>
+    <div class="drawer-title" id="drawer-title">Nuevo producto</div>
+    <button class="btn-del-drawer" id="btn-del-drawer" onclick="confirmarEliminarActual()" style="display:none">Eliminar</button>
+  </div>
+  <div class="drawer-body">
     <div class="field">
       <label>Código de barras</label>
       <div class="input-row">
@@ -115,16 +175,6 @@
     <div class="field">
       <label>Nombre del producto</label>
       <input type="text" id="nombre" placeholder="Ej: Coca Cola 500ml">
-    </div>
-    <div class="field">
-      <label>Imagen del producto</label>
-      <img id="img-preview" class="img-preview" src="" alt="Vista previa">
-      <div class="input-row" style="margin-top:8px">
-        <button class="btn-img" onclick="document.getElementById('img-input').click()">📷 Elegir imagen</button>
-        <button class="btn-img-del" id="btn-img-del" onclick="quitarImagen()" style="display:none">Quitar</button>
-        <input type="file" id="img-input" accept="image/*" style="display:none" onchange="onImagenSeleccionada(this)">
-      </div>
-      <div id="img-url-actual" style="font-size:12px;color:#888;margin-top:4px;display:none"></div>
     </div>
     <div class="field">
       <label>Categoría</label>
@@ -149,27 +199,32 @@
         <option>Varios</option>
       </select>
     </div>
+    <div class="field">
+      <label>Imagen (pegar URL)</label>
+      <div class="img-preview-wrap" id="img-preview-wrap" onclick="document.getElementById('img-url-input').focus()">
+        <img id="img-preview" src="" alt="" style="display:none">
+        <div class="img-placeholder-text" id="img-placeholder">
+          <span>🖼️</span>
+          Pegá la URL de la imagen
+        </div>
+        <button class="btn-img-del" id="btn-img-del" onclick="event.stopPropagation(); quitarImagen()">✕</button>
+      </div>
+      <input type="text" id="img-url-input" placeholder="https://..." oninput="onUrlImagenChange()" style="margin-top:8px">
+    </div>
     <div id="estado" style="display:none"></div>
-    <div class="row-btns">
-      <button class="btn-limpiar" id="btn-cancelar" onclick="limpiar()">Cancelar</button>
-      <button class="btn-guardar" id="btn-guardar" onclick="guardar()">Guardar</button>
-    </div>
   </div>
-
-  <div id="panel-lista" style="display:none; width:100%">
-    <div class="search-bar">
-      <input type="text" id="busqueda-lista" placeholder="Buscar por nombre o código..." oninput="filtrarLista()">
-    </div>
-    <div class="product-list" id="product-list"></div>
-    <button class="load-more" id="btn-load-more" onclick="cargarMas()" style="display:none">Cargar más</button>
+  <div class="drawer-footer">
+    <button class="btn-guardar" id="btn-guardar" onclick="guardar()">Guardar producto</button>
   </div>
 </div>
 
+<!-- SCANNER -->
 <div id="scanner-modal">
   <video id="scanner-video" autoplay playsinline></video>
   <button class="btn-cerrar-scanner" onclick="cerrarScanner()">Cancelar</button>
 </div>
 
+<!-- CONFIRM -->
 <div id="confirm-modal">
   <div class="confirm-box">
     <div class="confirm-title">¿Eliminar producto?</div>
@@ -184,8 +239,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, orderBy, limit, startAfter, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-  import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+  import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, orderBy, limit, startAfter, getDocs, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { BarcodeDetector } from "https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.js";
 
   const ADMIN_EMAIL = "matiasfc.info@gmail.com";
@@ -200,165 +254,55 @@
 
   const auth = getAuth(app);
   const db = getFirestore(app);
-  const storage = getStorage(app);
   let scanInterval = null;
   let lastDoc = null;
   let allProducts = [];
   let editingDocId = null;
-  let imagenFile = null;
-  let imagenUrlActual = "";
-
-  window.onImagenSeleccionada = (input) => {
-    const file = input.files[0];
-    if (!file) return;
-    imagenFile = file;
-    const reader = new FileReader();
-    reader.onload = e => {
-      const preview = document.getElementById("img-preview");
-      preview.src = e.target.result;
-      preview.classList.add("visible");
-      document.getElementById("btn-img-del").style.display = "inline-block";
-      document.getElementById("img-url-actual").style.display = "none";
-    };
-    reader.readAsDataURL(file);
-  };
-
-  window.quitarImagen = () => {
-    imagenFile = null;
-    imagenUrlActual = "";
-    const preview = document.getElementById("img-preview");
-    preview.src = ""; preview.classList.remove("visible");
-    document.getElementById("btn-img-del").style.display = "none";
-    document.getElementById("img-input").value = "";
-    document.getElementById("img-url-actual").style.display = "none";
-  };
 
   window.loginGoogle = async () => {
     try { await signInWithPopup(auth, new GoogleAuthProvider()); }
-    catch { mostrarLoginError("No se pudo iniciar sesión"); }
+    catch { document.getElementById("login-error").textContent = "No se pudo iniciar sesión"; }
   };
-
   window.logout = () => signOut(auth);
 
   onAuthStateChanged(auth, user => {
     if (user && user.email === ADMIN_EMAIL) {
       document.getElementById("login-screen").style.display = "none";
       const app = document.getElementById("app-screen");
-      app.style.display = "flex";
-      app.style.flexDirection = "column";
-      app.style.alignItems = "center";
+      app.style.display = "flex"; app.style.flexDirection = "column";
       document.getElementById("user-email").textContent = user.email;
+      cargarProductos();
+      cargarStats();
     } else if (user) {
       signOut(auth);
-      mostrarLoginError("Esta cuenta no tiene acceso.");
+      document.getElementById("login-error").textContent = "Esta cuenta no tiene acceso.";
     } else {
       document.getElementById("login-screen").style.display = "flex";
       document.getElementById("app-screen").style.display = "none";
     }
   });
 
+  async function cargarStats() {
+    try {
+      const snap = await getDocs(query(collection(db, "catalogo_base"), orderBy("nombreNormalizado"), limit(1000)));
+      const total = snap.size;
+      let conCodigo = 0, sinImagen = 0;
+      snap.docs.forEach(d => {
+        const data = d.data();
+        if (data.codigoBarras) conCodigo++;
+        if (!data.imagenUrl) sinImagen++;
+      });
+      document.getElementById("stat-total").textContent = total;
+      document.getElementById("stat-con-codigo").textContent = conCodigo;
+      document.getElementById("stat-sin-imagen").textContent = sinImagen;
+    } catch {}
+  }
+
   function normalizar(t) {
     return t.trim().toLowerCase()
       .replace(/á/g,"a").replace(/é/g,"e").replace(/í/g,"i")
       .replace(/ó/g,"o").replace(/ú/g,"u").replace(/ü/g,"u").replace(/ñ/g,"n");
   }
-
-  window.switchTab = (tab) => {
-    const esNuevo = tab === "nuevo";
-    document.getElementById("panel-nuevo").style.display = esNuevo ? "flex" : "none";
-    document.getElementById("panel-lista").style.display = esNuevo ? "none" : "block";
-    document.getElementById("tab-nuevo").className = "tab" + (esNuevo ? " active" : "");
-    document.getElementById("tab-lista").className = "tab" + (!esNuevo ? " active" : "");
-    if (!esNuevo && allProducts.length === 0) cargarProductos();
-  };
-
-  window.onCodigoChange = async () => {
-    const codigo = document.getElementById("codigo").value.trim();
-    if (codigo.length >= 8) {
-      try {
-        const snap = await getDoc(doc(db, "catalogo_base", codigo));
-        if (snap.exists()) {
-          const d = snap.data();
-          document.getElementById("nombre").value = d.nombre || "";
-          document.getElementById("categoria").value = d.categoria || "";
-          cargarImagenExistente(d.imagenUrl || "");
-          editingDocId = codigo;
-          setModoEdicion(true);
-          mostrarEstado("Ya existe en el catálogo — podés modificarlo y guardar.", "info");
-        }
-      } catch {}
-    }
-  };
-
-  window.guardar = async () => {
-    const codigo = document.getElementById("codigo").value.trim();
-    const nombre = document.getElementById("nombre").value.trim();
-    const categoria = document.getElementById("categoria").value;
-    if (!nombre) { mostrarEstado("El nombre es obligatorio", "error"); return; }
-    if (!categoria) { mostrarEstado("Elegí una categoría", "error"); return; }
-    const btn = document.getElementById("btn-guardar");
-    btn.disabled = true; btn.textContent = "Guardando...";
-    try {
-      const nombreNorm = normalizar(nombre);
-      const docId = editingDocId || codigo || nombreNorm.replace(/\s+/g,"_").replace(/[^a-z0-9_]/g,"");
-      const data = { nombre, nombreNormalizado: nombreNorm, categoria };
-      if (codigo) data.codigoBarras = codigo;
-      if (imagenFile) {
-        mostrarEstado("Subiendo imagen...", "info");
-        const imgRef = storageRef(storage, `catalogo_base/${docId}`);
-        await uploadBytes(imgRef, imagenFile);
-        data.imagenUrl = await getDownloadURL(imgRef);
-      } else if (imagenUrlActual) {
-        data.imagenUrl = imagenUrlActual;
-      }
-      await setDoc(doc(db, "catalogo_base", docId), data);
-      allProducts = [];
-      limpiar();
-      mostrarEstado("✓ Guardado correctamente", "ok");
-    } catch (e) {
-      mostrarEstado("Error: " + e.message, "error");
-    } finally {
-      btn.disabled = false; btn.textContent = "Guardar";
-    }
-  };
-
-  function setModoEdicion(editar) {
-    document.getElementById("form-titulo").textContent = editar ? "Editar producto" : "Nuevo producto";
-    document.getElementById("btn-guardar").textContent = editar ? "Actualizar" : "Guardar";
-    document.getElementById("btn-cancelar").textContent = editar ? "Cancelar edición" : "Limpiar";
-  }
-
-  function cargarImagenExistente(url) {
-    imagenFile = null;
-    imagenUrlActual = url;
-    const preview = document.getElementById("img-preview");
-    if (url) {
-      preview.src = url; preview.classList.add("visible");
-      document.getElementById("btn-img-del").style.display = "inline-block";
-      const lbl = document.getElementById("img-url-actual");
-      lbl.textContent = "Imagen actual guardada"; lbl.style.display = "block";
-    } else {
-      preview.src = ""; preview.classList.remove("visible");
-      document.getElementById("btn-img-del").style.display = "none";
-      document.getElementById("img-url-actual").style.display = "none";
-    }
-  }
-
-  window.limpiar = () => {
-    document.getElementById("codigo").value = "";
-    document.getElementById("nombre").value = "";
-    document.getElementById("categoria").value = "";
-    document.getElementById("img-input").value = "";
-    imagenFile = null;
-    imagenUrlActual = "";
-    const preview = document.getElementById("img-preview");
-    preview.src = ""; preview.classList.remove("visible");
-    document.getElementById("btn-img-del").style.display = "none";
-    document.getElementById("img-url-actual").style.display = "none";
-    editingDocId = null;
-    setModoEdicion(false);
-    ocultarEstado();
-  };
 
   async function cargarProductos(reset = true) {
     if (reset) { lastDoc = null; allProducts = []; }
@@ -377,49 +321,148 @@
   window.cargarMas = () => cargarProductos(false);
 
   window.filtrarLista = () => {
-    const q = normalizar(document.getElementById("busqueda-lista").value);
+    const q = normalizar(document.getElementById("busqueda").value);
     renderLista(q ? allProducts.filter(p => normalizar(p.nombre||"").includes(q) || (p.codigoBarras||"").includes(q)) : allProducts);
   };
 
   function renderLista(productos) {
     const list = document.getElementById("product-list");
-    if (!productos.length) { list.innerHTML = '<div class="empty">No hay productos</div>'; return; }
+    if (!productos.length) { list.innerHTML = '<div class="empty">No hay productos. Usá el botón + para agregar.</div>'; return; }
     list.innerHTML = productos.map(p => `
-      <div class="product-card">
+      <div class="product-card" onclick="abrirDrawer('${esc(p.id)}')">
         ${p.imagenUrl
-          ? `<img class="product-img" src="${esc(p.imagenUrl)}" alt="${esc(p.nombre||"")}" loading="lazy">`
-          : `<div class="product-img-placeholder">📦</div>`}
+          ? `<img class="product-img" src="${esc(p.imagenUrl)}" alt="${esc(p.nombre||"")}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+          : ''}
+        <div class="product-img-placeholder" style="${p.imagenUrl ? 'display:none' : ''}">📦</div>
         <div class="product-info">
           <div class="product-name">${esc(p.nombre||"")}</div>
           <div class="product-meta">${esc(p.categoria||"")}${p.codigoBarras?" · "+esc(p.codigoBarras):""}</div>
         </div>
-        <div class="product-actions">
-          <button class="btn-edit" onclick="editarProducto('${esc(p.id)}')">Editar</button>
-          <button class="btn-del" onclick="confirmarEliminar('${esc(p.id)}','${esc(p.nombre||"")}')">Eliminar</button>
-        </div>
+        <span class="product-chevron">›</span>
       </div>`).join("");
   }
 
-  window.editarProducto = async (docId) => {
-    const snap = await getDoc(doc(db, "catalogo_base", docId));
-    if (!snap.exists()) return;
-    const d = snap.data();
+  window.abrirDrawer = async (docId) => {
     editingDocId = docId;
-    document.getElementById("codigo").value = d.codigoBarras || "";
-    document.getElementById("nombre").value = d.nombre || "";
-    document.getElementById("categoria").value = d.categoria || "";
-    cargarImagenExistente(d.imagenUrl || "");
-    setModoEdicion(true);
+    limpiarForm();
+    if (docId) {
+      document.getElementById("drawer-title").textContent = "Editar producto";
+      document.getElementById("btn-del-drawer").style.display = "inline-block";
+      document.getElementById("btn-guardar").textContent = "Guardar cambios";
+      try {
+        const snap = await getDoc(doc(db, "catalogo_base", docId));
+        if (snap.exists()) {
+          const d = snap.data();
+          document.getElementById("codigo").value = d.codigoBarras || "";
+          document.getElementById("nombre").value = d.nombre || "";
+          document.getElementById("categoria").value = d.categoria || "";
+          if (d.imagenUrl) setImagenUrl(d.imagenUrl);
+        }
+      } catch {}
+    } else {
+      document.getElementById("drawer-title").textContent = "Nuevo producto";
+      document.getElementById("btn-del-drawer").style.display = "none";
+      document.getElementById("btn-guardar").textContent = "Guardar producto";
+    }
+    document.getElementById("drawer-overlay").classList.add("open");
+    document.getElementById("drawer").classList.add("open");
     ocultarEstado();
-    switchTab("nuevo");
-    window.scrollTo(0,0);
   };
 
-  window.confirmarEliminar = (docId, nombre) => {
+  window.cerrarDrawer = () => {
+    document.getElementById("drawer-overlay").classList.remove("open");
+    document.getElementById("drawer").classList.remove("open");
+  };
+
+  function limpiarForm() {
+    document.getElementById("codigo").value = "";
+    document.getElementById("nombre").value = "";
+    document.getElementById("categoria").value = "";
+    document.getElementById("img-url-input").value = "";
+    setImagenUrl("");
+  }
+
+  function setImagenUrl(url) {
+    const preview = document.getElementById("img-preview");
+    const placeholder = document.getElementById("img-placeholder");
+    const delBtn = document.getElementById("btn-img-del");
+    document.getElementById("img-url-input").value = url;
+    if (url) {
+      preview.src = url; preview.style.display = "block";
+      placeholder.style.display = "none";
+      delBtn.style.display = "flex";
+    } else {
+      preview.src = ""; preview.style.display = "none";
+      placeholder.style.display = "flex";
+      delBtn.style.display = "none";
+    }
+  }
+
+  window.onUrlImagenChange = () => {
+    const url = document.getElementById("img-url-input").value.trim();
+    setImagenUrl(url);
+  };
+
+  window.quitarImagen = () => setImagenUrl("");
+
+  window.onCodigoChange = async () => {
+    const codigo = document.getElementById("codigo").value.trim();
+    if (codigo.length >= 8 && !editingDocId) {
+      try {
+        const snap = await getDoc(doc(db, "catalogo_base", codigo));
+        if (snap.exists()) {
+          const d = snap.data();
+          document.getElementById("nombre").value = d.nombre || "";
+          document.getElementById("categoria").value = d.categoria || "";
+          if (d.imagenUrl) setImagenUrl(d.imagenUrl);
+          editingDocId = codigo;
+          document.getElementById("drawer-title").textContent = "Editar producto";
+          document.getElementById("btn-del-drawer").style.display = "inline-block";
+          document.getElementById("btn-guardar").textContent = "Guardar cambios";
+          mostrarEstado("Ya existe — podés modificarlo.", "info");
+        }
+      } catch {}
+    }
+  };
+
+  window.guardar = async () => {
+    const codigo = document.getElementById("codigo").value.trim();
+    const nombre = document.getElementById("nombre").value.trim();
+    const categoria = document.getElementById("categoria").value;
+    const imagenUrl = document.getElementById("img-url-input").value.trim();
+    if (!nombre) { mostrarEstado("El nombre es obligatorio", "error"); return; }
+    if (!categoria) { mostrarEstado("Elegí una categoría", "error"); return; }
+    const btn = document.getElementById("btn-guardar");
+    btn.disabled = true; btn.textContent = "Guardando...";
+    try {
+      const nombreNorm = normalizar(nombre);
+      const docId = editingDocId || codigo || nombreNorm.replace(/\s+/g,"_").replace(/[^a-z0-9_]/g,"");
+      const data = { nombre, nombreNormalizado: nombreNorm, categoria };
+      if (codigo) data.codigoBarras = codigo;
+      if (imagenUrl) data.imagenUrl = imagenUrl; else data.imagenUrl = "";
+      await setDoc(doc(db, "catalogo_base", docId), data);
+      // actualizar lista local
+      const idx = allProducts.findIndex(p => p.id === docId);
+      if (idx >= 0) allProducts[idx] = { id: docId, ...data };
+      else allProducts.push({ id: docId, ...data });
+      allProducts.sort((a,b) => (a.nombreNormalizado||"").localeCompare(b.nombreNormalizado||""));
+      filtrarLista();
+      cerrarDrawer();
+      cargarStats();
+    } catch (e) {
+      mostrarEstado("Error: " + e.message, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = editingDocId ? "Guardar cambios" : "Guardar producto";
+    }
+  };
+
+  window.confirmarEliminarActual = () => {
+    const nombre = document.getElementById("nombre").value.trim() || editingDocId;
     document.getElementById("confirm-msg").textContent =
       `"${nombre}" se eliminará del catálogo. Los kiosqueros que ya lo tienen en su local no se ven afectados.`;
     document.getElementById("confirm-modal").classList.add("open");
-    document.getElementById("btn-confirm-del").onclick = () => eliminar(docId, nombre);
+    document.getElementById("btn-confirm-del").onclick = () => eliminar(editingDocId);
   };
 
   window.cerrarConfirm = () => document.getElementById("confirm-modal").classList.remove("open");
@@ -429,7 +472,9 @@
     try {
       await deleteDoc(doc(db, "catalogo_base", docId));
       allProducts = allProducts.filter(p => p.id !== docId);
-      renderLista(allProducts);
+      filtrarLista();
+      cerrarDrawer();
+      cargarStats();
     } catch(e) { alert("Error: " + e.message); }
   }
 
@@ -443,7 +488,11 @@
       scanInterval = setInterval(async () => {
         try {
           const codes = await detector.detect(video);
-          if (codes.length) { cerrarScanner(); document.getElementById("codigo").value = codes[0].rawValue; await window.onCodigoChange(); }
+          if (codes.length) {
+            cerrarScanner();
+            document.getElementById("codigo").value = codes[0].rawValue;
+            await window.onCodigoChange();
+          }
         } catch {}
       }, 300);
     } catch { cerrarScanner(); alert("No se pudo acceder a la cámara."); }
@@ -461,10 +510,7 @@
     el.textContent = msg; el.className = "estado "+tipo; el.style.display = "block";
   }
   function ocultarEstado() { document.getElementById("estado").style.display = "none"; }
-  function mostrarLoginError(msg) {
-    const el = document.getElementById("login-error");
-    el.textContent = msg; el.style.display = "block";
-  }
+
   function esc(s) {
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }

@@ -207,11 +207,15 @@ internal fun PantallaProducto(
                         leadingContent = { Icon(Icons.Default.CameraAlt, null) },
                         modifier = Modifier.clickable { mostrarOpcionesImagen = false; pickerCamara.launch(null) }
                     )
-                    if (imagenUri != null || producto?.imagenUrl?.isNotBlank() == true) {
+                    if (imagenUri != null || imagenUrlCatalogo.isNotBlank() || producto?.imagenUrl?.isNotBlank() == true) {
                         ListItem(
                             headlineContent = { Text("Quitar imagen", color = MaterialTheme.colorScheme.error) },
                             leadingContent = { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                            modifier = Modifier.clickable { mostrarOpcionesImagen = false; imagenUri = Uri.EMPTY }
+                            modifier = Modifier.clickable {
+                                mostrarOpcionesImagen = false
+                                imagenUri = Uri.EMPTY
+                                imagenUrlCatalogo = ""
+                            }
                         )
                     }
                 }
@@ -522,7 +526,8 @@ internal fun PantallaProducto(
 
             // ── Foto: recuadro punteado ───────────────────────────────────
             val imagenActual = imagenUri
-            val urlExistente = producto?.imagenUrl?.takeIf { it.isNotBlank() }
+            val urlExistente = imagenUrlCatalogo.takeIf { it.isNotBlank() }
+                ?: producto?.imagenUrl?.takeIf { it.isNotBlank() }
             val mostrarImagen = imagenActual != null && imagenActual != Uri.EMPTY
             val mostrarUrlExistente = !mostrarImagen && imagenActual != Uri.EMPTY && urlExistente != null
 

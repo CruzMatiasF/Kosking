@@ -675,12 +675,12 @@
     document.getElementById("local-drawer-overlay").classList.add("open");
     document.getElementById("local-drawer").classList.add("open");
 
-    // Cargar stats y empleados en paralelo
+    // Cargar stats y empleados en paralelo, cada uno con su propio catch
     const [productosSnap, clientesSnap, empleadosSnap] = await Promise.all([
-      getDocs(query(collection(db, "productos"), where("localId", "==", localId), limit(500))),
-      getDocs(query(collection(db, "clientes"), where("localId", "==", localId), limit(500))),
-      getDocs(query(collection(db, "empleados"), where("localId", "==", localId))),
-    ]).catch(() => [null, null, null]);
+      getDocs(query(collection(db, "productos"), where("localId", "==", localId), limit(500))).catch(e => { console.warn("productos:", e); return null; }),
+      getDocs(query(collection(db, "clientes"), where("localId", "==", localId), limit(500))).catch(e => { console.warn("clientes:", e); return null; }),
+      getDocs(query(collection(db, "empleados"), where("localId", "==", localId))).catch(e => { console.warn("empleados:", e); return null; }),
+    ]);
 
     // Stats
     document.getElementById("local-stats-cargando").style.display = "none";

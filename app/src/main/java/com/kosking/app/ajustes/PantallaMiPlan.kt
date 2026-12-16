@@ -2,16 +2,14 @@
 
 import android.app.Activity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
-import kotlin.math.roundToInt
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -204,26 +202,18 @@ fun PantallaMiPlan(
             }
 
             // ── Cards con scroll horizontal ──────────────────────────────────
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val cardWidth = maxWidth
-            val density = LocalDensity.current
-            val cardWidthPx = with(density) { (cardWidth + 12.dp).toPx() }
-            val scrollState = rememberScrollState()
-            val activeIdx by remember { derivedStateOf {
-                (scrollState.value / cardWidthPx).roundToInt().coerceIn(0, 1)
-            }}
+            val pagerState = rememberPagerState(pageCount = { 2 })
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Max)
-                    .horizontalScroll(scrollState),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxWidth()
+            ) { page ->
+            when (page) {
+            0 -> {
                 // Tarjeta Premium
                 Card(
-                    modifier = Modifier.width(cardWidth).fillMaxHeight(),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -344,9 +334,11 @@ fun PantallaMiPlan(
                     }
                 }
 
+            } // page 0
+            else -> {
                 // Tarjeta Gratis
                 Card(
-                    modifier = Modifier.width(cardWidth).fillMaxHeight(),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -376,7 +368,9 @@ fun PantallaMiPlan(
                         }
                     }
                 }
-            }
+            } // else page 1
+            } // when(page)
+            } // HorizontalPager
 
             // Dots indicador
             Row(
@@ -387,17 +381,16 @@ fun PantallaMiPlan(
                 repeat(2) { i ->
                     Box(
                         modifier = Modifier
-                            .size(if (i == activeIdx) 20.dp else 6.dp, 6.dp)
+                            .size(if (i == pagerState.currentPage) 20.dp else 6.dp, 6.dp)
                             .clip(CircleShape)
                             .background(
-                                if (i == activeIdx) MaterialTheme.colorScheme.primary
+                                if (i == pagerState.currentPage) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.outlineVariant
                             )
                     )
                 }
             }
             } // Column
-            } // BoxWithConstraints
         }
     }
 }

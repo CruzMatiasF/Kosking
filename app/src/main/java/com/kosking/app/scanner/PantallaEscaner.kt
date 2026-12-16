@@ -331,7 +331,7 @@ fun PantallaEscaner(
     val clienteConfirmar = escanerVm.clienteSeleccionado
     val esVenta = escanerVm.tipoMovimiento == ModoEscaner.VENTA
     if (escanerVm.mostrarConfirmar) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             PantallaConfirmar(
                 cliente = clienteConfirmar,
                 clientes = clientesOrdenados,

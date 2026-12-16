@@ -372,13 +372,21 @@ fun PantallaMiPlan(
                         }
 
                         // ── Acciones (siempre al fondo) ───────────────────────
-                        OutlinedButton(
-                            onClick = {},
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            enabled = false
-                        ) {
-                            Text(if (tienePlan) "Plan básico" else "Tu plan actual")
+                        Column {
+                            OutlinedButton(
+                                onClick = {},
+                                modifier = Modifier.fillMaxWidth().height(52.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                enabled = false
+                            ) {
+                                Text(if (tienePlan) "Plan básico" else "Tu plan actual")
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Text("Sin tarjeta requerida · disponible siempre.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth())
                         }
                     }
                 }

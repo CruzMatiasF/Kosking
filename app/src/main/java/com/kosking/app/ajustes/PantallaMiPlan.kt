@@ -172,60 +172,14 @@ fun PantallaMiPlan(
                     }
                 }
                 else -> {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Star,
-                            contentDescription = null,
-                            modifier = Modifier.size(40.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Probá 30 días gratis",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            "Sin tarjeta. Sin compromiso.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(20.dp)
-                        ) {
-                            PasoTrial(
-                                icono = Icons.Default.PlayCircle,
-                                titulo = "Hoy empezás gratis",
-                                descripcion = "Acceso completo a todas las funciones premium, sin costo."
-                            )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            PasoTrial(
-                                icono = Icons.Default.NotificationsActive,
-                                titulo = "Antes que termine te avisamos",
-                                descripcion = "Te mandamos una notificación para que decidas si continuar."
-                            )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            PasoTrial(
-                                icono = Icons.Default.CreditCard,
-                                titulo = "Después de 30 días",
-                                descripcion = "Se activa la suscripción mensual. Cancelás cuando querés desde Google Play."
-                            )
-                        }
-                    }
+                    Text("Probá todo gratis por 30 días",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center)
+                    Text("Sin tarjeta. Sin compromiso. Cancelás cuando querés.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center)
                 }
             }
 
@@ -380,31 +334,6 @@ fun PantallaMiPlan(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun PasoTrial(
-    icono: ImageVector,
-    titulo: String,
-    descripcion: String,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Icon(
-            icono,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.primary
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(titulo, fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.bodyMedium)
-            Text(descripcion, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

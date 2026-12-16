@@ -559,7 +559,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, orderBy, limit, startAfter, getDocs, getCountFromServer, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, orderBy, limit, startAfter, getDocs, getCountFromServer, where, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { BarcodeDetector } from "https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.js";
 
   const ADMIN_EMAIL = "matiasfc.info@gmail.com";
@@ -739,6 +739,10 @@
       <div>
         <div class="section-label">Empleados</div>
         <div id="local-empleados-wrap"><div style="color:var(--text3);font-size:12px">Cargando...</div></div>
+      </div>
+      <div>
+        <div class="section-label">Actividad reciente</div>
+        <div id="local-actividad-wrap"><div style="color:var(--text3);font-size:12px">Cargando...</div></div>
       </div>`;
 
     document.getElementById("local-overlay").classList.add("open");
@@ -748,7 +752,8 @@
     Promise.all([
       getDocs(query(collection(db,"clientes"), where("localId","==",localId), limit(500))).catch(()=>null),
       getDocs(query(collection(db,"empleados"), where("localId","==",localId))).catch(()=>null),
-    ]).then(([clientesSnap, empleadosSnap]) => {
+      getDocs(query(collection(db,"movimientos"), where("localId","==",localId), orderBy("fecha","desc"), limit(5))).catch(()=>null),
+    ]).then(([clientesSnap, empleadosSnap, movSnap]) => {
       document.getElementById("local-stats-wrap").innerHTML = `
         <div class="mini-stat"><div class="mini-stat-num">${clientesSnap ? clientesSnap.size : "—"}</div><div class="mini-stat-label">Clientes</div></div>
         <div class="mini-stat"><div class="mini-stat-num">${empleadosSnap ? empleadosSnap.size : "—"}</div><div class="mini-stat-label">Empleados</div></div>`;
@@ -758,6 +763,29 @@
         document.getElementById("local-empleados-wrap").innerHTML = empleadosSnap.docs.map(d => {
           const em = d.data();
           return `<div class="detail-row" style="padding:8px 0"><div class="detail-label">👤 ${esc(em.nombre||"Sin nombre")}</div><div class="detail-value" style="font-size:12px;color:var(--text3)">${em.puedeVerDeuda?"Ve deudas":"Sin acceso a deudas"}</div></div>`;
+        }).join("");
+      }
+      const actEl = document.getElementById("local-actividad-wrap");
+      if (!movSnap || movSnap.empty) {
+        actEl.innerHTML = `<div style="font-size:12px;color:var(--text3)">Sin actividad registrada</div>`;
+      } else {
+        actEl.innerHTML = movSnap.docs.map(d => {
+          const m = d.data();
+          const fecha = formatFecha(m.fecha);
+          const tipo = m.tipo === "pago" ? `<span style="color:var(--green)">Pago</span>` : `<span style="color:var(--blue)">${esc(m.producto||"Anotación")}</span>`;
+          const monto = m.monto ? `$${Number(m.monto).toLocaleString("es-AR")}` : "";
+          return `<div class="detail-row" style="padding:7px 0">
+            <div class="detail-value" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <div>
+                <div style="font-size:12px;font-weight:500">${tipo}</div>
+                <div style="font-size:11px;color:var(--text3)">${esc(m.anotadoPorNombre||"")}</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div style="font-size:13px;font-weight:600">${monto}</div>
+                <div style="font-size:11px;color:var(--text3)">${fecha}</div>
+              </div>
+            </div>
+          </div>`;
         }).join("");
       }
     });

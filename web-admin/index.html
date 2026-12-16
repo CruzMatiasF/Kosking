@@ -288,8 +288,13 @@
 </head>
 <body>
 
+<!-- SPLASH -->
+<div id="splash-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a237e 0%,#1976d2 100%)">
+  <div style="color:#fff;font-size:28px;font-weight:800;letter-spacing:-1px;opacity:.9">🏪 Kosking</div>
+</div>
+
 <!-- LOGIN -->
-<div id="login-screen">
+<div id="login-screen" style="display:none">
   <div class="login-card">
     <div class="login-logo">🏪 Kosking</div>
     <div class="login-sub">Panel de administración</div>
@@ -594,6 +599,7 @@
   window.logout = () => signOut(auth);
 
   onAuthStateChanged(auth, user => {
+    document.getElementById("splash-screen").style.display = "none";
     if (user && user.email === ADMIN_EMAIL) {
       document.getElementById("login-screen").style.display = "none";
       const appEl = document.getElementById("app-screen");
@@ -602,6 +608,7 @@
       init();
     } else if (user) {
       signOut(auth);
+      document.getElementById("login-screen").style.display = "flex";
       document.getElementById("login-error").textContent = "Esta cuenta no tiene acceso.";
     } else {
       document.getElementById("login-screen").style.display = "flex";

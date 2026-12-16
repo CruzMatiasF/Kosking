@@ -1,6 +1,7 @@
 ﻿package com.kosking.app.ajustes
 
 import android.app.Activity
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -196,162 +197,177 @@ fun PantallaMiPlan(
                 }
             }
 
-            // ── Tarjeta Premium ──────────────────────────────────────────────
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
+            // ── Cards con scroll horizontal ──────────────────────────────────
+            val cardWidth = 300.dp
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("PREMIUM",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary)
+                // Tarjeta Premium
+                Card(
+                    modifier = Modifier.width(cardWidth),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(24.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("PREMIUM",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary)
+                            if (!tienePlan) {
+                                Surface(
+                                    shape = RoundedCornerShape(50.dp),
+                                    color = MaterialTheme.colorScheme.primary
+                                ) {
+                                    Text(if (!trialYaUsado) "30 DÍAS GRATIS" else "RECOMENDADO",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text("Todo lo del gratis, más:",
+                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        if (!tienePlan && !trialYaUsado) {
+                            Text("Probalo gratis · después suscripción mensual",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
+                        } else if (!tienePlan) {
+                            Text("Suscripción mensual · precio confirmado en Google Play",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        FilaMiPlan(Icons.Default.People, "Clientes ilimitados", onPrimary = true)
+                        FilaMiPlan(Icons.Default.Receipt, "Historial completo sin límites", onPrimary = true)
+                        FilaMiPlan(Icons.AutoMirrored.Filled.MenuBook, "Cuaderno del mes completo", onPrimary = true)
+                        FilaMiPlan(Icons.Default.QrCodeScanner, "Escáner de código de barras", onPrimary = true)
+                        FilaMiPlan(Icons.Default.Groups, "Equipo ilimitado de empleados", onPrimary = true)
+                        FilaMiPlan(Icons.AutoMirrored.Filled.Chat, "WhatsApp con clientes", onPrimary = true)
+                        FilaMiPlan(Icons.Default.PictureAsPdf, "Exportar reportes PDF", onPrimary = true)
+                        Spacer(Modifier.height(20.dp))
+
+                        when {
+                            tienePlan -> {
+                                Button(onClick = {}, enabled = false,
+                                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                                    shape = RoundedCornerShape(14.dp)) {
+                                    Text("Plan activo")
+                                }
+                            }
+                            enTrial || trialYaUsado -> {
+                                Button(
+                                    onClick = { billingVm.iniciarCompra(context as Activity) },
+                                    enabled = estado !is BillingResult2.Cargando,
+                                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    if (estado is BillingResult2.Cargando) {
+                                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.onPrimary)
+                                    } else {
+                                        Icon(Icons.Default.Star, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            if (enTrial) "Activar plan · no pierdas el acceso"
+                                            else "Activar plan premium",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                            else -> {
+                                Button(
+                                    onClick = { iniciandoTrial = true; localVm.iniciarTrial() },
+                                    enabled = !iniciandoTrial,
+                                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    if (iniciandoTrial) {
+                                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.onPrimary)
+                                    } else {
+                                        Text("Probá 30 días gratis",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                OutlinedButton(
+                                    onClick = { billingVm.iniciarCompra(context as Activity) },
+                                    enabled = estado !is BillingResult2.Cargando,
+                                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Text("Activar directamente sin prueba",
+                                        style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+
                         if (!tienePlan) {
-                            Surface(
-                                shape = RoundedCornerShape(50.dp),
-                                color = MaterialTheme.colorScheme.primary
-                            ) {
-                                Text(if (!trialYaUsado) "30 DÍAS GRATIS" else "RECOMENDADO",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
-                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text("Pago seguro a través de Google Play. Cancelás cuando querés.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.55f),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth())
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Text("Todo lo del gratis, más:",
-                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    if (!tienePlan && !trialYaUsado) {
-                        Text("Probalo gratis · después suscripción mensual",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
-                    } else if (!tienePlan) {
-                        Text("Suscripción mensual · precio confirmado en Google Play",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    FilaMiPlan(Icons.Default.People, "Clientes ilimitados", onPrimary = true)
-                    FilaMiPlan(Icons.Default.Receipt, "Historial completo sin límites", onPrimary = true)
-                    FilaMiPlan(Icons.AutoMirrored.Filled.MenuBook, "Cuaderno del mes completo", onPrimary = true)
-                    FilaMiPlan(Icons.Default.QrCodeScanner, "Escáner de código de barras", onPrimary = true)
-                    FilaMiPlan(Icons.Default.Groups, "Equipo ilimitado de empleados", onPrimary = true)
-                    FilaMiPlan(Icons.AutoMirrored.Filled.Chat, "WhatsApp con clientes", onPrimary = true)
-                    FilaMiPlan(Icons.Default.PictureAsPdf, "Exportar reportes PDF", onPrimary = true)
-                    Spacer(Modifier.height(20.dp))
+                }
 
-                    when {
-                        tienePlan -> {
-                            Button(onClick = {}, enabled = false,
-                                modifier = Modifier.fillMaxWidth().height(52.dp),
-                                shape = RoundedCornerShape(14.dp)) {
-                                Text("Plan activo")
-                            }
+                // Tarjeta Gratis
+                Card(
+                    modifier = Modifier.width(cardWidth),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(24.dp)) {
+                        Text("GRATIS", style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(4.dp))
+                        Text("$0 / mes · para siempre",
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(16.dp))
+                        FilaMiPlan(Icons.Default.People, "Hasta 5 clientes")
+                        FilaMiPlan(Icons.Default.Edit, "Anotar fiaditos")
+                        FilaMiPlan(Icons.Default.AttachMoney, "Registrar pagos")
+                        FilaMiPlan(Icons.Default.Receipt, "Historial últimos 30 días")
+                        FilaMiPlan(Icons.AutoMirrored.Filled.MenuBook, "Cuaderno últimos 7 días")
+                        Spacer(Modifier.height(16.dp))
+                        OutlinedButton(
+                            onClick = {},
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            enabled = false
+                        ) {
+                            Text(if (tienePlan) "Plan básico" else "Tu plan actual")
                         }
-                        enTrial || trialYaUsado -> {
-                            Button(
-                                onClick = { billingVm.iniciarCompra(context as Activity) },
-                                enabled = estado !is BillingResult2.Cargando,
-                                modifier = Modifier.fillMaxWidth().height(52.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                if (estado is BillingResult2.Cargando) {
-                                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary)
-                                } else {
-                                    Icon(Icons.Default.Star, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        if (enTrial) "Activar plan · no pierdas el acceso"
-                                        else "Activar plan premium",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                        }
-                        else -> {
-                            // Sin trial: CTA principal = prueba gratis
-                            Button(
-                                onClick = { iniciandoTrial = true; localVm.iniciarTrial() },
-                                enabled = !iniciandoTrial,
-                                modifier = Modifier.fillMaxWidth().height(52.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                if (iniciandoTrial) {
-                                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary)
-                                } else {
-                                    Text("Probá 30 días gratis",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            OutlinedButton(
-                                onClick = { billingVm.iniciarCompra(context as Activity) },
-                                enabled = estado !is BillingResult2.Cargando,
-                                modifier = Modifier.fillMaxWidth().height(48.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Text("Activar directamente sin prueba",
-                                    style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                    }
-
-                    if (!tienePlan) {
-                        Spacer(Modifier.height(12.dp))
-                        Text("Pago seguro a través de Google Play. Cancelás cuando querés.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.55f),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
-
-            // ── Tarjeta Gratis ───────────────────────────────────────────────
-            Card(
+            Text(
+                "← deslizá para ver el plan gratis",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    Text("GRATIS", style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(4.dp))
-                    Text("$0 / mes · para siempre",
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(16.dp))
-                    FilaMiPlan(Icons.Default.People, "Hasta 5 clientes")
-                    FilaMiPlan(Icons.Default.Edit, "Anotar fiaditos")
-                    FilaMiPlan(Icons.Default.AttachMoney, "Registrar pagos")
-                    FilaMiPlan(Icons.Default.Receipt, "Historial últimos 30 días")
-                    FilaMiPlan(Icons.AutoMirrored.Filled.MenuBook, "Cuaderno últimos 7 días")
-                    Spacer(Modifier.height(16.dp))
-                    OutlinedButton(
-                        onClick = {},
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        enabled = false
-                    ) {
-                        Text(if (tienePlan) "Plan básico" else "Tu plan actual")
-                    }
-                }
-            }
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

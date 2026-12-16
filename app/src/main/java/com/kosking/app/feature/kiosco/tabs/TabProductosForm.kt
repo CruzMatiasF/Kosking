@@ -102,6 +102,7 @@ internal fun PantallaProducto(
     var codigoBarras by remember(producto) { mutableStateOf(producto?.codigoBarras ?: "") }
     var unidadVenta by remember(producto) { mutableStateOf(producto?.unidadVenta ?: "") }
     var busqueda by remember { mutableStateOf(producto?.nombre ?: "") }
+    var nombreEditado by remember { mutableStateOf(false) }
     var mostrarSugerencias by remember { mutableStateOf(false) }
     var sugerencias by remember { mutableStateOf(emptyList<ItemCatalogo>()) }
     var imagenUri by remember { mutableStateOf<Uri?>(null) }
@@ -147,6 +148,7 @@ internal fun PantallaProducto(
             return@LaunchedEffect
         }
         if (busqueda.length < 2) { sugerencias = emptyList(); mostrarSugerencias = false; return@LaunchedEffect }
+        if (esEdicion && !nombreEditado) { sugerencias = emptyList(); mostrarSugerencias = false; return@LaunchedEffect }
         delay(300)
         val resultados = CatalogoRepository.buscar(context, busqueda)
         sugerencias = resultados
@@ -301,6 +303,7 @@ internal fun PantallaProducto(
                         onValueChange = { v ->
                             busqueda = v
                             nombre = v
+                            nombreEditado = true
                             sugerencias = emptyList()
                             mostrarSugerencias = v.isNotBlank() && !v.all { it.isDigit() }
                         },

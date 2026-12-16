@@ -168,7 +168,8 @@ internal fun PantallaProducto(
         codigoBarras != (producto?.codigoBarras ?: "") ||
         detalle != (producto?.detalle ?: "") ||
         unidadVenta != (producto?.unidadVenta ?: "") ||
-        imagenUri != null
+        imagenUri != null ||
+        imagenUrlCatalogo.isNotBlank()
 
     var mostrarDialogDescartar by remember { mutableStateOf(false) }
 

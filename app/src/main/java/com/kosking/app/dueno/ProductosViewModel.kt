@@ -118,6 +118,7 @@ class ProductosViewModel @Inject constructor(
                     productoRepo.editarProducto(productoId, nombre, precio, categoria, imagenUrl, codigoBarras, detalle, unidadVenta)
                 } else {
                     productoRepo.upsertProducto(localId, nombre, precio, categoria, imagenUrl ?: "", targetId, codigoBarras, detalle, unidadVenta)
+                    com.kosking.app.util.KoskingAnalytics.productoAgregado(desdeCatalogo = imagenUrlCatalogo.isNotBlank())
                 }
                 onExito()
             } catch (e: Exception) {

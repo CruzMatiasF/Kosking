@@ -141,6 +141,7 @@ internal class EscanerViewModel(
                 mostrarConfirmar = false
                 anotacionExitosa = Triple(cliente, itemsSnap, tipoEnum)
                 eliminarCarritoActivo()
+                com.kosking.app.util.KoskingAnalytics.anotacionConfirmada(usoScanner = true)
             }
         )
     }
@@ -165,6 +166,7 @@ internal class EscanerViewModel(
                 mostrarConfirmar = false
                 ventaExitosa = itemsSnap to total
                 eliminarCarritoActivo()
+                com.kosking.app.util.KoskingAnalytics.ventaConfirmada(usoScanner = true)
             }
         )
     }

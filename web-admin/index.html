@@ -761,7 +761,8 @@
       getDocs(query(collection(db,"empleados"), where("localId","==",localId))).catch(()=>null),
       getDocs(query(collection(db,"movimientos"), where("localId","==",localId), orderBy("fecha","desc"), limit(5))).catch(()=>null),
       getDocs(query(collection(db,"productos"), where("localId","==",localId), limit(500))).catch(()=>null),
-    ]).then(([clientesSnap, empleadosSnap, movSnap, productosSnap]) => {
+      getDocs(query(collection(db,"ventas"), where("localId","==",localId), orderBy("fecha","desc"), limit(5))).catch(()=>null),
+    ]).then(([clientesSnap, empleadosSnap, movSnap, productosSnap, ventasSnap]) => {
       document.getElementById("local-stats-wrap").innerHTML = `
         <div class="mini-stat"><div class="mini-stat-num">${clientesSnap ? clientesSnap.size : "—"}</div><div class="mini-stat-label">Clientes</div></div>
         <div class="mini-stat"><div class="mini-stat-num">${empleadosSnap ? empleadosSnap.size : "—"}</div><div class="mini-stat-label">Empleados</div></div>
@@ -775,19 +776,28 @@
         }).join("");
       }
       const actEl = document.getElementById("local-actividad-wrap");
-      if (!movSnap || movSnap.empty) {
+      const movItems = (movSnap?.docs || []).map(d => ({ ...d.data(), _kind: "mov" }));
+      const ventaItems = (ventasSnap?.docs || []).map(d => ({ ...d.data(), _kind: "venta" }));
+      const actividad = [...movItems, ...ventaItems]
+        .sort((a, b) => (b.fecha?.seconds||0) - (a.fecha?.seconds||0))
+        .slice(0, 8);
+      if (!actividad.length) {
         actEl.innerHTML = `<div style="font-size:12px;color:var(--text3)">Sin actividad registrada</div>`;
       } else {
-        actEl.innerHTML = movSnap.docs.map(d => {
-          const m = d.data();
+        actEl.innerHTML = actividad.map(m => {
           const fecha = formatFecha(m.fecha);
-          const tipo = m.tipo === "pago" ? `<span style="color:var(--green)">Pago</span>` : `<span style="color:var(--blue)">${esc(m.producto||"Anotación")}</span>`;
-          const monto = m.monto ? `$${Number(m.monto).toLocaleString("es-AR")}` : "";
+          const isVenta = m._kind === "venta";
+          const isPago = m.tipo === "pago";
+          const color = isVenta ? "var(--green)" : isPago ? "var(--orange)" : "var(--blue)";
+          const etiqueta = isVenta ? "Venta" : isPago ? "Pago" : esc(m.producto||"Anotación");
+          const tag = isVenta ? `<span style="font-size:10px;background:var(--green-bg);color:var(--green);padding:1px 6px;border-radius:10px;margin-left:4px">venta</span>` : "";
+          const monto = m.monto || m.total ? `$${Number(m.monto||m.total).toLocaleString("es-AR")}` : "";
+          const quién = esc(m.anotadoPorNombre||m.registradoPorNombre||"");
           return `<div class="detail-row" style="padding:7px 0">
             <div class="detail-value" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
               <div>
-                <div style="font-size:12px;font-weight:500">${tipo}</div>
-                <div style="font-size:11px;color:var(--text3)">${esc(m.anotadoPorNombre||"")}</div>
+                <div style="font-size:12px;font-weight:500;color:${color}">${etiqueta}${tag}</div>
+                <div style="font-size:11px;color:var(--text3)">${quién}</div>
               </div>
               <div style="text-align:right;flex-shrink:0">
                 <div style="font-size:13px;font-weight:600">${monto}</div>

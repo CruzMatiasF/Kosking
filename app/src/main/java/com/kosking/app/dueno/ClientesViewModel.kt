@@ -99,6 +99,7 @@ class ClientesViewModel @Inject constructor(
                     )
                     movimientoRepo.agregarMovimientos(listOf(mov))
                 }
+                com.kosking.app.util.KoskingAnalytics.clienteAgregado()
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "agregarCliente")

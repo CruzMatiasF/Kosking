@@ -118,7 +118,7 @@ fun PantallaDetalleCliente(
                     items = listOf(Triple("Pago", monto, 1)),
                     tipo = com.kosking.app.modelo.TipoMovimiento.PAGO.valor,
                     productos = productosVm.productos.value,
-                    onExito = { mostrarCobrar = false },
+                    onExito = { mostrarCobrar = false; com.kosking.app.util.KoskingAnalytics.cobroRegistrado() },
                     onError = { mostrarCobrar = false }
                 )
             },

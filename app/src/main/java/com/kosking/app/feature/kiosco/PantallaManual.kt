@@ -329,6 +329,7 @@ fun PantallaManual(
                                 descartarAlListo = true
                             }
                             exitoVenta = itemsConfirmados to total
+                            com.kosking.app.util.KoskingAnalytics.ventaConfirmada(usoScanner = false)
                         }, onErr)
                     } else {
                         val cliente = carrito.clienteSeleccionado ?: return@PantallaConfirmar
@@ -344,6 +345,7 @@ fun PantallaManual(
                                 descartarAlListo = true
                             }
                             exitoAnotacion = Triple(cliente.nombre, itemsConfirmados, TipoMovimiento.CARGO)
+                            com.kosking.app.util.KoskingAnalytics.anotacionConfirmada(usoScanner = false)
                         }, onErr)
                     }
                 },

@@ -145,7 +145,7 @@ internal fun ProductoCard(
         label = "scale"
     )
     Card(
-        modifier = Modifier.width(140.dp).scale(scale),
+        modifier = Modifier.fillMaxWidth().scale(scale),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
@@ -160,7 +160,7 @@ internal fun ProductoCard(
                 }
             ) {
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(90.dp)
+                    modifier = Modifier.fillMaxWidth().height(70.dp)
                         .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
@@ -187,7 +187,7 @@ internal fun ProductoCard(
                         }
                     }
                 }
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(prod.nombre, style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -377,14 +377,14 @@ fun TabProductos(
             // Sin búsqueda: grilla 2 columnas con secciones por categoría
             else -> {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
+                    columns = GridCells.Fixed(3),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     secciones.forEach { (categoria, prods) ->
-                        item(key = "header_$categoria", span = { GridItemSpan(2) }) {
+                        item(key = "header_$categoria", span = { GridItemSpan(3) }) {
                             Text(
                                 categoria.uppercase(),
                                 style = MaterialTheme.typography.labelMedium,

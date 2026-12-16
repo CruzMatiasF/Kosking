@@ -136,6 +136,15 @@ class BillingManager @Inject constructor(
             }
         }
         try {
+            // TODO (Blaze): reemplazar esta llamada por una Cloud Function que valide
+            // el token contra la Google Play Developer API antes de activar el plan.
+            // Ver functions/index.js → exports.validarCompra
+            // Ejemplo con Firebase Functions SDK:
+            //   val fn = Firebase.functions.getHttpsCallable("validarCompra")
+            //   fn.call(mapOf("purchaseToken" to purchase.purchaseToken,
+            //                 "productId"     to purchase.products.first(),
+            //                 "localId"       to <localId>))
+            // Mientras tanto, el cliente escribe directamente en Firestore (menos seguro).
             onPurchaseConfirmed?.invoke(purchase.purchaseToken)
             _estado.value = BillingResult2.CompraExitosa
         } catch (e: Exception) {

@@ -707,9 +707,6 @@
     document.getElementById("local-drawer-title").textContent = l.nombre || "Sin nombre";
     document.getElementById("local-drawer-body").innerHTML = `
       <div>
-        <span class="badge ${e.clase}" style="font-size:13px;padding:5px 12px">${esc(e.texto)}</span>
-      </div>
-      <div>
         <div class="section-label">Datos del local</div>
         <div class="detail-row"><div class="detail-label">Nombre</div><div class="detail-value">${esc(l.nombre||"—")}</div></div>
         <div class="detail-row"><div class="detail-label">Dirección</div><div class="detail-value">${esc(l.direccion||"—")}</div></div>
@@ -718,11 +715,19 @@
         <div class="detail-row"><div class="detail-label">Registro</div><div class="detail-value">${formatFecha(l.creadoEn||l.fechaRegistro)}</div></div>
       </div>
       <div>
+        <div class="section-label">Plan y trial</div>
+        <div class="detail-row"><div class="detail-label">Estado</div><div class="detail-value"><span class="badge ${e.clase}">${esc(e.texto)}</span></div></div>
+        ${l.trialVence ? `<div class="detail-row"><div class="detail-label">Trial vence</div><div class="detail-value">${formatFecha(l.trialVence)}</div></div>` : ""}
+        <div class="detail-row"><div class="detail-label">Pago</div><div class="detail-value">${l.planPago ? `<span style="color:var(--green)">✓ Confirmado</span>` : `<span style="color:var(--text3)">Sin pago registrado</span>`}</div></div>
+        ${l.purchaseToken ? `<div class="detail-row"><div class="detail-label">Token pago</div><div class="detail-value mono" style="font-size:11px;word-break:break-all">${esc(l.purchaseToken.substring(0,40))}… <button class="btn-copy" onclick="copyText('${esc(l.purchaseToken)}')">copiar</button></div></div>` : ""}
+      </div>
+      <div>
         <div class="section-label">Dueño</div>
         <div class="detail-row">
           <div class="detail-label">UID</div>
           <div class="detail-value mono">${esc(l.duenoUid||l.dueno||"—")} <button class="btn-copy" onclick="copyText('${esc(l.duenoUid||l.dueno||"")}')">copiar</button></div>
         </div>
+        <div class="detail-row"><div class="detail-label">ID local</div><div class="detail-value mono">${esc(l.id||"—")} <button class="btn-copy" onclick="copyText('${esc(l.id||"")}')">copiar</button></div></div>
         <div class="detail-row" style="border:none;padding-bottom:0"><div class="detail-label"></div><div class="detail-value" style="font-size:11px;color:var(--text3)">Para ver el email: copiá el UID → Firebase Console → Authentication</div></div>
       </div>
       <div>

@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kosking — Admin</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #1976d2; --blue-dark: #1565c0; --blue-bg: #e3f2fd;
+      --green: #2e7d32; --green-bg: #e8f5e9;
+      --orange: #e65100; --orange-bg: #fff3e0;
+      --red: #c62828; --red-bg: #ffebee;
+      --gray: #616161; --gray-bg: #f5f5f5;
+      --border: #e0e0e0; --border2: #bdbdbd;
+      --text: #1a1a1a; --text2: #555; --text3: #888;
+      --bg: #f4f6f9; --surface: #fff;
+      --sidebar-w: 220px;
+      --radius: 10px;
+    }
+
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+
+    /* ── LOGIN ──────────────────────────────── */
+    #login-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #1a237e 0%, #1976d2 100%);
+    }
+    .login-card {
+      background: var(--surface); border-radius: 20px; padding: 48px 40px;
+      display: flex; flex-direction: column; align-items: center; gap: 20px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.18); min-width: 320px;
+    }
+    .login-logo { font-size: 28px; font-weight: 800; color: var(--blue); letter-spacing: -1px; }
+    .login-sub { color: var(--text3); font-size: 13px; text-align: center; }
+    .btn-google {
+      display: flex; align-items: center; gap: 10px; background: var(--surface);
+      border: 1.5px solid var(--border2); border-radius: var(--radius);
+      padding: 12px 20px; font-size: 14px; cursor: pointer; width: 100%;
+      justify-content: center; transition: all .15s;
+    }
+    .btn-google:hover { border-color: var(--blue); background: var(--blue-bg); }
+    #login-error { font-size: 13px; color: var(--red); min-height: 18px; }
+
+    /* ── SHELL ──────────────────────────────── */
+    #app-screen { display: none; min-height: 100vh; flex-direction: column; }
+
+    /* ── TOPBAR ─────────────────────────────── */
+    .topbar {
+      background: var(--blue); color: #fff; height: 52px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+    }
+    .topbar-logo { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; font-size: 12px; opacity: .85; }
+    .btn-out { background: rgba(255,255,255,0.15); border: none; color: #fff; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+    .btn-out:hover { background: rgba(255,255,255,0.25); }
+
+    /* ── BODY LAYOUT ────────────────────────── */
+    .body-layout { display: flex; flex: 1; }
+
+    /* ── SIDEBAR ────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 16px 0; position: sticky; top: 52px;
+      height: calc(100vh - 52px); overflow-y: auto;
+    }
+    .sidebar-section { padding: 6px 12px 2px; font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .8px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 14px; margin: 1px 8px;
+      border-radius: var(--radius); cursor: pointer; color: var(--text2); font-size: 13px;
+      border: none; background: none; width: calc(100% - 16px); text-align: left; transition: all .15s;
+    }
+    .nav-item:hover { background: var(--gray-bg); color: var(--text); }
+    .nav-item.active { background: var(--blue-bg); color: var(--blue); font-weight: 500; }
+    .nav-item .nav-icon { font-size: 17px; flex-shrink: 0; }
+    .nav-badge { margin-left: auto; background: var(--red-bg); color: var(--red); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 20px; }
+    .nav-badge.orange { background: var(--orange-bg); color: var(--orange); }
+    .sidebar-divider { height: 1px; background: var(--border); margin: 10px 16px; }
+
+    /* ── MAIN ───────────────────────────────── */
+    .main { flex: 1; min-width: 0; padding: 24px; overflow-y: auto; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── PAGE HEADER ────────────────────────── */
+    .page-header { margin-bottom: 20px; }
+    .page-title { font-size: 20px; font-weight: 700; color: var(--text); }
+    .page-sub { font-size: 13px; color: var(--text3); margin-top: 2px; }
+
+    /* ── METRIC CARDS ───────────────────────── */
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .metric-card.accent { border-left: 3px solid var(--blue); }
+    .metric-card.success { border-left: 3px solid var(--green); }
+    .metric-card.warn { border-left: 3px solid #f57c00; }
+    .metric-card.danger { border-left: 3px solid var(--red); }
+    .metric-num { font-size: 28px; font-weight: 700; line-height: 1; }
+    .metric-num.blue { color: var(--blue); }
+    .metric-num.green { color: var(--green); }
+    .metric-num.orange { color: #e65100; }
+    .metric-num.red { color: var(--red); }
+    .metric-label { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+    /* ── ALERT BANNER ───────────────────────── */
+    .alert { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: var(--radius); margin-bottom: 16px; font-size: 13px; }
+    .alert.warn { background: var(--orange-bg); border: 1px solid #ffcc80; color: var(--orange); }
+    .alert.info { background: var(--blue-bg); border: 1px solid #90caf9; color: var(--blue-dark); }
+    .alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── TOOLBAR ────────────────────────────── */
+    .toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .search-box { flex: 1; min-width: 180px; max-width: 280px; padding: 8px 12px; border: 1px solid var(--border2); border-radius: var(--radius); font-size: 13px; outline: none; background: var(--surface); }
+    .search-box:focus { border-color: var(--blue); }
+    .filter-chip { padding: 6px 12px; border: 1px solid var(--border2); border-radius: 20px; background: var(--surface); color: var(--text2); font-size: 12px; cursor: pointer; white-space: nowrap; transition: all .15s; }
+    .filter-chip:hover { border-color: var(--blue); color: var(--blue); }
+    .filter-chip.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn { padding: 8px 16px; border: none; border-radius: var(--radius); font-size: 13px; cursor: pointer; transition: all .15s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-primary:disabled { background: #90bde6; cursor: not-allowed; }
+    .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid #ef9a9a; }
+    .btn-danger:hover { background: #ffcdd2; }
+    .btn-secondary { background: var(--surface); color: var(--text2); border: 1px solid var(--border2); }
+    .btn-secondary:hover { background: var(--gray-bg); }
+
+    /* ── TABLE ──────────────────────────────── */
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .table-wrap table { width: 100%; border-collapse: collapse; }
+    .table-wrap th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text3); background: var(--gray-bg); border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: .4px; }
+    .table-wrap td { padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+    .table-wrap tr:last-child td { border-bottom: none; }
+    .table-wrap tr:hover td { background: var(--gray-bg); cursor: pointer; }
+    .table-footer { padding: 8px 14px; font-size: 12px; color: var(--text3); border-top: 1px solid var(--border); background: var(--gray-bg); }
+    .cell-main { font-weight: 500; }
+    .cell-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+    /* ── BADGES ─────────────────────────────── */
+    .badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px; white-space: nowrap; display: inline-block; }
+    .badge-plan { background: var(--green-bg); color: var(--green); }
+    .badge-trial { background: var(--orange-bg); color: var(--orange); }
+    .badge-vencido { background: var(--red-bg); color: var(--red); }
+    .badge-free { background: var(--gray-bg); color: var(--gray); }
+
+    /* ── EMPTY STATE ────────────────────────── */
+    .empty { text-align: center; padding: 48px 20px; color: var(--text3); font-size: 13px; }
+    .empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+    /* ── LOADING ────────────────────────────── */
+    .loading { text-align: center; padding: 32px; color: var(--text3); font-size: 13px; }
+
+    /* ── DRAWER ─────────────────────────────── */
+    .drawer-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 200; }
+    .drawer-overlay.open { display: block; }
+    .drawer { position: fixed; right: 0; top: 0; bottom: 0; width: min(500px, 100vw); background: var(--surface); z-index: 201; transform: translateX(100%); transition: transform .25s ease; display: flex; flex-direction: column; box-shadow: -4px 0 20px rgba(0,0,0,0.12); }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; background: var(--gray-bg); }
+    .drawer-title { font-size: 16px; font-weight: 700; flex: 1; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .drawer-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+    .detail-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label { font-size: 11px; font-weight: 600; color: var(--text3); min-width: 100px; padding-top: 2px; text-transform: uppercase; letter-spacing: .3px; }
+    .detail-value { font-size: 13px; color: var(--text); flex: 1; word-break: break-all; }
+    .detail-value.mono { font-family: monospace; font-size: 11px; color: var(--text2); }
+    .mini-stat-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .mini-stat { background: var(--gray-bg); border-radius: 8px; padding: 10px; text-align: center; }
+    .mini-stat-num { font-size: 20px; font-weight: 700; color: var(--blue); }
+    .mini-stat-label { font-size: 11px; color: var(--text3); }
+    .section-label { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
+    .btn-copy { background: none; border: none; cursor: pointer; color: var(--blue); font-size: 12px; padding: 2px 6px; border-radius: 4px; }
+    .btn-copy:hover { background: var(--blue-bg); }
+
+    /* ── FORM FIELDS ────────────────────────── */
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--text2); }
+    .field input, .field select, .field textarea { padding: 9px 12px; border: 1px solid var(--border2); border-radius: var(--radius); font-size: 14px; outline: none; background: var(--surface); color: var(--text); transition: border .15s; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--blue); }
+    .field textarea { resize: vertical; min-height: 80px; }
+    .input-row { display: flex; gap: 8px; }
+    .btn-scan { flex-shrink: 0; padding: 9px 12px; background: var(--blue); color: #fff; border: none; border-radius: var(--radius); cursor: pointer; font-size: 18px; }
+
+    /* ── IMG PREVIEW ────────────────────────── */
+    .img-preview-wrap { width: 100%; height: 150px; border: 2px dashed var(--border2); border-radius: var(--radius); background: var(--gray-bg); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; margin-top: 6px; }
+    .img-preview-wrap img { width: 100%; height: 100%; object-fit: contain; }
+    .img-placeholder { color: var(--text3); font-size: 13px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .btn-img-del { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); color: #fff; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; font-size: 12px; display: none; align-items: center; justify-content: center; }
+
+    /* ── STATUS MSG ─────────────────────────── */
+    .status-msg { font-size: 13px; padding: 10px 12px; border-radius: 8px; }
+    .status-msg.ok { background: var(--green-bg); color: var(--green); }
+    .status-msg.error { background: var(--red-bg); color: var(--red); }
+    .status-msg.info { background: var(--blue-bg); color: var(--blue-dark); }
+
+    /* ── CONFIRM MODAL ──────────────────────── */
+    #confirm-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 300; align-items: center; justify-content: center; }
+    #confirm-modal.open { display: flex; }
+    .confirm-box { background: var(--surface); border-radius: 14px; padding: 24px; max-width: 340px; width: 90%; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 8px 32px rgba(0,0,0,0.15); }
+    .confirm-title { font-size: 15px; font-weight: 700; }
+    .confirm-msg { font-size: 13px; color: var(--text2); line-height: 1.6; }
+    .confirm-btns { display: flex; gap: 8px; }
+
+    /* ── SCANNER ────────────────────────────── */
+    #scanner-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 300; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+    #scanner-modal.open { display: flex; }
+    #scanner-video { width: 300px; height: 300px; object-fit: cover; border-radius: 12px; border: 3px solid var(--blue); }
+
+    /* ── NOTIF SEGMENTS ─────────────────────── */
+    .seg-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .seg-btn { padding: 6px 14px; border: 1.5px solid var(--border2); border-radius: 20px; background: var(--surface); color: var(--text2); font-size: 12px; cursor: pointer; transition: all .15s; }
+    .seg-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .seg-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+    /* ── CATALOG PRODUCTS ───────────────────── */
+    .product-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .product-item:last-child { border-bottom: none; }
+    .product-item:hover { background: var(--gray-bg); }
+    .product-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); flex-shrink: 0; }
+    .product-thumb-ph { width: 44px; height: 44px; border-radius: 8px; background: var(--gray-bg); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; border: 1px solid var(--border); }
+    .fab { position: fixed; bottom: 24px; right: 24px; width: 52px; height: 52px; border-radius: 50%; background: var(--blue); color: #fff; border: none; font-size: 26px; cursor: pointer; box-shadow: 0 4px 12px rgba(25,118,210,0.4); display: flex; align-items: center; justify-content: center; z-index: 10; transition: all .15s; }
+    .fab:hover { background: var(--blue-dark); transform: scale(1.05); }
+    .load-more-btn { width: 100%; padding: 11px; background: var(--gray-bg); border: none; border-top: 1px solid var(--border); color: var(--text2); font-size: 13px; cursor: pointer; }
+    .load-more-btn:hover { background: #eeeeee; }
+
+    /* ── BOTTOM NAV (móvil) ─────────────────── */
+    .bottom-nav { display: none; }
+
+    /* ── RESPONSIVE ─────────────────────────── */
+    @media (max-width: 700px) {
+      :root { --sidebar-w: 0px; }
+
+      .sidebar { display: none; }
+
+      .main { padding: 14px 12px; }
+
+      /* bottom nav en móvil */
+      .bottom-nav {
+        display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+        background: var(--surface); border-top: 1px solid var(--border);
+        z-index: 100; padding: 0; height: 58px;
+      }
+      .bottom-nav-item {
+        flex: 1; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 2px; border: none; background: none;
+        color: var(--text3); font-size: 10px; cursor: pointer; padding: 6px 0;
+        position: relative;
+      }
+      .bottom-nav-item.active { color: var(--blue); }
+      .bottom-nav-item .bnav-icon { font-size: 20px; line-height: 1; }
+      .bottom-nav-item .bnav-badge {
+        position: absolute; top: 6px; right: calc(50% - 18px);
+        background: var(--red); color: #fff; font-size: 9px; font-weight: 700;
+        padding: 1px 5px; border-radius: 20px;
+      }
+
+      /* empuja el contenido sobre el bottom nav */
+      .main { padding-bottom: 70px; }
+
+      /* métricas: 2 columnas */
+      .metrics-grid { grid-template-columns: 1fr 1fr !important; }
+
+      /* tabla: ocultar columnas secundarias */
+      .col-ciudad, .col-registro { display: none; }
+
+      /* notif: 1 columna */
+      #page-notif .main-two-col { grid-template-columns: 1fr !important; }
+
+      /* drawer ancho completo */
+      .drawer { width: 100vw; }
+
+      /* topbar compacta */
+      .topbar-right span:not(.btn-out) { display: none; }
+
+      /* fab más abajo en móvil */
+      .fab { bottom: 70px; }
+
+      /* tabla scroll horizontal si no entra */
+      .table-wrap { overflow-x: auto; }
+      .table-wrap table { min-width: 320px; }
+    }
+
+    @media (max-width: 400px) {
+      .login-card { padding: 36px 20px; min-width: 0; width: 90vw; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a237e 0%,#1976d2 100%)">
+  <div style="color:#fff;font-size:28px;font-weight:800;letter-spacing:-1px;opacity:.9">🏪 Kosking</div>
+</div>
+
+<!-- LOGIN -->
+<div id="login-screen" style="display:none">
+  <div class="login-card">
+    <div class="login-logo">🏪 Kosking</div>
+    <div class="login-sub">Panel de administración</div>
+    <button class="btn-google" onclick="loginGoogle()">
+      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.29-8.16 2.29-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Entrar con Google
+    </button>
+    <div id="login-error"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-screen">
+  <div class="topbar">
+    <div class="topbar-logo">🏪 Kosking Admin</div>
+    <div class="topbar-right">
+      <span id="user-email"></span>
+      <button class="btn-out" onclick="logout()">Salir</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV (solo móvil) -->
+  <nav class="bottom-nav">
+    <button class="bottom-nav-item active" id="bnav-dashboard" onclick="navTo('dashboard')">
+      <span class="bnav-icon">📊</span><span>Dashboard</span>
+    </button>
+    <button class="bottom-nav-item" id="bnav-locales" onclick="navTo('locales')">
+      <span class="bnav-icon">🏪</span><span>Locales</span>
+      <span class="bnav-badge" id="bnav-badge-vencen" style="display:none"></span>
+    </button>
+    <button class="bottom-nav-item" id="bnav-catalogo" onclick="navTo('catalogo')">
+      <span class="bnav-icon">📦</span><span>Catálogo</span>
+    </button>
+    <button class="bottom-nav-item" id="bnav-notif" onclick="navTo('notif')">
+      <span class="bnav-icon">🔔</span><span>Notif.</span>
+    </button>
+  </nav>
+
+  <div class="body-layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-section">Principal</div>
+      <button class="nav-item active" id="nav-dashboard" onclick="navTo('dashboard')">
+        <span class="nav-icon">📊</span> Dashboard
+      </button>
+      <button class="nav-item" id="nav-locales" onclick="navTo('locales')">
+        <span class="nav-icon">🏪</span> Locales
+        <span class="nav-badge orange" id="badge-vencen" style="display:none"></span>
+      </button>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section">Contenido</div>
+      <button class="nav-item" id="nav-catalogo" onclick="navTo('catalogo')">
+        <span class="nav-icon">📦</span> Catálogo base
+      </button>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section">Comunicación</div>
+      <button class="nav-item" id="nav-notif" onclick="navTo('notif')">
+        <span class="nav-icon">🔔</span> Notificaciones
+      </button>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub">Resumen general de Kosking</div>
+        </div>
+        <div class="metrics-grid" id="dash-metrics">
+          <div class="metric-card accent"><div class="metric-num blue" id="d-total">—</div><div class="metric-label">Locales totales</div></div>
+          <div class="metric-card success"><div class="metric-num green" id="d-plan">—</div><div class="metric-label">Con plan activo</div></div>
+          <div class="metric-card warn"><div class="metric-num orange" id="d-trial">—</div><div class="metric-label">En trial</div></div>
+          <div class="metric-card"><div class="metric-num" id="d-free">—</div><div class="metric-label">Plan gratis</div></div>
+          <div class="metric-card danger"><div class="metric-num red" id="d-vencido">—</div><div class="metric-label">Trial vencido sin pagar</div></div>
+          <div class="metric-card warn"><div class="metric-num orange" id="d-vence7">—</div><div class="metric-label">Vencen en 7 días</div></div>
+        </div>
+        <div id="dash-alert" style="display:none"></div>
+        <div style="margin-top:20px">
+          <div class="section-label">Locales con trial por vencer (próximos 7 días)</div>
+          <div class="table-wrap" id="dash-vencen-tabla">
+            <div class="loading">Cargando...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOCALES -->
+      <div class="page" id="page-locales">
+        <div class="page-header">
+          <div class="page-title">Locales</div>
+          <div class="page-sub" id="locales-count-sub"></div>
+        </div>
+        <div class="toolbar">
+          <input class="search-box" id="search-locales" placeholder="Buscar por nombre..." oninput="filtrarLocales()">
+          <button class="filter-chip active" data-filter="todos" onclick="setFiltroLocal(this)">Todos</button>
+          <button class="filter-chip" data-filter="plan" onclick="setFiltroLocal(this)">Con plan</button>
+          <button class="filter-chip" data-filter="trial" onclick="setFiltroLocal(this)">En trial</button>
+          <button class="filter-chip" data-filter="vencido" onclick="setFiltroLocal(this)">Trial vencido</button>
+          <button class="filter-chip" data-filter="free" onclick="setFiltroLocal(this)">Sin trial</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Local</th>
+                <th class="col-ciudad">Ciudad</th>
+                <th>Estado</th>
+                <th class="col-registro">Registro</th>
+              </tr>
+            </thead>
+            <tbody id="locales-tbody">
+              <tr><td colspan="4"><div class="loading">Cargando locales...</div></td></tr>
+            </tbody>
+          </table>
+          <div class="table-footer" id="locales-footer"></div>
+        </div>
+      </div>
+
+      <!-- CATÁLOGO -->
+      <div class="page" id="page-catalogo">
+        <div class="page-header">
+          <div class="page-title">Catálogo base</div>
+          <div class="page-sub">Productos sugeridos a todos los kioscos</div>
+        </div>
+        <div class="metrics-grid" style="grid-template-columns:repeat(3,1fr);max-width:400px;margin-bottom:20px">
+          <div class="metric-card"><div class="metric-num blue" id="stat-total">—</div><div class="metric-label">Productos</div></div>
+          <div class="metric-card success"><div class="metric-num green" id="stat-codigo">—</div><div class="metric-label">Con código</div></div>
+          <div class="metric-card warn"><div class="metric-num orange" id="stat-sinimg">—</div><div class="metric-label">Sin imagen</div></div>
+        </div>
+        <div class="toolbar">
+          <input class="search-box" id="search-cat" placeholder="Buscar por nombre o código..." oninput="filtrarCatalogo()" style="max-width:340px">
+        </div>
+        <div class="table-wrap" id="cat-list">
+          <div class="loading">Cargando productos...</div>
+        </div>
+        <button class="fab" onclick="abrirDrawer(null)" title="Nuevo producto">+</button>
+      </div>
+
+      <!-- NOTIFICACIONES -->
+      <div class="page" id="page-notif">
+        <div class="page-header">
+          <div class="page-title">Notificaciones push</div>
+          <div class="page-sub">Enviá mensajes a los kioscos</div>
+        </div>
+        <div class="alert info">
+          <span class="alert-icon">ℹ️</span>
+          <span>Enviar notificaciones requiere el plan Blaze de Firebase y tener las Cloud Functions desplegadas. Podés preparar los mensajes acá y enviarlos cuando lo tengas listo.</span>
+        </div>
+        <div class="main-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:800px">
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="field">
+              <label>Destinatarios</label>
+              <div class="seg-row" id="seg-destinatarios">
+                <button class="seg-btn active" data-seg="todos">Todos</button>
+                <button class="seg-btn" data-seg="trial">En trial</button>
+                <button class="seg-btn" data-seg="vence7">Trial por vencer</button>
+                <button class="seg-btn" data-seg="plan">Con plan</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Título</label>
+              <input type="text" id="notif-titulo" placeholder="Ej: ¡Tu trial vence pronto!">
+            </div>
+            <div class="field">
+              <label>Mensaje</label>
+              <textarea id="notif-body" placeholder="Ej: Activá el plan premium y seguí usando todas las funciones sin límite."></textarea>
+            </div>
+            <button class="btn btn-primary" disabled title="Requiere Cloud Functions con Blaze">🔔 Enviar notificación (requiere Blaze)</button>
+          </div>
+          <div>
+            <div class="section-label" style="margin-bottom:10px">Vista previa</div>
+            <div style="background:#1a1a1a;border-radius:16px;padding:16px;color:#fff;max-width:280px">
+              <div style="font-size:11px;color:#aaa;margin-bottom:8px;display:flex;align-items:center;gap:6px">🏪 Kosking <span style="margin-left:auto">ahora</span></div>
+              <div style="font-size:14px;font-weight:600" id="preview-titulo">Título de la notificación</div>
+              <div style="font-size:12px;color:#ccc;margin-top:4px" id="preview-body">El mensaje aparece acá...</div>
+            </div>
+            <div style="margin-top:16px">
+              <div class="section-label" style="margin-bottom:8px">Destinatarios estimados</div>
+              <div id="notif-count" style="font-size:24px;font-weight:700;color:var(--blue)">—</div>
+              <div style="font-size:12px;color:var(--text3);margin-top:2px" id="notif-count-label">locales seleccionados</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- DRAWER CATÁLOGO -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="cerrarDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <button class="btn btn-secondary" style="padding:5px 10px" onclick="cerrarDrawer()">← Volver</button>
+    <div class="drawer-title" id="drawer-title">Nuevo producto</div>
+    <button class="btn btn-danger" id="btn-del-drawer" onclick="confirmarEliminar()" style="display:none;font-size:12px;padding:6px 12px">Eliminar</button>
+  </div>
+  <div class="drawer-body">
+    <div class="field">
+      <label>Código de barras</label>
+      <div class="input-row">
+        <input type="text" inputmode="numeric" id="codigo" placeholder="Escaneá o escribí el código" oninput="onCodigoChange()">
+        <button class="btn-scan" onclick="abrirScanner()" title="Escanear">📷</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Nombre del producto</label>
+      <input type="text" id="nombre" placeholder="Ej: Coca Cola 500ml">
+    </div>
+    <div class="field">
+      <label>Categoría</label>
+      <select id="categoria">
+        <option value="">Elegir categoría...</option>
+        <option>Gaseosas</option><option>Aguas</option><option>Jugos</option>
+        <option>Infusiones</option><option>Lácteos</option><option>Golosinas</option>
+        <option>Alfajores</option><option>Galletitas</option><option>Snacks</option>
+        <option>Cigarrillos</option><option>Almacén</option><option>Panificados</option>
+        <option>Panadería</option><option>Fiambres y quesos</option>
+        <option>Higiene</option><option>Limpieza</option><option>Varios</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Imagen (URL)</label>
+      <input type="text" id="img-url-input" placeholder="https://..." oninput="onUrlChange()">
+      <div class="img-preview-wrap">
+        <img id="img-preview" src="" style="display:none" alt="">
+        <div class="img-placeholder" id="img-placeholder"><span>🖼️</span><span style="font-size:12px">Pegá una URL para previsualizar</span></div>
+        <button class="btn-img-del" id="btn-img-del" onclick="event.stopPropagation();quitarImagen()">✕</button>
+      </div>
+    </div>
+    <div id="drawer-status" style="display:none"></div>
+  </div>
+  <div class="drawer-footer">
+    <button class="btn btn-primary" id="btn-guardar" onclick="guardar()" style="flex:1">Guardar producto</button>
+  </div>
+</div>
+
+<!-- DRAWER LOCAL -->
+<div class="drawer-overlay" id="local-overlay" onclick="cerrarLocalDrawer()"></div>
+<div class="drawer" id="local-drawer">
+  <div class="drawer-header">
+    <button class="btn btn-secondary" style="padding:5px 10px" onclick="cerrarLocalDrawer()">← Volver</button>
+    <div class="drawer-title" id="local-drawer-title">Local</div>
+  </div>
+  <div class="drawer-body" id="local-drawer-body"></div>
+</div>
+
+<!-- SCANNER -->
+<div id="scanner-modal">
+  <video id="scanner-video" autoplay playsinline></video>
+  <button class="btn btn-secondary" onclick="cerrarScanner()">Cancelar</button>
+</div>
+
+<!-- CONFIRM -->
+<div id="confirm-modal">
+  <div class="confirm-box">
+    <div class="confirm-title">¿Eliminar producto?</div>
+    <div class="confirm-msg" id="confirm-msg"></div>
+    <div class="confirm-btns">
+      <button class="btn btn-secondary" style="flex:1" onclick="cerrarConfirm()">Cancelar</button>
+      <button class="btn btn-danger" style="flex:1;font-weight:600" id="btn-confirm-del">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, orderBy, limit, startAfter, getDocs, getCountFromServer, where, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { BarcodeDetector } from "https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.js";
+
+  const ADMIN_EMAIL = "matiasfc.info@gmail.com";
+  const app = initializeApp({
+    apiKey: "AIzaSyA_hZhd3WvWB2epUIJiag4Ykwcs2NYMmFE",
+    authDomain: "kosking-prod.firebaseapp.com",
+    projectId: "kosking-prod",
+    storageBucket: "kosking-prod.firebasestorage.app",
+    messagingSenderId: "1046079425497",
+    appId: "1:1046079425497:web:e8cc61de00c594844ce7c8"
+  });
+
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // ── STATE ────────────────────────────────────
+  let allLocales = [];
+  let filtroLocal = "todos";
+  let allProducts = [];
+  let lastDocCat = null;
+  let editingDocId = null;
+  let scanInterval = null;
+  let currentPage = "dashboard";
+  let notifSeg = "todos";
+
+  // ── AUTH ─────────────────────────────────────
+  window.loginGoogle = async () => {
+    document.getElementById("login-error").textContent = "";
+    try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+    catch { document.getElementById("login-error").textContent = "No se pudo iniciar sesión."; }
+  };
+  window.logout = () => signOut(auth);
+
+  onAuthStateChanged(auth, user => {
+    document.getElementById("splash-screen").style.display = "none";
+    if (user && user.email === ADMIN_EMAIL) {
+      document.getElementById("login-screen").style.display = "none";
+      const appEl = document.getElementById("app-screen");
+      appEl.style.display = "flex"; appEl.style.flexDirection = "column";
+      document.getElementById("user-email").textContent = user.email;
+      init();
+    } else if (user) {
+      signOut(auth);
+      document.getElementById("login-screen").style.display = "flex";
+      document.getElementById("login-error").textContent = "Esta cuenta no tiene acceso.";
+    } else {
+      document.getElementById("login-screen").style.display = "flex";
+      document.getElementById("app-screen").style.display = "none";
+    }
+  });
+
+  async function init() {
+    await cargarLocales();
+    cargarStatsCatalogo();
+    cargarProductos(true);
+  }
+
+  // ── NAVEGACIÓN ───────────────────────────────
+  window.navTo = (page) => {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+    document.querySelectorAll(".bottom-nav-item").forEach(n => n.classList.remove("active"));
+    document.getElementById("page-" + page).classList.add("active");
+    document.getElementById("nav-" + page).classList.add("active");
+    const bnav = document.getElementById("bnav-" + page);
+    if (bnav) bnav.classList.add("active");
+    currentPage = page;
+    window.scrollTo(0, 0);
+  };
+
+  // ── UTILIDADES ───────────────────────────────
+  function esc(s) {
+    return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function normalizar(t) {
+    return String(t||"").trim().toLowerCase()
+      .replace(/[áàä]/g,"a").replace(/[éèë]/g,"e").replace(/[íìï]/g,"i")
+      .replace(/[óòö]/g,"o").replace(/[úùü]/g,"u").replace(/ñ/g,"n");
+  }
+  function estadoLocal(l) {
+    const now = Date.now();
+    if (l.planPago) return { texto: "Con plan", clase: "badge-plan", key: "plan" };
+    const ms = l.trialVence?.toMillis?.() || (l.trialVence?.seconds ? l.trialVence.seconds * 1000 : 0);
+    if (ms > now) {
+      const dias = Math.ceil((ms - now) / 86400000);
+      return { texto: `Trial · ${dias}d`, clase: "badge-trial", key: "trial", dias };
+    }
+    if (l.trialVence) return { texto: "Trial vencido", clase: "badge-vencido", key: "vencido" };
+    return { texto: "Sin trial", clase: "badge-free", key: "free" };
+  }
+  function formatFecha(ts) {
+    if (!ts) return "—";
+    const d = ts.toDate ? ts.toDate() : new Date(ts.seconds ? ts.seconds*1000 : ts);
+    return d.toLocaleDateString("es-AR", { day:"2-digit", month:"2-digit", year:"2-digit" });
+  }
+  function copyText(text) {
+    navigator.clipboard.writeText(text).catch(()=>{});
+  }
+
+  // ── LOCALES ──────────────────────────────────
+  async function cargarLocales() {
+    try {
+      const snap = await getDocs(query(collection(db, "locales"), orderBy("nombre"), limit(300)));
+      allLocales = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      actualizarDashboard();
+      filtrarLocales();
+    } catch(e) {
+      document.getElementById("locales-tbody").innerHTML = `<tr><td colspan="4"><div class="empty">Error al cargar locales: ${esc(e.message)}</div></td></tr>`;
+    }
+  }
+
+  window.filtrarLocales = () => {
+    const q = normalizar(document.getElementById("search-locales").value);
+    let lista = filtroLocal === "todos" ? allLocales : allLocales.filter(l => estadoLocal(l).key === filtroLocal);
+    if (q) lista = lista.filter(l => normalizar(l.nombre).includes(q) || normalizar(l.direccion||"").includes(q));
+    renderLocales(lista);
+  };
+
+  window.setFiltroLocal = (el) => {
+    document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+    el.classList.add("active");
+    filtroLocal = el.dataset.filter;
+    filtrarLocales();
+  };
+
+  function renderLocales(lista) {
+    const tbody = document.getElementById("locales-tbody");
+    document.getElementById("locales-footer").textContent = `${lista.length} locales`;
+    document.getElementById("locales-count-sub").textContent = `${allLocales.length} registrados en total`;
+    if (!lista.length) { tbody.innerHTML = `<tr><td colspan="4"><div class="empty"><div class="empty-icon">🏪</div>No hay locales con ese filtro</div></td></tr>`; return; }
+    tbody.innerHTML = lista.map(l => {
+      const e = estadoLocal(l);
+      return `<tr onclick="abrirLocalDrawer('${esc(l.id)}')">
+        <td><div class="cell-main">${esc(l.nombre||"Sin nombre")}</div><div class="cell-sub">${esc(l.direccion||"")}</div></td>
+        <td class="col-ciudad" style="color:var(--text2)">${esc(l.ciudad||"—")}</td>
+        <td><span class="badge ${e.clase}">${esc(e.texto)}</span></td>
+        <td class="col-registro" style="color:var(--text3);font-size:12px">${formatFecha(l.creadoEn||l.fechaRegistro)}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  window.abrirLocalDrawer = (localId) => {
+    history.pushState({ drawer: "local" }, "");
+    const l = allLocales.find(x => x.id === localId);
+    if (!l) return;
+    const e = estadoLocal(l);
+    document.getElementById("local-drawer-title").textContent = l.nombre || "Sin nombre";
+    document.getElementById("local-drawer-body").innerHTML = `
+      <div>
+        <div class="section-label">Datos del local</div>
+        <div class="detail-row"><div class="detail-label">Nombre</div><div class="detail-value">${esc(l.nombre||"—")}</div></div>
+        <div class="detail-row"><div class="detail-label">Dirección</div><div class="detail-value">${esc(l.direccion||"—")}</div></div>
+        <div class="detail-row"><div class="detail-label">Ciudad</div><div class="detail-value">${esc(l.ciudad||"—")}</div></div>
+        <div class="detail-row"><div class="detail-label">Teléfono</div><div class="detail-value">${esc(l.telefono||"—")}</div></div>
+        <div class="detail-row"><div class="detail-label">Registro</div><div class="detail-value">${formatFecha(l.creadoEn||l.fechaRegistro)}</div></div>
+      </div>
+      <div>
+        <div class="section-label">Plan y trial</div>
+        <div class="detail-row"><div class="detail-label">Estado</div><div class="detail-value"><span class="badge ${e.clase}">${esc(e.texto)}</span></div></div>
+        ${l.trialVence ? `<div class="detail-row"><div class="detail-label">Trial vence</div><div class="detail-value">${formatFecha(l.trialVence)}</div></div>` : ""}
+        <div class="detail-row"><div class="detail-label">Pago</div><div class="detail-value">${l.planPago ? `<span style="color:var(--green)">✓ Confirmado</span>` : `<span style="color:var(--text3)">Sin pago registrado</span>`}</div></div>
+        ${l.purchaseToken ? `<div class="detail-row"><div class="detail-label">Token pago</div><div class="detail-value mono" style="font-size:11px;word-break:break-all">${esc(l.purchaseToken.substring(0,40))}… <button class="btn-copy" onclick="copyText('${esc(l.purchaseToken)}')">copiar</button></div></div>` : ""}
+      </div>
+      <div>
+        <div class="section-label">Dueño</div>
+        <div class="detail-row">
+          <div class="detail-label">UID</div>
+          <div class="detail-value mono">${esc(l.duenoUid||l.dueno||"—")} <button class="btn-copy" onclick="copyText('${esc(l.duenoUid||l.dueno||"")}')">copiar</button></div>
+        </div>
+        <div class="detail-row"><div class="detail-label">ID local</div><div class="detail-value mono">${esc(l.id||"—")} <button class="btn-copy" onclick="copyText('${esc(l.id||"")}')">copiar</button></div></div>
+        <div class="detail-row" style="border:none;padding-bottom:0"><div class="detail-label"></div><div class="detail-value" style="font-size:11px;color:var(--text3)">Para ver el email: copiá el UID → Firebase Console → Authentication</div></div>
+      </div>
+      <div>
+        <div class="section-label">Uso de la app</div>
+        <div class="mini-stat-row" id="local-stats-wrap">
+          <div class="mini-stat"><div style="color:var(--text3);font-size:12px">Cargando...</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="section-label">Empleados</div>
+        <div id="local-empleados-wrap"><div style="color:var(--text3);font-size:12px">Cargando...</div></div>
+      </div>
+      <div>
+        <div class="section-label">Actividad reciente</div>
+        <div id="local-actividad-wrap"><div style="color:var(--text3);font-size:12px">Cargando...</div></div>
+      </div>`;
+
+    document.getElementById("local-overlay").classList.add("open");
+    document.getElementById("local-drawer").classList.add("open");
+
+    // Cargar stats
+    Promise.all([
+      getDocs(query(collection(db,"clientes"), where("localId","==",localId), limit(500))).catch(()=>null),
+      getDocs(query(collection(db,"empleados"), where("localId","==",localId))).catch(()=>null),
+      getDocs(query(collection(db,"movimientos"), where("localId","==",localId), orderBy("fecha","desc"), limit(5))).catch(()=>null),
+      getDocs(query(collection(db,"productos"), where("localId","==",localId), limit(500))).catch(()=>null),
+      getDocs(query(collection(db,"ventas"), where("localId","==",localId), orderBy("fecha","desc"), limit(5))).catch(()=>null),
+    ]).then(([clientesSnap, empleadosSnap, movSnap, productosSnap, ventasSnap]) => {
+      document.getElementById("local-stats-wrap").innerHTML = `
+        <div class="mini-stat"><div class="mini-stat-num">${clientesSnap ? clientesSnap.size : "—"}</div><div class="mini-stat-label">Clientes</div></div>
+        <div class="mini-stat"><div class="mini-stat-num">${empleadosSnap ? empleadosSnap.size : "—"}</div><div class="mini-stat-label">Empleados</div></div>
+        <div class="mini-stat"><div class="mini-stat-num ${productosSnap && productosSnap.size === 0 ? "red" : "blue"}">${productosSnap ? productosSnap.size : "—"}</div><div class="mini-stat-label">Productos</div></div>`;
+      if (!empleadosSnap || empleadosSnap.empty) {
+        document.getElementById("local-empleados-wrap").innerHTML = `<div style="font-size:12px;color:var(--text3)">Sin empleados registrados</div>`;
+      } else {
+        document.getElementById("local-empleados-wrap").innerHTML = empleadosSnap.docs.map(d => {
+          const em = d.data();
+          return `<div class="detail-row" style="padding:8px 0"><div class="detail-label">👤 ${esc(em.nombre||"Sin nombre")}</div><div class="detail-value" style="font-size:12px;color:var(--text3)">${em.puedeVerDeuda?"Ve deudas":"Sin acceso a deudas"}</div></div>`;
+        }).join("");
+      }
+      const actEl = document.getElementById("local-actividad-wrap");
+      const movItems = (movSnap?.docs || []).map(d => ({ ...d.data(), _kind: "mov" }));
+      const ventaItems = (ventasSnap?.docs || []).map(d => ({ ...d.data(), _kind: "venta" }));
+      const actividad = [...movItems, ...ventaItems]
+        .sort((a, b) => (b.fecha?.seconds||0) - (a.fecha?.seconds||0))
+        .slice(0, 8);
+      if (!actividad.length) {
+        actEl.innerHTML = `<div style="font-size:12px;color:var(--text3)">Sin actividad registrada</div>`;
+      } else {
+        actEl.innerHTML = actividad.map(m => {
+          const fecha = formatFecha(m.fecha);
+          const isVenta = m._kind === "venta";
+          const isPago = m.tipo === "pago";
+          const color = isVenta ? "var(--green)" : isPago ? "var(--orange)" : "var(--blue)";
+          const etiqueta = isVenta ? "Venta" : isPago ? "Pago" : esc(m.producto||"Anotación");
+          const tag = isVenta ? `<span style="font-size:10px;background:var(--green-bg);color:var(--green);padding:1px 6px;border-radius:10px;margin-left:4px">venta</span>` : "";
+          const monto = m.monto || m.total ? `$${Number(m.monto||m.total).toLocaleString("es-AR")}` : "";
+          const quién = esc(m.anotadoPorNombre||m.registradoPorNombre||"");
+          return `<div class="detail-row" style="padding:7px 0">
+            <div class="detail-value" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <div>
+                <div style="font-size:12px;font-weight:500;color:${color}">${etiqueta}${tag}</div>
+                <div style="font-size:11px;color:var(--text3)">${quién}</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div style="font-size:13px;font-weight:600">${monto}</div>
+                <div style="font-size:11px;color:var(--text3)">${fecha}</div>
+              </div>
+            </div>
+          </div>`;
+        }).join("");
+      }
+    });
+  };
+
+  window.cerrarLocalDrawer = (porHistorial=false) => {
+    document.getElementById("local-overlay").classList.remove("open");
+    document.getElementById("local-drawer").classList.remove("open");
+    if (!porHistorial) history.back();
+  };
+
+  // ── DASHBOARD ────────────────────────────────
+  function actualizarDashboard() {
+    const now = Date.now();
+    let plan=0, trial=0, vencido=0, free=0, vence7=0;
+    const vencenProximos = [];
+    allLocales.forEach(l => {
+      const e = estadoLocal(l);
+      if (e.key === "plan") plan++;
+      else if (e.key === "trial") { trial++; if (e.dias <= 7) { vence7++; vencenProximos.push({l, dias:e.dias}); } }
+      else if (e.key === "vencido") vencido++;
+      else free++;
+    });
+    document.getElementById("d-total").textContent = allLocales.length;
+    document.getElementById("d-plan").textContent = plan;
+    document.getElementById("d-trial").textContent = trial;
+    document.getElementById("d-free").textContent = free;
+    document.getElementById("d-vencido").textContent = vencido;
+    document.getElementById("d-vence7").textContent = vence7;
+
+    if (vence7 > 0) {
+      document.getElementById("badge-vencen").textContent = vence7;
+      document.getElementById("badge-vencen").style.display = "inline-block";
+      document.getElementById("bnav-badge-vencen").textContent = vence7;
+      document.getElementById("bnav-badge-vencen").style.display = "inline-block";
+      const alertEl = document.getElementById("dash-alert");
+      alertEl.style.display = "flex";
+      alertEl.className = "alert warn";
+      alertEl.innerHTML = `<span class="alert-icon">⚠️</span> <span>${vence7} local${vence7>1?"es":""}  vence${vence7>1?"n":""}  su trial en los próximos 7 días — considerá enviarles una notificación.</span>`;
+    }
+
+    vencenProximos.sort((a,b) => a.dias - b.dias);
+    const tabla = document.getElementById("dash-vencen-tabla");
+    if (!vencenProximos.length) {
+      tabla.innerHTML = `<div class="empty"><div class="empty-icon">✅</div>No hay trials por vencer esta semana</div>`;
+    } else {
+      tabla.innerHTML = `<table><thead><tr><th>Local</th><th>Ciudad</th><th>Días restantes</th></tr></thead><tbody>${
+        vencenProximos.map(({l,dias}) => `<tr onclick="abrirLocalDrawer('${esc(l.id)}');navTo('locales')"><td><div class="cell-main">${esc(l.nombre||"Sin nombre")}</div></td><td style="color:var(--text2)">${esc(l.ciudad||"—")}</td><td><span class="badge ${dias<=2?"badge-vencido":"badge-trial"}">${dias === 0 ? "hoy" : dias === 1 ? "mañana" : `${dias} días`}</span></td></tr>`).join("")
+      }</tbody></table>`;
+    }
+
+    // Notif counts
+    actualizarConteoNotif(plan, trial, vence7, allLocales.length);
+  }
+
+  function actualizarConteoNotif(plan, trial, vence7, total) {
+    window._notifCounts = { todos: total, trial, vence7, plan };
+    actualizarNotifCount();
+  }
+
+  // ── NOTIFICACIONES ───────────────────────────
+  document.querySelectorAll(".seg-btn").forEach(b => {
+    b.addEventListener("click", function() {
+      document.querySelectorAll(".seg-btn").forEach(x => x.classList.remove("active"));
+      this.classList.add("active");
+      notifSeg = this.dataset.seg;
+      actualizarNotifCount();
+    });
+  });
+
+  function actualizarNotifCount() {
+    if (!window._notifCounts) return;
+    const c = { todos: window._notifCounts.todos, trial: window._notifCounts.trial, vence7: window._notifCounts.vence7, plan: window._notifCounts.plan };
+    document.getElementById("notif-count").textContent = c[notifSeg] ?? "—";
+  }
+
+  document.getElementById("notif-titulo").addEventListener("input", function() {
+    document.getElementById("preview-titulo").textContent = this.value || "Título de la notificación";
+  });
+  document.getElementById("notif-body").addEventListener("input", function() {
+    document.getElementById("preview-body").textContent = this.value || "El mensaje aparece acá...";
+  });
+
+  // ── CATÁLOGO ─────────────────────────────────
+  async function cargarStatsCatalogo() {
+    try {
+      const [t, cc, si] = await Promise.all([
+        getCountFromServer(collection(db,"catalogo_base")),
+        getCountFromServer(query(collection(db,"catalogo_base"), where("codigoBarras","!=",""))),
+        getCountFromServer(query(collection(db,"catalogo_base"), where("imagenUrl","==",""))),
+      ]);
+      document.getElementById("stat-total").textContent = t.data().count;
+      document.getElementById("stat-codigo").textContent = cc.data().count;
+      document.getElementById("stat-sinimg").textContent = si.data().count;
+    } catch {}
+  }
+
+  async function cargarProductos(reset=true) {
+    if (reset) { lastDocCat = null; allProducts = []; }
+    const q = lastDocCat
+      ? query(collection(db,"catalogo_base"), orderBy("nombreNormalizado"), startAfter(lastDocCat), limit(50))
+      : query(collection(db,"catalogo_base"), orderBy("nombreNormalizado"), limit(50));
+    try {
+      const snap = await getDocs(q);
+      snap.docs.forEach(d => allProducts.push({ id: d.id, ...d.data() }));
+      lastDocCat = snap.docs[snap.docs.length - 1] || null;
+      renderCatalogo(allProducts, snap.docs.length === 50);
+    } catch(e) { console.error(e); }
+  }
+
+  window.filtrarCatalogo = () => {
+    const q = normalizar(document.getElementById("search-cat").value);
+    renderCatalogo(q ? allProducts.filter(p => normalizar(p.nombre||"").includes(q)||(p.codigoBarras||"").includes(q)) : allProducts, lastDocCat !== null && !q);
+  };
+
+  function renderCatalogo(lista, hayMas) {
+    const container = document.getElementById("cat-list");
+    if (!lista.length) { container.innerHTML = `<div class="empty"><div class="empty-icon">📦</div>No hay productos. Usá el botón + para agregar.</div>`; return; }
+    container.innerHTML = lista.map(p => `
+      <div class="product-item" onclick="abrirDrawer('${esc(p.id)}')">
+        ${p.imagenUrl ? `<img class="product-thumb" src="${esc(p.imagenUrl)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
+        <div class="product-thumb-ph" style="${p.imagenUrl?"display:none":""}">📦</div>
+        <div style="flex:1;min-width:0">
+          <div class="cell-main" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.nombre||"")}</div>
+          <div class="cell-sub">${esc(p.categoria||"")}${p.codigoBarras?" · "+esc(p.codigoBarras):""}</div>
+        </div>
+        <span style="color:var(--border2);font-size:18px">›</span>
+      </div>`).join("") + (hayMas ? `<button class="load-more-btn" onclick="cargarProductos(false)">Cargar más...</button>` : "");
+  }
+
+  // ── DRAWER CATÁLOGO ──────────────────────────
+  window.abrirDrawer = async (docId) => {
+    history.pushState({ drawer: "cat" }, "");
+    editingDocId = docId;
+    limpiarForm();
+    if (docId) {
+      document.getElementById("drawer-title").textContent = "Editar producto";
+      document.getElementById("btn-del-drawer").style.display = "inline-flex";
+      document.getElementById("btn-guardar").textContent = "Guardar cambios";
+      try {
+        const snap = await getDoc(doc(db, "catalogo_base", docId));
+        if (snap.exists()) {
+          const d = snap.data();
+          document.getElementById("codigo").value = d.codigoBarras || "";
+          document.getElementById("nombre").value = d.nombre || "";
+          document.getElementById("categoria").value = d.categoria || "";
+          if (d.imagenUrl) setImagen(d.imagenUrl);
+        }
+      } catch {}
+    } else {
+      document.getElementById("drawer-title").textContent = "Nuevo producto";
+      document.getElementById("btn-del-drawer").style.display = "none";
+      document.getElementById("btn-guardar").textContent = "Guardar producto";
+    }
+    document.getElementById("drawer-overlay").classList.add("open");
+    document.getElementById("drawer").classList.add("open");
+    ocultarStatus();
+  };
+
+  window.cerrarDrawer = (porHistorial=false) => {
+    document.getElementById("drawer-overlay").classList.remove("open");
+    document.getElementById("drawer").classList.remove("open");
+    if (!porHistorial) history.back();
+  };
+
+  function limpiarForm() {
+    document.getElementById("codigo").value = "";
+    document.getElementById("nombre").value = "";
+    document.getElementById("categoria").value = "";
+    setImagen("");
+  }
+
+  function setImagen(url) {
+    const img = document.getElementById("img-preview");
+    const ph = document.getElementById("img-placeholder");
+    const del = document.getElementById("btn-img-del");
+    document.getElementById("img-url-input").value = url;
+    img.src = url; img.style.display = url ? "block" : "none";
+    ph.style.display = url ? "none" : "flex";
+    del.style.display = url ? "flex" : "none";
+  }
+
+  window.onUrlChange = () => setImagen(document.getElementById("img-url-input").value.trim());
+  window.quitarImagen = () => setImagen("");
+
+  window.onCodigoChange = async () => {
+    const codigo = document.getElementById("codigo").value.trim();
+    if (codigo.length >= 8 && !editingDocId) {
+      try {
+        const snap = await getDoc(doc(db,"catalogo_base",codigo));
+        if (snap.exists()) {
+          const d = snap.data();
+          document.getElementById("nombre").value = d.nombre || "";
+          document.getElementById("categoria").value = d.categoria || "";
+          if (d.imagenUrl) setImagen(d.imagenUrl);
+          editingDocId = codigo;
+          document.getElementById("drawer-title").textContent = "Editar producto";
+          document.getElementById("btn-del-drawer").style.display = "inline-flex";
+          document.getElementById("btn-guardar").textContent = "Guardar cambios";
+          mostrarStatus("Ya existe — podés modificarlo.", "info");
+        }
+      } catch {}
+    }
+  };
+
+  window.guardar = async () => {
+    const codigo = document.getElementById("codigo").value.trim();
+    const nombre = document.getElementById("nombre").value.trim();
+    const categoria = document.getElementById("categoria").value;
+    const imagenUrl = document.getElementById("img-url-input").value.trim();
+    if (!nombre) { mostrarStatus("El nombre es obligatorio.", "error"); return; }
+    if (!categoria) { mostrarStatus("Elegí una categoría.", "error"); return; }
+    const btn = document.getElementById("btn-guardar");
+    btn.disabled = true; btn.textContent = "Guardando...";
+    try {
+      const nombreNorm = normalizar(nombre);
+      const docId = editingDocId || codigo || nombreNorm.replace(/\s+/g,"_").replace(/[^a-z0-9_]/g,"");
+      const data = { nombre, nombreNormalizado: nombreNorm, categoria, imagenUrl: imagenUrl || "" };
+      if (codigo) data.codigoBarras = codigo;
+      await setDoc(doc(db,"catalogo_base",docId), data);
+      const idx = allProducts.findIndex(p => p.id === docId);
+      if (idx >= 0) allProducts[idx] = { id:docId, ...data };
+      else allProducts.push({ id:docId, ...data });
+      allProducts.sort((a,b) => (a.nombreNormalizado||"").localeCompare(b.nombreNormalizado||""));
+      filtrarCatalogo();
+      cerrarDrawer();
+      cargarStatsCatalogo();
+    } catch(e) { mostrarStatus("Error: " + e.message, "error"); }
+    finally { btn.disabled = false; btn.textContent = editingDocId ? "Guardar cambios" : "Guardar producto"; }
+  };
+
+  window.confirmarEliminar = () => {
+    const nombre = document.getElementById("nombre").value.trim() || editingDocId;
+    document.getElementById("confirm-msg").textContent = `"${nombre}" se eliminará del catálogo. Los kioscos que ya lo tienen no se ven afectados.`;
+    document.getElementById("confirm-modal").classList.add("open");
+    document.getElementById("btn-confirm-del").onclick = () => eliminar(editingDocId);
+  };
+  window.cerrarConfirm = () => document.getElementById("confirm-modal").classList.remove("open");
+
+  async function eliminar(docId) {
+    cerrarConfirm();
+    try {
+      await deleteDoc(doc(db,"catalogo_base",docId));
+      allProducts = allProducts.filter(p => p.id !== docId);
+      filtrarCatalogo();
+      cerrarDrawer();
+      cargarStatsCatalogo();
+    } catch(e) { alert("Error: " + e.message); }
+  }
+
+  function mostrarStatus(msg, tipo) {
+    const el = document.getElementById("drawer-status");
+    el.textContent = msg; el.className = "status-msg " + tipo; el.style.display = "block";
+  }
+  function ocultarStatus() { document.getElementById("drawer-status").style.display = "none"; }
+
+  // ── SCANNER ──────────────────────────────────
+  window.abrirScanner = async () => {
+    document.getElementById("scanner-modal").classList.add("open");
+    const video = document.getElementById("scanner-video");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      video.srcObject = stream;
+      const detector = new BarcodeDetector({ formats: ["ean_13","ean_8","upc_a","upc_e","code_128","code_39"] });
+      scanInterval = setInterval(async () => {
+        try {
+          const codes = await detector.detect(video);
+          if (codes.length) {
+            cerrarScanner();
+            document.getElementById("codigo").value = codes[0].rawValue;
+            await window.onCodigoChange();
+          }
+        } catch {}
+      }, 300);
+    } catch { cerrarScanner(); alert("No se pudo acceder a la cámara."); }
+  };
+
+  window.cerrarScanner = () => {
+    clearInterval(scanInterval);
+    const v = document.getElementById("scanner-video");
+    if (v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
+    document.getElementById("scanner-modal").classList.remove("open");
+  };
+
+  // ── BOTÓN ATRÁS ──────────────────────────────
+  history.replaceState({ base: true }, "");
+  window.addEventListener("popstate", () => {
+    if (document.getElementById("drawer").classList.contains("open")) cerrarDrawer(true);
+    else if (document.getElementById("local-drawer").classList.contains("open")) cerrarLocalDrawer(true);
+  });
+</script>
+</body>
+</html>

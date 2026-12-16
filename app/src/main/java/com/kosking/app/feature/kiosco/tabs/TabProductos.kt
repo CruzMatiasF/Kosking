@@ -1,0 +1,420 @@
+package com.kosking.app.feature.kiosco.tabs
+
+import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.kosking.app.datos.CatalogoRepository
+import com.kosking.app.dueno.ProductosViewModel
+import com.kosking.app.modelo.CategoriaLocal
+import com.kosking.app.modelo.Producto
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TabProductos(
+    productos: List<Producto>,
+    cargando: Boolean,
+    productosListos: Boolean = true,
+    modifier: Modifier = Modifier,
+    mostrarHeader: Boolean = true,
+    mostrarDialogExterno: Boolean = false,
+    onDismissDialogExterno: () -> Unit = {},
+    esEmpleado: Boolean = false,
+    tieneLocal: Boolean = true,
+    vm: ProductosViewModel? = null,
+    onGuardar: (nombre: String, precio: Double, categoria: String, productoId: String?, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String, imagenUrlCatalogo: String, onExito: () -> Unit, onError: () -> Unit) -> Unit,
+    onEliminar: (Producto) -> Unit,
+    onVolver: (() -> Unit)? = null
+) {
+    var categorias by remember { mutableStateOf<List<CategoriaLocal>>(emptyList()) }
+    LaunchedEffect(vm) {
+        vm?.localData?.collect { local ->
+            categorias = local?.categorias ?: emptyList()
+        }
+    }
+    // Incluye categorías ya usadas en productos aunque no estén en local.categorias
+    val categoriasParaForm = remember(categorias, productos) {
+        val nombresGuardados = categorias.map { it.nombre }.toSet()
+        val deProductos = productos.map { it.categoria }
+            .filter { it.isNotBlank() && it !in nombresGuardados }
+            .distinct()
+            .map { CategoriaLocal(it) }
+        (categorias + deProductos).sortedBy { it.nombre }
+    }
+    var mostrarCategorias by remember { mutableStateOf(false) }
+
+    if (mostrarCategorias) {
+        PantallaCategorias(
+            categorias = categoriasParaForm,
+            onGuardar = { nombre, oldNombre -> vm?.guardarCategoria(nombre, oldNombre) },
+            onEliminar = { vm?.eliminarCategoria(it) },
+            onVolver = { mostrarCategorias = false }
+        )
+        return
+    }
+
+    val context = LocalContext.current
+
+    var mostrarDialog by remember { mutableStateOf(false) }
+    var editando by remember { mutableStateOf<Producto?>(null) }
+    var ultimaEdicion by remember { mutableStateOf<Producto?>(null) }
+    var resultadoGuardado by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(resultadoGuardado) {
+        if (resultadoGuardado == true) {
+            kotlinx.coroutines.delay(1800)
+            resultadoGuardado = null
+            mostrarDialog = false  // auto-cerrar tras guardar exitosamente
+        } else if (resultadoGuardado == false) {
+            kotlinx.coroutines.delay(2500)
+            resultadoGuardado = null
+        }
+    }
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(mostrarDialogExterno) {
+        if (mostrarDialogExterno) { editando = null; mostrarDialog = true }
+    }
+    LaunchedEffect(mostrarDialog) {
+        if (!mostrarDialog && mostrarDialogExterno) onDismissDialogExterno()
+    }
+    var mostrarConfirmarEliminar by remember { mutableStateOf<Producto?>(null) }
+    var busqueda by remember { mutableStateOf("") }
+    val productosFiltrados = remember(productos, busqueda) {
+        if (busqueda.isBlank()) productos
+        else productos.filter { it.nombre.contains(busqueda, ignoreCase = true) }
+    }
+
+    // Agrupar por categoría: productos sin categoría van a "Otros" al final
+    val secciones: List<Pair<String, List<Producto>>> = remember(productos) {
+        val conCategoria = productos
+            .filter { it.categoria.isNotBlank() }
+            .groupBy { it.categoria }
+            .entries
+            .sortedBy { it.key }
+            .map { it.key to it.value }
+        val sinCategoria = productos.filter { it.categoria.isBlank() }
+        if (sinCategoria.isEmpty()) conCategoria
+        else conCategoria + ("Otros" to sinCategoria)
+    }
+
+    LaunchedEffect(Unit) {
+        try { CatalogoRepository.migrarSiVacio(context) } catch (_: Exception) {}
+    }
+
+    if (mostrarDialog) {
+        DialogProducto(
+            producto = editando,
+            categorias = categoriasParaForm,
+            cargando = cargando,
+            productosExistentes = productos,
+            onEditarProducto = { prod ->
+                mostrarDialog = false
+                editando = prod
+                mostrarDialog = true
+            },
+            onGuardar = { nombre, precio, categoria, imagenUri, codigoBarras, detalle, unidadVenta, imagenUrlCatalogo ->
+                onGuardar(nombre, precio, categoria, editando?.id, imagenUri, codigoBarras, detalle, unidadVenta, imagenUrlCatalogo,
+                    {
+                        ultimaEdicion = editando?.copy(
+                            nombre = nombre.trim(),
+                            ultimoPrecio = precio,
+                            categoria = categoria,
+                            detalle = detalle.trim(),
+                            unidadVenta = unidadVenta,
+                            codigoBarras = codigoBarras.trim()
+                        )
+                        val eraEdicion = editando != null
+                        editando = null
+                        resultadoGuardado = true
+                        if (eraEdicion) mostrarDialog = false
+                    },
+                    { resultadoGuardado = false }
+                )
+            },
+            resultadoGuardado = resultadoGuardado,
+            onDismiss = {
+                mostrarDialog = false
+                editando = null
+            }
+        )
+    }
+
+    mostrarConfirmarEliminar?.let { prod ->
+        AlertDialog(
+            onDismissRequest = { mostrarConfirmarEliminar = null },
+            title = { Text("Eliminar producto") },
+            text = { Text("¿Eliminar \"${prod.nombre}\"? No se puede deshacer.") },
+            confirmButton = {
+                TextButton(onClick = { onEliminar(prod); mostrarConfirmarEliminar = null }) {
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarConfirmarEliminar = null }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (onVolver != null) BackHandler(onBack = onVolver)
+
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = WindowInsets(0.dp),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            if (!esEmpleado) {
+                FloatingActionButton(onClick = { editando = null; resultadoGuardado = null; mostrarDialog = true }) {
+                    Icon(Icons.Default.Add, "Agregar producto")
+                }
+            }
+        }
+    ) { innerPadding ->
+    Column(Modifier.fillMaxSize().padding(innerPadding)) {
+        // Header
+        if (mostrarHeader) Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onVolver != null) {
+                    IconButton(onClick = onVolver, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    }
+                    Spacer(Modifier.width(4.dp))
+                }
+                Column {
+                    Text(
+                        "Productos",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (productos.isEmpty()) "Todavía no hay productos"
+                        else "${productos.size} producto${if (productos.size != 1) "s" else ""}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (!esEmpleado && tieneLocal) {
+                IconButton(onClick = { mostrarCategorias = true }) {
+                    Icon(Icons.AutoMirrored.Filled.Label, "Categorías", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        if (productos.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .height(48.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Default.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                BasicTextField(
+                    value = busqueda,
+                    onValueChange = { busqueda = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                    decorationBox = { inner ->
+                        Box {
+                            if (busqueda.isEmpty()) Text("Buscar producto", style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            inner()
+                        }
+                    }
+                )
+                if (busqueda.isNotEmpty()) {
+                    Icon(Icons.Default.Close, "Limpiar", Modifier.size(16.dp).clickable { busqueda = "" },
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        HorizontalDivider()
+
+        when {
+            !productosListos -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+            productos.isEmpty() -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(32.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Storefront,
+                            null,
+                            Modifier.size(48.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            when {
+                                esEmpleado -> "Sin productos cargados"
+                                tieneLocal -> "Cargá los productos de tu local"
+                                else -> "Cargá tu lista de productos"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            when {
+                                esEmpleado -> "El dueño todavía no cargó productos al catálogo."
+                                tieneLocal -> "Al anotar vas a ver los productos acá y solo tenés que tocarlos. No hace falta escribir ni el precio."
+                                else -> "Guardá productos con sus precios. Cuando crees o te unas a un local, se importan solos."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        if (!esEmpleado) {
+                            Spacer(Modifier.height(4.dp))
+                            Button(
+                                onClick = { editando = null; resultadoGuardado = null; mostrarDialog = true },
+                                modifier = Modifier.height(48.dp),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Default.Add, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Agregar primer producto", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
+
+            busqueda.isNotBlank() && productosFiltrados.isEmpty() -> {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(32.dp)
+                    ) {
+                        Icon(Icons.Default.SearchOff, null, Modifier.size(40.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                        Text("No encontramos \"$busqueda\"",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center)
+                        TextButton(onClick = { busqueda = "" }) { Text("Limpiar búsqueda") }
+                    }
+                }
+            }
+
+            // Búsqueda activa: lista plana vertical
+            busqueda.isNotBlank() -> {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(productosFiltrados, key = { it.id }) { prod ->
+                        AnimatedVisibility(
+                            visible = true,
+                            enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { it / 2 }
+                        ) {
+                            ProductoListItem(
+                                prod = prod,
+                                esEmpleado = esEmpleado,
+                                onEditar = {
+                                    val override = ultimaEdicion
+                                    editando = if (override != null && override.id == prod.id) { ultimaEdicion = null; override } else prod
+                                    mostrarDialog = true
+                                },
+                                onEliminar = { mostrarConfirmarEliminar = prod },
+                                onGuardarPrecio = { nuevoPrecio ->
+                                    onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta, "", {}, {})
+                                }
+                            )
+                        }
+                        HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                    }
+                    item { Spacer(Modifier.height(88.dp)) }
+                }
+            }
+
+            // Sin búsqueda: grilla 2 columnas con secciones por categoría
+            else -> {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    secciones.forEach { (categoria, prods) ->
+                        item(key = "header_$categoria", span = { GridItemSpan(3) }) {
+                            Text(
+                                categoria.uppercase(),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 4.dp)
+                            )
+                        }
+                        gridItems(prods, key = { it.id }) { prod ->
+                            ProductoCard(
+                                prod = prod,
+                                esEmpleado = esEmpleado,
+                                onEditar = {
+                                    val override = ultimaEdicion
+                                    editando = if (override != null && override.id == prod.id) { ultimaEdicion = null; override } else prod
+                                    mostrarDialog = true
+                                },
+                                onEliminar = { onEliminar(prod) },
+                                onGuardarPrecio = { nuevoPrecio ->
+                                    onGuardar(prod.nombre, nuevoPrecio, prod.categoria, prod.id, null, prod.codigoBarras, prod.detalle, prod.unidadVenta, "", {}, {})
+                                }
+                            )
+                        }
+                    }
+                    item(span = { GridItemSpan(2) }) { Spacer(Modifier.height(88.dp)) }
+                }
+            }
+        }
+    }
+    } // Scaffold
+}
+
+

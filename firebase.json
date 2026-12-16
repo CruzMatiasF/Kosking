@@ -1,0 +1,16 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "functions": {
+    "source": "functions"
+  },
+  "hosting": {
+    "public": "web-admin",
+    "ignore": ["firebase.json", "**/.*"]
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}

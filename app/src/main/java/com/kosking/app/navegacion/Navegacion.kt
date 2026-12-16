@@ -1,157 +1,274 @@
 package com.kosking.app.navegacion
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.kosking.app.autenticacion.AuthViewModel
+import com.kosking.app.autenticacion.PantallaElegirRol
 import com.kosking.app.autenticacion.PantallaLogin
 import com.kosking.app.autenticacion.PantallaRegistro
-import com.kosking.app.busqueda.PantallaResultados
-import com.kosking.app.detalle.PantallaDetalleKiosco
-import com.kosking.app.mapa.PantallaMapa
-import com.kosking.app.detalle.PantallaDetalleProducto
-import com.kosking.app.dueno.PantallaAgregarProducto
-import com.kosking.app.dueno.PantallaConfigLocal
-import com.kosking.app.dueno.PantallaCrearLocal
-import com.kosking.app.dueno.PantallaInventario
-import com.kosking.app.dueno.PantallaMisOfertas
-import com.kosking.app.dueno.PantallaPanelDueno
-import com.kosking.app.dueno.PantallaRegistrarVenta
+import com.kosking.app.dueno.local.PantallaCrearLocal
+import com.kosking.app.dueno.local.PantallaConfigurarLocal
+import com.kosking.app.dueno.ClientesViewModel
+import com.kosking.app.dueno.EquipoViewModel
+import com.kosking.app.dueno.LocalViewModel
+import com.kosking.app.dueno.MovimientosViewModel
+import com.kosking.app.dueno.ProductosViewModel
+import com.kosking.app.empleado.EmpleadoViewModel
 import com.kosking.app.empleado.PantallaIngresarCodigo
-import com.kosking.app.empleado.PantallaPanelEmpleado
-import com.kosking.app.home.PantallaElegirRol
 import com.kosking.app.home.PantallaHome
-import com.kosking.app.home.PantallaMas
-
-object Rutas {
-    const val SPLASH = "splash"
-    const val HOME = "home"
-    const val LOGIN = "login"
-    const val REGISTRO = "registro"
-
-    // Menú inferior
-    const val MAPA = "mapa"
-    const val FAVORITOS = "favoritos"
-    const val PERFIL = "perfil"
-
-    // Cliente
-    const val RESULTADOS = "resultados/{query}"
-    const val DETALLE_PRODUCTO = "producto/{productoId}"
-    const val DETALLE_LOCAL = "local/{tiendaId}"
-    const val DETALLE_OFERTA = "oferta/{tiendaId}/{ofertaId}"
-
-    // Dueño
-    const val PANEL_DUENO = "panel_dueno"
-    const val INVENTARIO = "inventario"
-    const val AGREGAR_PRODUCTO = "agregar_producto"
-    const val MIS_OFERTAS = "mis_ofertas"
-    const val CREAR_OFERTA = "crear_oferta"
-    const val CONFIG_LOCAL = "config_local"
-    const val CREAR_LOCAL = "crear_local"
-
-    // Empleado
-    const val PANEL_EMPLEADO = "panel_empleado"
-    const val REGISTRAR_VENTA = "registrar_venta"
-    const val INGRESAR_CODIGO = "ingresar_codigo"
-    const val ELEGIR_ROL = "elegir_rol"
-    const val MAS = "mas"
-
-    // Helpers para navegar con argumentos
-    fun resultados(query: String) = "resultados/$query"
-    fun detalleProducto(id: String) = "producto/$id"
-    fun detalleLocal(id: String) = "local/$id"
-    fun detalleOferta(tiendaId: String, ofertaId: String) = "oferta/$tiendaId/$ofertaId"
-}
+import com.kosking.app.autenticacion.PantallaOnboarding
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.kosking.app.datos.PreferenciasRepository
+import com.kosking.app.datos.SesionState
 
 @Composable
 fun KoskingNavHost(
-    navController: NavHostController = rememberNavController(),
-    inicio: String = Rutas.HOME,
+    onTemaChanged: (String) -> Unit = {},
+    abrirEscaner: Boolean = false,
+    onEscanerConsumido: () -> Unit = {},
+    onStartupCompleto: () -> Unit = {}
 ) {
-    val authViewModel: AuthViewModel = viewModel()
+    val nav = rememberNavController()
+    val localVm: LocalViewModel = hiltViewModel()
+    val clientesVm: ClientesViewModel = hiltViewModel()
+    val equipoVm: EquipoViewModel = hiltViewModel()
+    val movimientosVm: MovimientosViewModel = hiltViewModel()
+    val productosVm: ProductosViewModel = hiltViewModel()
+    val empleadoVm: EmpleadoViewModel = hiltViewModel()
+    val sesionVm: SesionViewModel = viewModel(
+        factory = SesionViewModel.Factory(localVm, empleadoVm)
+    )
+    var abrirAgregarClienteEnHome by remember { mutableStateOf(false) }
 
-    NavHost(navController = navController, startDestination = inicio) {
-        composable(Rutas.SPLASH) {
-            // PantallaSplash(navController)
+    val sesion by sesionVm.sesion.collectAsState()
+    val estaLogueado = sesion.estaLogueado
+    val nombreUsuario by sesionVm.nombreUsuario.collectAsState()
+    val localId by localVm.localId.collectAsState()
+    val nombreLocal by localVm.nombreLocal.collectAsState()
+
+    // Propagar nombreUsuario/nombreLocal cuando estén disponibles (localId ya se propaga via LocalIdRepository)
+    LaunchedEffect(localId, nombreUsuario) {
+        if (localId.isNotBlank()) {
+            movimientosVm.inicializar(localId, nombreUsuario)
+            clientesVm.inicializar(localId, nombreUsuario)
+            equipoVm.inicializar(localId, nombreLocal)
         }
-        composable(Rutas.HOME) {
-            PantallaHome(navController = navController)
+    }
+
+    val context = LocalContext.current
+
+    val onboardingVisto = remember {
+        PreferenciasRepository.isOnboardingVisto(context)
+    }
+
+    // Usuario nuevo: no hay startup que esperar, el splash puede cerrarse de inmediato
+    LaunchedEffect(Unit) {
+        if (!onboardingVisto) onStartupCompleto()
+    }
+
+    NavHost(
+        navController = nav,
+        startDestination = if (onboardingVisto) Rutas.INICIO else Rutas.ONBOARDING
+    ) {
+
+        composable(Rutas.ONBOARDING) {
+            PantallaOnboarding(
+                onEmpezar = {
+                    PreferenciasRepository.marcarOnboardingVisto(context)
+                    nav.navigate(Rutas.REGISTRO) {
+                        popUpTo(Rutas.ONBOARDING) { inclusive = true }
+                    }
+                },
+                onSaltar = {
+                    PreferenciasRepository.marcarOnboardingVisto(context)
+                    nav.navigate(Rutas.INICIO) {
+                        popUpTo(Rutas.ONBOARDING) { inclusive = true }
+                    }
+                },
+                onYaTengoCuenta = {
+                    PreferenciasRepository.marcarOnboardingVisto(context)
+                    nav.navigate(Rutas.LOGIN) {
+                        popUpTo(Rutas.ONBOARDING) { inclusive = true }
+                    }
+                }
+            )
         }
+
+        composable(Rutas.INICIO) {
+            // Cerrar el splash de inmediato — Firebase Auth persiste localmente (síncrono).
+            LaunchedEffect(Unit) {
+                onStartupCompleto()
+            }
+
+            when (sesion) {
+                is SesionState.Cargando -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator() }
+                is SesionState.SinCuenta -> PantallaBienvenida(
+                    onRegistrarse = { nav.navigate(Rutas.REGISTRO) },
+                    onIniciarSesion = { nav.navigate(Rutas.LOGIN) }
+                )
+                is SesionState.SinRol -> PantallaElegirRol(
+                    nombre = nombreUsuario,
+                    onSoyDueno = { nav.navigate(Rutas.CREAR_LOCAL) },
+                    onSoyEmpleado = { nav.navigate(Rutas.INGRESAR_CODIGO) }
+                )
+                else -> PantallaHome(
+                    abrirEscaner = abrirEscaner,
+                    onEscanerConsumido = onEscanerConsumido,
+                    abrirAgregarCliente = abrirAgregarClienteEnHome,
+                    onAgregarClienteConsumido = { abrirAgregarClienteEnHome = false },
+                    sesion = sesion,
+                    localVm = localVm,
+                    clientesVm = clientesVm,
+                    equipoVm = equipoVm,
+                    movimientosVm = movimientosVm,
+                    productosVm = productosVm,
+                    onTemaChanged = onTemaChanged,
+                    onCerrarSesionCuenta = {
+                        empleadoVm.cerrarCuenta()
+                        localVm.cerrarSesion()
+                        nav.navigate(Rutas.INICIO) { popUpTo(0) { inclusive = true } }
+                    },
+                    onCerrarSesionEmpleado = {
+                        empleadoVm.cerrarSesion()
+                        localVm.cerrarSesion()
+                    },
+                    onMiLocal = { nav.navigate(Rutas.CONFIGURAR_LOCAL) },
+                )
+            }
+        }
+
         composable(Rutas.LOGIN) {
-            PantallaLogin(navController = navController, vm = authViewModel)
+            PantallaLogin(
+                onLoginExitoso = { nav.popBackStack() },
+                onIrARegistro = { nav.navigate(Rutas.REGISTRO) },
+                onVolver = { nav.popBackStack() }
+            )
         }
+
         composable(Rutas.REGISTRO) {
-            PantallaRegistro(navController = navController, vm = authViewModel)
+            PantallaRegistro(
+                onRegistroExitoso = { nav.popBackStack(Rutas.INICIO, inclusive = false) },
+                onIrALogin = {
+                    nav.navigate(Rutas.LOGIN) {
+                        popUpTo(Rutas.REGISTRO) { inclusive = true }
+                    }
+                },
+                onVolver = { nav.popBackStack() }
+            )
         }
-        composable(Rutas.MAPA) {
-            PantallaMapa(navController = navController)
-        }
-        composable(Rutas.FAVORITOS) {
-            // PantallaFavoritos — próximamente
-        }
-        composable(Rutas.PERFIL) {
-            // PantallaPerfil(navController)
-        }
-        composable(Rutas.RESULTADOS) { backStack ->
-            val query = backStack.arguments?.getString("query") ?: ""
-            PantallaResultados(queryInicial = query, navController = navController)
-        }
-        composable(Rutas.DETALLE_PRODUCTO) { backStack ->
-            val productoId = backStack.arguments?.getString("productoId") ?: ""
-            PantallaDetalleProducto(productoId = productoId, navController = navController)
-        }
-        composable(Rutas.DETALLE_LOCAL) { backStack ->
-            val tiendaId = backStack.arguments?.getString("tiendaId") ?: ""
-            PantallaDetalleKiosco(tiendaId = tiendaId, navController = navController)
-        }
-        composable(Rutas.DETALLE_OFERTA) { backStack ->
-            val tiendaId = backStack.arguments?.getString("tiendaId") ?: ""
-            val ofertaId = backStack.arguments?.getString("ofertaId") ?: ""
-            // PantallaDetalleOferta(tiendaId, ofertaId, navController)
-        }
-        composable(Rutas.PANEL_DUENO) {
-            PantallaPanelDueno(navController = navController)
-        }
-        composable(Rutas.INVENTARIO) {
-            PantallaInventario(navController = navController)
-        }
-        composable(Rutas.AGREGAR_PRODUCTO) {
-            PantallaAgregarProducto(navController = navController)
-        }
-        composable(Rutas.MIS_OFERTAS) {
-            PantallaMisOfertas(navController = navController)
-        }
-        composable(Rutas.CREAR_OFERTA) {
-            // PantallaCrearOferta(navController)
-        }
-        composable(Rutas.CONFIG_LOCAL) {
-            PantallaConfigLocal(navController = navController)
-        }
+
         composable(Rutas.CREAR_LOCAL) {
-            PantallaCrearLocal(navController = navController)
+            PantallaCrearLocal(
+                onLocalCreado = { nav.popBackStack(Rutas.INICIO, inclusive = false) },
+                onAgregarPrimerCliente = {
+                    abrirAgregarClienteEnHome = true
+                    nav.popBackStack(Rutas.INICIO, inclusive = false)
+                },
+                onVolver = { nav.popBackStack(Rutas.INICIO, inclusive = false) },
+                vm = localVm
+            )
         }
-        composable(Rutas.PANEL_EMPLEADO) {
-            PantallaPanelEmpleado(navController = navController)
-        }
-        composable(Rutas.REGISTRAR_VENTA) {
-            PantallaRegistrarVenta(navController = navController)
-        }
+
         composable(Rutas.INGRESAR_CODIGO) {
-            PantallaIngresarCodigo(navController = navController)
+            PantallaIngresarCodigo(
+                onEmpleadoVerificado = {
+                    nav.popBackStack(Rutas.INICIO, inclusive = false)
+                },
+                onVolver = { nav.popBackStack() },
+                vm = empleadoVm
+            )
         }
-        composable(Rutas.ELEGIR_ROL) {
-            PantallaElegirRol(navController = navController)
+
+        composable(Rutas.CONFIGURAR_LOCAL) {
+            val localData by localVm.localData.collectAsState()
+            val cargando by localVm.cargando.collectAsState()
+            val local = localData ?: run {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                return@composable
+            }
+            PantallaConfigurarLocal(
+                localData = local,
+                cargando = cargando,
+                onGuardar = { nombre, direccion, telefono ->
+                    localVm.actualizarLocalCompleto(nombre, direccion, telefono) {
+                        nav.popBackStack()
+                    }
+                },
+                onVolver = { nav.popBackStack() }
+            )
         }
-        composable(Rutas.MAS) {
-            PantallaMas(navController = navController)
+
+    }
+}
+
+@Composable
+private fun PantallaBienvenida(
+    onRegistrarse: () -> Unit,
+    onIniciarSesion: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .systemBarsPadding()
+            .padding(horizontal = 32.dp)
+            .padding(bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Logo, nombre y descripción: centrados en el espacio de arriba
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("🏪", style = MaterialTheme.typography.displayMedium)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "Kosking",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Ventas, fiado y productos de tu kiosco, en un solo lugar.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        // Botones: abajo, donde llega el dedo
+        Button(
+            onClick = onRegistrarse,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+        ) {
+            Text("Crear cuenta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(8.dp))
+        TextButton(
+            onClick = onIniciarSesion,
+            modifier = Modifier.fillMaxWidth().height(48.dp)
+        ) {
+            Text("Ya tengo cuenta — Iniciar sesión", style = MaterialTheme.typography.titleSmall)
         }
     }
 }

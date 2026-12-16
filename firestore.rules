@@ -1,0 +1,143 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function isDueno(localId) {
+      return isAuth()
+        && exists(/databases/$(database)/documents/locales/$(localId))
+        && get(/databases/$(database)/documents/locales/$(localId)).data.duenoUid == uid();
+    }
+
+    function isEmpleado(localId) {
+      return isAuth()
+        && exists(/databases/$(database)/documents/usuarios/$(uid()))
+        && get(/databases/$(database)/documents/usuarios/$(uid())).data.empleadoLocalId == localId;
+    }
+
+    function tieneAcceso(localId) {
+      return isDueno(localId) || isEmpleado(localId);
+    }
+
+    function localData(localId) {
+      return get(/databases/$(database)/documents/locales/$(localId)).data;
+    }
+
+    function planActivo(localId) {
+      return localData(localId).get('planPago', false) == true;
+    }
+
+    function clienteCount(localId) {
+      return localData(localId).get('clienteCount', 0);
+    }
+
+    function LIMITE_GRATIS() {
+      return 5;
+    }
+
+    function codigoEmpleadoValido(codigoId, localId) {
+      return exists(/databases/$(database)/documents/codigosEmpleado/$(codigoId))
+        && get(/databases/$(database)/documents/codigosEmpleado/$(codigoId)).data.localId == localId
+        && get(/databases/$(database)/documents/codigosEmpleado/$(codigoId)).data.usado == false
+        && get(/databases/$(database)/documents/codigosEmpleado/$(codigoId)).data.creadoEn > request.time.toMillis() - 3600000;
+    }
+
+    match /locales/{localId} {
+      allow read:   if isDueno(localId) || isEmpleado(localId) || isAdmin();
+      allow create: if isAuth() && request.resource.data.duenoUid == uid();
+      allow update: if isDueno(localId);
+      allow delete: if false;
+    }
+
+    match /usuarios/{userId} {
+      allow read:   if isAuth() && uid() == userId;
+      allow create: if isAuth() && uid() == userId;
+      allow update: if isAuth() && (
+        uid() == userId ||
+        // El dueño puede limpiar solo los campos de empleo al desvincular un empleado
+        (resource.data.get('empleadoLocalId', '').size() > 0
+          && isDueno(resource.data.get('empleadoLocalId', ''))
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['empleadoLocalId', 'empleadoNombreLocal'])
+          && request.resource.data.empleadoLocalId == ''
+          && request.resource.data.get('empleadoNombreLocal', '') == '')
+      );
+      allow delete: if false;
+    }
+
+    match /clientes/{clienteId} {
+      allow read:   if tieneAcceso(resource.data.localId) || isAdmin();
+      allow create: if tieneAcceso(request.resource.data.localId)
+                      && (planActivo(request.resource.data.localId)
+                          || clienteCount(request.resource.data.localId) < LIMITE_GRATIS());
+      allow update: if tieneAcceso(resource.data.localId);
+      allow delete: if isDueno(resource.data.localId);
+    }
+
+    match /movimientos/{movimientoId} {
+      allow read:   if tieneAcceso(resource.data.localId);
+      allow create: if tieneAcceso(request.resource.data.localId)
+                      && request.resource.data.anotadoPorUid == uid();
+      allow update: if isDueno(resource.data.localId);
+      allow delete: if false;
+    }
+
+    // Empleado solo puede crearse a sí mismo, con un código válido y no expirado
+    match /empleados/{empleadoId} {
+      allow read:   if isAdmin() || (isAuth()
+                      && (isDueno(resource.data.localId) || uid() == resource.data.uid));
+      allow create: if isAuth()
+                      && request.resource.data.uid == uid()
+                      && codigoEmpleadoValido(request.resource.data.codigoId, request.resource.data.localId);
+      // Solo el dueño puede modificar permisos y datos del empleado
+      allow update: if isDueno(resource.data.localId);
+      allow delete: if isAuth()
+                      && (isDueno(resource.data.localId) || uid() == resource.data.uid);
+    }
+
+    match /codigosEmpleado/{codigoId} {
+      // get: cualquier usuario auth puede leer un código por ID (necesario para validar antes de unirse)
+      // list: solo el dueño puede listar/consultar los códigos de su local
+      allow get:    if isAuth();
+      allow list:   if false;
+      allow create: if isDueno(request.resource.data.localId);
+      allow delete: if isDueno(resource.data.localId);
+    }
+
+    function isProductoPersonal(localId) {
+      return isAuth() && localId == uid();
+    }
+
+    match /productos/{productoId} {
+      allow read:   if tieneAcceso(resource.data.localId) || isProductoPersonal(resource.data.localId) || isAdmin();
+      allow create: if tieneAcceso(request.resource.data.localId) || isProductoPersonal(request.resource.data.localId);
+      allow update: if tieneAcceso(resource.data.localId) || isProductoPersonal(resource.data.localId);
+      allow delete: if isDueno(resource.data.localId) || isProductoPersonal(resource.data.localId);
+    }
+
+    match /ventas/{ventaId} {
+      allow read:   if tieneAcceso(resource.data.localId);
+      allow create: if tieneAcceso(request.resource.data.localId)
+                      && request.resource.data.anotadoPorUid == uid();
+      allow update: if isDueno(resource.data.localId);
+      allow delete: if false;
+    }
+
+    function isAdmin() {
+      return isAuth() && request.auth.token.email == 'matiasfc.info@gmail.com';
+    }
+
+    // Catálogo base: lectura para todos, escritura solo para el admin
+    match /catalogo_base/{productoId} {
+      allow read:  if isAuth();
+      allow write: if isAdmin();
+    }
+  }
+}

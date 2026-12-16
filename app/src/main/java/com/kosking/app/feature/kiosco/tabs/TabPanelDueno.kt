@@ -1,0 +1,271 @@
+package com.kosking.app.feature.kiosco.tabs
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.kosking.app.modelo.Cliente
+import com.kosking.app.modelo.Local
+import com.kosking.app.modelo.Movimiento
+import com.kosking.app.modelo.Venta
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+internal fun PanelInicio(
+    clientes: List<Cliente>,
+    movimientosLocal: List<Movimiento>,
+    ventasHoy: Double = 0.0,
+    ventasDeHoy: List<Venta> = emptyList(),
+    totalDeuda: Double,
+    clientesConDeuda: List<Cliente>,
+    localData: Local?,
+    sobreLimite: List<Cliente> = emptyList(),
+    onVerClientes: () -> Unit,
+    onAbrirDetalleCliente: (String) -> Unit,
+    onAnotar: () -> Unit,
+    onVender: () -> Unit = {},
+    onRegistrarPago: (Cliente) -> Unit = {},
+    onAbrirProductos: () -> Unit = {},
+    esEmpleado: Boolean = false,
+    puedeVerDeuda: Boolean = true,
+    onAbrirPerfil: () -> Unit = {},
+    onAbrirNotificaciones: () -> Unit = {},
+    onAgregarCliente: () -> Unit = {},
+    onVerCuaderno: () -> Unit = {},
+    onVerTodasVentas: () -> Unit = {},
+    onCompartirVenta: ((com.kosking.app.modelo.Venta) -> Unit)? = null,
+    tieneProductos: Boolean = false
+) {
+    val hoy = remember { Date() }
+    val fmtCompromiso = remember { SimpleDateFormat("d MMM", Locale.forLanguageTag("es-AR")) }
+    val clientesVencidos = remember(clientesConDeuda) {
+        clientesConDeuda
+            .filter { it.fechaCompromiso != null && it.fechaCompromiso.toDate().before(hoy) }
+            .sortedBy { it.fechaCompromiso!!.toDate() }
+    }
+
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                IconButton(onClick = onAbrirPerfil) {
+                    Icon(Icons.Default.AccountCircle, contentDescription = "Perfil",
+                        modifier = Modifier.size(28.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (!esEmpleado) {
+                    IconButton(onClick = onAbrirNotificaciones) {
+                        Icon(Icons.Default.Notifications, contentDescription = "Notificaciones",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+
+        item {
+            val clientesAlDia = remember(clientes) { clientes.count { it.deudaTotal <= 0 && it.habilitado } }
+            CardsResumenDueno(
+                localData = localData,
+                totalDeuda = totalDeuda,
+                ventasHoy = ventasHoy,
+                clientesConDeuda = clientesConDeuda,
+                clientesAlDia = clientesAlDia,
+                onAnotar = onAnotar,
+                onVender = onVender,
+                onAbrirProductos = onAbrirProductos,
+                esEmpleado = esEmpleado,
+                puedeVerDeuda = puedeVerDeuda
+            )
+        }
+
+        if (esEmpleado) {
+            item {
+                // Accesos rápidos para empleado debajo de la card
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onAnotar,
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Default.Edit, null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Anotar manual")
+                        }
+                        OutlinedButton(
+                            onClick = onAbrirProductos,
+                            modifier = Modifier.height(48.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Default.Sell, null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Precios")
+                        }
+                    }
+                }
+            }
+        }
+
+        // Checklist de inicio para usuarios nuevos
+        if (!esEmpleado && clientes.isEmpty()) {
+            item {
+                // Título afuera y pasos agrupados en una card, como la card de arriba
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 24.dp)
+                ) {
+                    Text(
+                        "Para empezar",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                            PasoInicio(
+                                numero = "1",
+                                texto = "Agregá tus clientes",
+                                hecho = false,
+                                onClick = onAgregarCliente
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                            PasoInicio(
+                                numero = "2",
+                                texto = "Cargá los productos de tu local",
+                                hecho = tieneProductos,
+                                onClick = onAbrirProductos
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        seccionHoy(
+            ventas = ventasDeHoy,
+            onVerCuaderno = onVerCuaderno,
+            onVerTodasVentas = onVerTodasVentas,
+            onCompartirVenta = onCompartirVenta,
+            esEmpleado = esEmpleado
+        )
+
+        if (!esEmpleado) {
+            seccionAcuerdosVencidos(
+                clientesVencidos = clientesVencidos,
+                hoy = hoy,
+                fmtCompromiso = fmtCompromiso,
+                onRegistrarPago = onRegistrarPago,
+                onAbrirDetalleCliente = onAbrirDetalleCliente
+            )
+
+            if (sobreLimite.isNotEmpty()) {
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 16.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Default.CreditCard, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                                Text(
+                                    "${sobreLimite.size} cliente${if (sobreLimite.size != 1) "s" else ""} excedieron su límite",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
+                            sobreLimite.take(3).forEach { c ->
+                                Text(
+                                    "• ${c.nombre} — ${"$"}${"%.0f".format(c.deudaTotal)} / ${"$"}${"%.0f".format(c.limiteCredito)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onAbrirDetalleCliente(c.id) }
+                                        .padding(vertical = 2.dp)
+                                )
+                            }
+                            if (sobreLimite.size > 3) {
+                                Text(
+                                    "+ ${sobreLimite.size - 3} más",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item { Spacer(Modifier.height(24.dp)) }
+    }
+
+}
+
+@Composable
+private fun PasoInicio(numero: String, texto: String, hecho: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .background(
+                    if (hecho) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceVariant,
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (hecho) {
+                Icon(Icons.Default.Check, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+            } else {
+                Text(numero, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text(
+            texto,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (hecho) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(Icons.Default.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+    }
+}
+

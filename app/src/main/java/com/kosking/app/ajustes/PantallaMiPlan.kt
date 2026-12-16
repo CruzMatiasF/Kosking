@@ -207,19 +207,19 @@ fun PantallaMiPlan(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().height(480.dp)
             ) { page ->
             when (page) {
             0 -> {
                 // Tarjeta Premium
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxSize(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer
                     )
                 ) {
-                    Column(modifier = Modifier.padding(24.dp)) {
+                    Column(modifier = Modifier.padding(24.dp).fillMaxHeight()) {
                         Row(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth(),
@@ -263,7 +263,7 @@ fun PantallaMiPlan(
                         FilaMiPlan(Icons.Default.Groups, "Equipo ilimitado de empleados", onPrimary = true)
                         FilaMiPlan(Icons.AutoMirrored.Filled.Chat, "WhatsApp con clientes", onPrimary = true)
                         FilaMiPlan(Icons.Default.PictureAsPdf, "Exportar reportes PDF", onPrimary = true)
-                        Spacer(Modifier.height(20.dp))
+                        Spacer(Modifier.weight(1f))
 
                         when {
                             tienePlan -> {
@@ -338,13 +338,13 @@ fun PantallaMiPlan(
             else -> {
                 // Tarjeta Gratis
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxSize(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 ) {
-                    Column(modifier = Modifier.padding(24.dp)) {
+                    Column(modifier = Modifier.padding(24.dp).fillMaxHeight()) {
                         Text("GRATIS", style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -357,7 +357,7 @@ fun PantallaMiPlan(
                         FilaMiPlan(Icons.Default.AttachMoney, "Registrar pagos")
                         FilaMiPlan(Icons.Default.Receipt, "Historial últimos 30 días")
                         FilaMiPlan(Icons.AutoMirrored.Filled.MenuBook, "Cuaderno últimos 7 días")
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.weight(1f))
                         OutlinedButton(
                             onClick = {},
                             modifier = Modifier.fillMaxWidth().height(48.dp),

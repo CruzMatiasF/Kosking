@@ -223,6 +223,67 @@
     .fab:hover { background: var(--blue-dark); transform: scale(1.05); }
     .load-more-btn { width: 100%; padding: 11px; background: var(--gray-bg); border: none; border-top: 1px solid var(--border); color: var(--text2); font-size: 13px; cursor: pointer; }
     .load-more-btn:hover { background: #eeeeee; }
+
+    /* ── BOTTOM NAV (móvil) ─────────────────── */
+    .bottom-nav { display: none; }
+
+    /* ── RESPONSIVE ─────────────────────────── */
+    @media (max-width: 700px) {
+      :root { --sidebar-w: 0px; }
+
+      .sidebar { display: none; }
+
+      .main { padding: 14px 12px; }
+
+      /* bottom nav en móvil */
+      .bottom-nav {
+        display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+        background: var(--surface); border-top: 1px solid var(--border);
+        z-index: 100; padding: 0; height: 58px;
+      }
+      .bottom-nav-item {
+        flex: 1; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 2px; border: none; background: none;
+        color: var(--text3); font-size: 10px; cursor: pointer; padding: 6px 0;
+        position: relative;
+      }
+      .bottom-nav-item.active { color: var(--blue); }
+      .bottom-nav-item .bnav-icon { font-size: 20px; line-height: 1; }
+      .bottom-nav-item .bnav-badge {
+        position: absolute; top: 6px; right: calc(50% - 18px);
+        background: var(--red); color: #fff; font-size: 9px; font-weight: 700;
+        padding: 1px 5px; border-radius: 20px;
+      }
+
+      /* empuja el contenido sobre el bottom nav */
+      .main { padding-bottom: 70px; }
+
+      /* métricas: 2 columnas */
+      .metrics-grid { grid-template-columns: 1fr 1fr !important; }
+
+      /* tabla: ocultar columnas secundarias */
+      .col-ciudad, .col-registro { display: none; }
+
+      /* notif: 1 columna */
+      #page-notif .main-two-col { grid-template-columns: 1fr !important; }
+
+      /* drawer ancho completo */
+      .drawer { width: 100vw; }
+
+      /* topbar compacta */
+      .topbar-right span:not(.btn-out) { display: none; }
+
+      /* fab más abajo en móvil */
+      .fab { bottom: 70px; }
+
+      /* tabla scroll horizontal si no entra */
+      .table-wrap { overflow-x: auto; }
+      .table-wrap table { min-width: 320px; }
+    }
+
+    @media (max-width: 400px) {
+      .login-card { padding: 36px 20px; min-width: 0; width: 90vw; }
+    }
   </style>
 </head>
 <body>
@@ -249,6 +310,23 @@
       <button class="btn-out" onclick="logout()">Salir</button>
     </div>
   </div>
+
+  <!-- BOTTOM NAV (solo móvil) -->
+  <nav class="bottom-nav">
+    <button class="bottom-nav-item active" id="bnav-dashboard" onclick="navTo('dashboard')">
+      <span class="bnav-icon">📊</span><span>Dashboard</span>
+    </button>
+    <button class="bottom-nav-item" id="bnav-locales" onclick="navTo('locales')">
+      <span class="bnav-icon">🏪</span><span>Locales</span>
+      <span class="bnav-badge" id="bnav-badge-vencen" style="display:none"></span>
+    </button>
+    <button class="bottom-nav-item" id="bnav-catalogo" onclick="navTo('catalogo')">
+      <span class="bnav-icon">📦</span><span>Catálogo</span>
+    </button>
+    <button class="bottom-nav-item" id="bnav-notif" onclick="navTo('notif')">
+      <span class="bnav-icon">🔔</span><span>Notif.</span>
+    </button>
+  </nav>
 
   <div class="body-layout">
     <!-- SIDEBAR -->
@@ -318,9 +396,9 @@
             <thead>
               <tr>
                 <th>Local</th>
-                <th>Ciudad</th>
+                <th class="col-ciudad">Ciudad</th>
                 <th>Estado</th>
-                <th>Registro</th>
+                <th class="col-registro">Registro</th>
               </tr>
             </thead>
             <tbody id="locales-tbody">
@@ -361,7 +439,7 @@
           <span class="alert-icon">ℹ️</span>
           <span>Enviar notificaciones requiere el plan Blaze de Firebase y tener las Cloud Functions desplegadas. Podés preparar los mensajes acá y enviarlos cuando lo tengas listo.</span>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:800px">
+        <div class="main-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:800px">
           <div style="display:flex;flex-direction:column;gap:14px">
             <div class="field">
               <label>Destinatarios</label>
@@ -541,9 +619,13 @@
   window.navTo = (page) => {
     document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
     document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+    document.querySelectorAll(".bottom-nav-item").forEach(n => n.classList.remove("active"));
     document.getElementById("page-" + page).classList.add("active");
     document.getElementById("nav-" + page).classList.add("active");
+    const bnav = document.getElementById("bnav-" + page);
+    if (bnav) bnav.classList.add("active");
     currentPage = page;
+    window.scrollTo(0, 0);
   };
 
   // ── UTILIDADES ───────────────────────────────
@@ -610,9 +692,9 @@
       const e = estadoLocal(l);
       return `<tr onclick="abrirLocalDrawer('${esc(l.id)}')">
         <td><div class="cell-main">${esc(l.nombre||"Sin nombre")}</div><div class="cell-sub">${esc(l.direccion||"")}</div></td>
-        <td style="color:var(--text2)">${esc(l.ciudad||"—")}</td>
+        <td class="col-ciudad" style="color:var(--text2)">${esc(l.ciudad||"—")}</td>
         <td><span class="badge ${e.clase}">${esc(e.texto)}</span></td>
-        <td style="color:var(--text3);font-size:12px">${formatFecha(l.creadoEn||l.fechaRegistro)}</td>
+        <td class="col-registro" style="color:var(--text3);font-size:12px">${formatFecha(l.creadoEn||l.fechaRegistro)}</td>
       </tr>`;
     }).join("");
   }
@@ -704,6 +786,8 @@
     if (vence7 > 0) {
       document.getElementById("badge-vencen").textContent = vence7;
       document.getElementById("badge-vencen").style.display = "inline-block";
+      document.getElementById("bnav-badge-vencen").textContent = vence7;
+      document.getElementById("bnav-badge-vencen").style.display = "inline-block";
       const alertEl = document.getElementById("dash-alert");
       alertEl.style.display = "flex";
       alertEl.className = "alert warn";

@@ -172,47 +172,64 @@ fun PantallaMiPlan(
                     }
                 }
                 else -> {
-                    Text("Probá todo gratis por 30 días",
-                        style = MaterialTheme.typography.headlineSmall,
+                    Spacer(Modifier.height(8.dp))
+                    Icon(
+                        Icons.Default.Star,
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Probá todo gratis por 30 días",
+                        style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center)
-                    Text("Sin tarjeta. Sin compromiso. Cancelás cuando querés.",
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        "Sin tarjeta. Sin compromiso. Cancelás cuando querés.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center)
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(8.dp))
                 }
             }
 
             // ── Tarjeta Premium ──────────────────────────────────────────────
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
                 )
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.padding(24.dp)) {
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Premium", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("PREMIUM",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary)
                         if (!tienePlan) {
-                            Surface(shape = MaterialTheme.shapes.small,
-                                color = MaterialTheme.colorScheme.primary) {
+                            Surface(
+                                shape = RoundedCornerShape(50.dp),
+                                color = MaterialTheme.colorScheme.primary
+                            ) {
                                 Text(if (!trialYaUsado) "30 DÍAS GRATIS" else "RECOMENDADO",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                             }
                         }
                     }
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text("Todo lo del gratis, más:",
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer)
                     if (!tienePlan && !trialYaUsado) {
                         Text("Probalo gratis · después suscripción mensual",
@@ -306,13 +323,14 @@ fun PantallaMiPlan(
             // ── Tarjeta Gratis ───────────────────────────────────────────────
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text("Gratis", style = MaterialTheme.typography.labelMedium,
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text("GRATIS", style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(4.dp))
                     Text("$0 / mes · para siempre",

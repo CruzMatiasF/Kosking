@@ -136,9 +136,10 @@ class MovimientosViewModel @Inject constructor(
             _cargando.value = true
             try {
                 val uid = auth.currentUser?.uid ?: run { onError(); return@launch }
+                val localId = localIdRepo.localId.value.ifBlank { run { _uiEvents.trySend(UiEvent.Snackbar("Tu cuenta no tiene un local asignado. Contactá al administrador.")); onError(); return@launch } }
                 val total = items.sumOf { it.precio * it.cantidad }
                 val venta = Venta(
-                    localId = localIdRepo.localId.value,
+                    localId = localId,
                     items = items.map { if (it.gramos > 0) "${it.nombre} ${it.gramos}g" else "${it.nombre} x${it.cantidad}" },
                     total = total,
                     registradoPorUid = uid,
@@ -146,7 +147,7 @@ class MovimientosViewModel @Inject constructor(
                 )
                 movimientoRepo.registrarVenta(venta)
                 productoRepo.upsertProductosBatch(
-                    localIdRepo.localId.value,
+                    localId,
                     items.map { Triple(it.nombre, it.precio * it.cantidad, it.cantidad) },
                     productos
                 )
@@ -173,10 +174,11 @@ class MovimientosViewModel @Inject constructor(
             _cargando.value = true
             try {
                 val uid = auth.currentUser?.uid ?: run { onError(); return@launch }
+                val localId = localIdRepo.localId.value.ifBlank { run { _uiEvents.trySend(UiEvent.Snackbar("Tu cuenta no tiene un local asignado. Contactá al administrador.")); onError(); return@launch } }
                 val grupoId = java.util.UUID.randomUUID().toString()
                 val movs = items.map { (producto, monto, cantidad) ->
                     Movimiento(
-                        localId = localIdRepo.localId.value,
+                        localId = localId,
                         clienteId = clienteId,
                         tipo = tipo,
                         producto = producto,
@@ -188,7 +190,7 @@ class MovimientosViewModel @Inject constructor(
                     )
                 }
                 movimientoRepo.agregarMovimientos(movs)
-                productoRepo.upsertProductosBatch(localIdRepo.localId.value, items, productos)
+                productoRepo.upsertProductosBatch(localId, items, productos)
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "agregarMovimientos")

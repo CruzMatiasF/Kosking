@@ -128,7 +128,7 @@ class AuthViewModel @Inject constructor(
                 val credentialManager = CredentialManager.create(context)
                 val googleIdOption = GetGoogleIdOption.Builder()
                     .setFilterByAuthorizedAccounts(false)
-                    .setServerClientId("80007456006-u0k8m109brpsprmdguqijsvj4ccjk59i.apps.googleusercontent.com")
+                    .setServerClientId("1046079425497-kepkct20onjqifgb9vpgu44fq6e9k7fp.apps.googleusercontent.com")
                     .build()
                 val request = GetCredentialRequest.Builder()
                     .addCredentialOption(googleIdOption)

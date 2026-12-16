@@ -386,6 +386,7 @@ fun PantallaMiPlan(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                                 textAlign = TextAlign.Center,
+                                minLines = 2,
                                 modifier = Modifier.fillMaxWidth())
                         }
                     }

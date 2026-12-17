@@ -177,7 +177,6 @@ fun PantallaEscaner(
     movimientosVm: MovimientosViewModel,
     productosVm: ProductosViewModel,
     onCerrar: () -> Unit,
-    onVerPlanes: () -> Unit = {},
     modoInicial: ModoEscaner = ModoEscaner.VENTA,
     tieneLocal: Boolean = true,
     esEmpleado: Boolean = false,

@@ -44,7 +44,6 @@ internal fun TabCuaderno(
     clientes: List<Cliente>,
     nombreLocal: String = "",
     onVerCliente: (String) -> Unit = {},
-    onVerPlanes: () -> Unit = {},
     duenoUid: String = "",
 ) {
     val movimientosLocal by movimientosVm.movimientosLocal.collectAsState()

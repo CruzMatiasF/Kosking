@@ -335,7 +335,6 @@ fun PantallaHome(
                         movimientosVm = movimientosVm,
                         productosVm = productosVm,
                         onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = ModoEscaner.VENTA },
-                        onVerPlanes = { vistaExtra = VistaExtra.MiPlan },
                         modoInicial = escanerModoInicial,
                         tieneLocal = true,
                         esEmpleado = esEmpleado
@@ -345,7 +344,6 @@ fun PantallaHome(
                         clientesVm = clientesVm,
                         localVm = localVm,
                         onVerCliente = { vistaDueno = NavDueno.DetalleCliente(it) },
-                        onVerPlanes = { vistaExtra = VistaExtra.MiPlan },
                     )
                     TabNav.MAS -> TabMas(
                         sesion = sesion,

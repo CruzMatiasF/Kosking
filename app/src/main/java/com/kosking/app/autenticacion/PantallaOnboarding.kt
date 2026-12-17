@@ -13,10 +13,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 
 private data class SlideOnboarding(
@@ -45,10 +47,13 @@ private val slides = listOf(
 
 @Composable
 fun PantallaOnboarding(
-    onEmpezar: () -> Unit,
+    onLoginExitoso: () -> Unit,
     onSaltar: () -> Unit,
-    onYaTengoCuenta: () -> Unit = {},
+    vm: AuthViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
+    val cargando by vm.cargando.collectAsState()
+    val error by vm.error.collectAsState()
     val pagerState = rememberPagerState(pageCount = { slides.size })
     val scope = rememberCoroutineScope()
     val esUltimaSlide = pagerState.currentPage == slides.size - 1
@@ -103,24 +108,25 @@ fun PantallaOnboarding(
             Button(
                 onClick = {
                     if (esUltimaSlide) {
-                        onEmpezar()
+                        vm.loginConGoogle(context) { onLoginExitoso() }
                     } else {
                         scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
                     }
                 },
+                enabled = !cargando,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text(
-                    if (esUltimaSlide) "Crear mi cuenta" else "Siguiente",
+                if (cargando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                else Text(
+                    if (esUltimaSlide) "Continuar con Google" else "Siguiente",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
             }
             if (esUltimaSlide) {
-                TextButton(onClick = onYaTengoCuenta) {
-                    Text("Ya tengo cuenta — Iniciar sesión",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

@@ -1,8 +1,6 @@
 package com.kosking.app.navegacion
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
-import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -10,7 +8,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.kosking.app.autenticacion.PantallaElegirRol
 import com.kosking.app.autenticacion.PantallaLogin
-import com.kosking.app.autenticacion.PantallaRegistro
 import com.kosking.app.dueno.local.PantallaCrearLocal
 import com.kosking.app.dueno.local.PantallaConfigurarLocal
 import com.kosking.app.dueno.ClientesViewModel
@@ -23,15 +20,10 @@ import com.kosking.app.empleado.PantallaIngresarCodigo
 import com.kosking.app.home.PantallaHome
 import com.kosking.app.autenticacion.PantallaOnboarding
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.kosking.app.datos.PreferenciasRepository
 import com.kosking.app.datos.SesionState
 
@@ -55,7 +47,6 @@ fun KoskingNavHost(
     var abrirAgregarClienteEnHome by remember { mutableStateOf(false) }
 
     val sesion by sesionVm.sesion.collectAsState()
-    val estaLogueado = sesion.estaLogueado
     val nombreUsuario by sesionVm.nombreUsuario.collectAsState()
     val localId by localVm.localId.collectAsState()
     val nombreLocal by localVm.nombreLocal.collectAsState()
@@ -87,19 +78,13 @@ fun KoskingNavHost(
 
         composable(Rutas.ONBOARDING) {
             PantallaOnboarding(
-                onEmpezar = {
-                    PreferenciasRepository.marcarOnboardingVisto(context)
-                    nav.navigate(Rutas.REGISTRO) {
-                        popUpTo(Rutas.ONBOARDING) { inclusive = true }
-                    }
-                },
-                onSaltar = {
+                onLoginExitoso = {
                     PreferenciasRepository.marcarOnboardingVisto(context)
                     nav.navigate(Rutas.INICIO) {
                         popUpTo(Rutas.ONBOARDING) { inclusive = true }
                     }
                 },
-                onYaTengoCuenta = {
+                onSaltar = {
                     PreferenciasRepository.marcarOnboardingVisto(context)
                     nav.navigate(Rutas.LOGIN) {
                         popUpTo(Rutas.ONBOARDING) { inclusive = true }
@@ -119,9 +104,10 @@ fun KoskingNavHost(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) { CircularProgressIndicator() }
-                is SesionState.SinCuenta -> PantallaBienvenida(
-                    onRegistrarse = { nav.navigate(Rutas.REGISTRO) },
-                    onIniciarSesion = { nav.navigate(Rutas.LOGIN) }
+                is SesionState.SinCuenta -> PantallaLogin(
+                    onLoginExitoso = {
+                        nav.navigate(Rutas.INICIO) { popUpTo(0) { inclusive = true } }
+                    }
                 )
                 is SesionState.SinRol -> PantallaElegirRol(
                     nombre = nombreUsuario,
@@ -157,22 +143,10 @@ fun KoskingNavHost(
         composable(Rutas.LOGIN) {
             PantallaLogin(
                 onLoginExitoso = { nav.popBackStack() },
-                onIrARegistro = { nav.navigate(Rutas.REGISTRO) },
                 onVolver = { nav.popBackStack() }
             )
         }
 
-        composable(Rutas.REGISTRO) {
-            PantallaRegistro(
-                onRegistroExitoso = { nav.popBackStack(Rutas.INICIO, inclusive = false) },
-                onIrALogin = {
-                    nav.navigate(Rutas.LOGIN) {
-                        popUpTo(Rutas.REGISTRO) { inclusive = true }
-                    }
-                },
-                onVolver = { nav.popBackStack() }
-            )
-        }
 
         composable(Rutas.CREAR_LOCAL) {
             PantallaCrearLocal(
@@ -220,55 +194,3 @@ fun KoskingNavHost(
     }
 }
 
-@Composable
-private fun PantallaBienvenida(
-    onRegistrarse: () -> Unit,
-    onIniciarSesion: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .systemBarsPadding()
-            .padding(horizontal = 32.dp)
-            .padding(bottom = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Logo, nombre y descripción: centrados en el espacio de arriba
-        Column(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text("🏪", style = MaterialTheme.typography.displayMedium)
-            Spacer(Modifier.height(16.dp))
-            Text(
-                "Kosking",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Ventas, fiado y productos de tu kiosco, en un solo lugar.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-        }
-
-        // Botones: abajo, donde llega el dedo
-        Button(
-            onClick = onRegistrarse,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-        ) {
-            Text("Crear cuenta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.height(8.dp))
-        TextButton(
-            onClick = onIniciarSesion,
-            modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) {
-            Text("Ya tengo cuenta — Iniciar sesión", style = MaterialTheme.typography.titleSmall)
-        }
-    }
-}

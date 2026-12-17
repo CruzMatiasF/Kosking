@@ -17,7 +17,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable
 fun PantallaLogin(
     onLoginExitoso: () -> Unit,
-    onIrARegistro: () -> Unit,
     onVolver: (() -> Unit)? = null,
     vm: AuthViewModel = hiltViewModel()
 ) {

@@ -45,7 +45,6 @@ fun PantallaDetalleCliente(
     esEmpleado: Boolean = false,
     puedeVerDeuda: Boolean = true,
     nombreLocal: String = "",
-    puedeUsarFeaturesPremium: Boolean = false,
     duenoUid: String = "",
 ) {
     LaunchedEffect(clienteId) { movimientosVm.seleccionarCliente(clienteId) }
@@ -67,17 +66,9 @@ fun PantallaDetalleCliente(
     var extracto by remember(clienteId) { mutableStateOf(emptyList<VisitaExtracto>()) }
     var movimientosCargados by remember(clienteId) { mutableStateOf(false) }
 
-    // Solo actualizar extracto con datos reales del cliente correcto (nunca con lista vacía inicial)
-    val hace30Dias = remember { System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000 }
-    val hayMovsAntiguos = remember(movimientos) {
-        movimientos.any { it.fecha.toDate().time < hace30Dias }
-    }
-
     LaunchedEffect(clienteId, movimientos, duenoUid) {
         if (movimientos.isNotEmpty() && movimientos.first().clienteId == clienteId) {
-            val movsFiltrados = if (puedeUsarFeaturesPremium) movimientos
-                else movimientos.filter { it.fecha.toDate().time >= hace30Dias }
-            extracto = withContext(Dispatchers.Default) { construirExtracto(movsFiltrados, duenoUid) }
+            extracto = withContext(Dispatchers.Default) { construirExtracto(movimientos, duenoUid) }
         }
     }
     // Marcar como cargado cuando Firestore confirma (aunque el cliente no tenga movimientos)
@@ -166,7 +157,7 @@ fun PantallaDetalleCliente(
                                 Text("Cobrar", style = MaterialTheme.typography.labelLarge)
                             }
                         }
-                        if (puedeUsarFeaturesPremium && cliente.telefono.isNotBlank() && cliente.deudaTotal > 0) {
+                        if (cliente.telefono.isNotBlank() && cliente.deudaTotal > 0) {
                             IconButton(onClick = {
                                 val mensaje = "Hola ${cliente.nombre}, te recordamos que tenés una deuda de *\$${"%.0f".format(cliente.deudaTotal)}* en $nombreLocal."
                                 WhatsAppUtil.abrirWhatsApp(context, cliente.telefono, mensaje)
@@ -174,7 +165,7 @@ fun PantallaDetalleCliente(
                                 Icon(Icons.Default.Chat, "Enviar recordatorio por WhatsApp")
                             }
                         }
-                        if (puedeUsarFeaturesPremium && movimientos.isNotEmpty()) {
+                        if (movimientos.isNotEmpty()) {
                             IconButton(onClick = {
                                 scope.launch {
                                     try {
@@ -314,43 +305,6 @@ fun PantallaDetalleCliente(
                         visita = visita,
                         onClick = { visita.movimientoIds.firstOrNull()?.let(onVerMovimiento) }
                     )
-                }
-                if (!puedeUsarFeaturesPremium && hayMovsAntiguos) {
-                    item {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Default.Lock,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        "Historial de los últimos 30 días",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    Text(
-                                        "Activá el plan para ver el historial completo.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
                 if (movimientos.size >= 1000) {
                     item {

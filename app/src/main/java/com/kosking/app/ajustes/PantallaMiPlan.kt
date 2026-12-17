@@ -183,7 +183,7 @@ fun PantallaMiPlan(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Probá todo gratis por 30 días",
+                        "Probá todo gratis por 90 días",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
@@ -236,7 +236,7 @@ fun PantallaMiPlan(
                                         shape = RoundedCornerShape(50.dp),
                                         color = MaterialTheme.colorScheme.primary
                                     ) {
-                                        Text(if (!trialYaUsado) "30 DÍAS GRATIS" else "RECOMENDADO",
+                                        Text(if (!trialYaUsado) "90 DÍAS GRATIS" else "RECOMENDADO",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onPrimary,
@@ -259,12 +259,8 @@ fun PantallaMiPlan(
                             }
                             Spacer(Modifier.height(16.dp))
                             FilaMiPlan("Clientes ilimitados", onPrimary = true)
-                            FilaMiPlan("Historial completo sin límites", onPrimary = true)
-                            FilaMiPlan("Cuaderno del mes completo", onPrimary = true)
-                            FilaMiPlan("Escáner de código de barras", onPrimary = true)
                             FilaMiPlan("Equipo ilimitado de empleados", onPrimary = true)
-                            FilaMiPlan("WhatsApp con clientes", onPrimary = true)
-                            FilaMiPlan("Exportar reportes PDF", onPrimary = true)
+                            FilaMiPlan("Notificaciones resumen nocturno", onPrimary = true)
                         }
 
                         // -- Acciones (siempre al fondo) -----------------------
@@ -309,7 +305,7 @@ fun PantallaMiPlan(
                                             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp,
                                                 color = MaterialTheme.colorScheme.onPrimary)
                                         } else {
-                                            Text("Probá 30 días gratis",
+                                            Text("Probá 90 días gratis",
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.SemiBold)
                                         }
@@ -362,10 +358,11 @@ fun PantallaMiPlan(
                                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(16.dp))
                             FilaMiPlan("Hasta 5 clientes")
-                            FilaMiPlan("Anotar fiaditos")
-                            FilaMiPlan("Registrar pagos")
-                            FilaMiPlan("Historial últimos 30 días")
-                            FilaMiPlan("Cuaderno últimos 7 días")
+                            FilaMiPlan("Anotar y vender (ilimitado)")
+                            FilaMiPlan("Escáner de código de barras")
+                            FilaMiPlan("Productos y cobros")
+                            FilaMiPlan("Cuaderno del mes")
+                            FilaMiPlan("PDF y comprobante por WhatsApp")
                         }
 
                         // -- Acciones (siempre al fondo) -----------------------

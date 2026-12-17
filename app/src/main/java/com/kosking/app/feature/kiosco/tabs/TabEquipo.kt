@@ -31,6 +31,7 @@ fun TabEquipo(
     movimientos: List<Movimiento>,
     onEliminarEmpleado: (com.kosking.app.modelo.Empleado) -> Unit,
     vm: EquipoViewModel,
+    localId: String = "",
     puedeUsarFeaturesPremium: Boolean = false,
     onVerPlanes: () -> Unit = {},
 ) {
@@ -237,7 +238,8 @@ fun TabEquipo(
     if (mostrarDialogInvitar) {
         LaunchedEffect(mostrarDialogInvitar) {
             codigoGenerado = null
-            vm.generarCodigoEmpleado(vm.localId.value, nombreLocal) { codigo ->
+            val idLocal = localId.ifBlank { vm.localId.value }
+            vm.generarCodigoEmpleado(idLocal, nombreLocal) { codigo ->
                 codigoGenerado = codigo
             }
         }

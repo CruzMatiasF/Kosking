@@ -80,13 +80,8 @@ internal fun TabCuaderno(
     }
 
     val hace7Dias = remember { System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000 }
-    val fechaMinima = if (puedeUsarFeaturesPremium) inicioMes else hace7Dias
-    val hayMovsAnteriores = remember(movimientosLocal) {
-        !puedeUsarFeaturesPremium && movimientosLocal.any {
-            !it.anulado && it.tipoEnum == com.kosking.app.modelo.TipoMovimiento.CARGO &&
-            it.fecha.toDate().time < hace7Dias && it.fecha.toDate().time >= inicioMes
-        }
-    }
+    val fechaMinima = inicioMes
+    val hayMovsAnteriores = false
 
     val clientesMap = remember(clientes) { clientes.associateBy { it.id } }
     val fmtHora    = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
@@ -160,7 +155,7 @@ internal fun TabCuaderno(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                     )
                     Text(
-                        if (puedeUsarFeaturesPremium) "Sin movimientos este mes" else "Sin movimientos en los últimos 7 días",
+                        "Sin movimientos este mes",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -275,8 +270,7 @@ internal fun TabCuaderno(
             ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, "Día siguiente", Modifier.size(20.dp))
             }
-            if (puedeUsarFeaturesPremium) {
-                IconButton(onClick = {
+            IconButton(onClick = {
                     scope.launch {
                         try {
                             val movsDia = paginas.getOrNull(pagerState.currentPage)?.visitas
@@ -299,7 +293,6 @@ internal fun TabCuaderno(
                     Icon(Icons.Default.PictureAsPdf, "Exportar PDF del día", Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            }
         }
 
         // Banner de historial limitado (solo cuando está en el último día disponible)

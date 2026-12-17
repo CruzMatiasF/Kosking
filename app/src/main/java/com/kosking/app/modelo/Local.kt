@@ -37,6 +37,6 @@ val Local?.diasRestantesTrial: Int
 
 val Local?.trialYaUsado: Boolean get() = this?.trialVence != null
 
-// Features premium: escáner, PDF, WhatsApp, equipo.
+// Features premium: clientes ilimitados, equipo.
 val Local?.puedeUsarFeaturesPremium: Boolean get() = this.tienePlan || this.enTrial
 

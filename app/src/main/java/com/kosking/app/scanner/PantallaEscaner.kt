@@ -39,7 +39,6 @@ import com.kosking.app.modelo.Producto
 import com.kosking.app.modelo.TipoMovimiento
 import com.kosking.app.modelo.divisorPeso
 import com.kosking.app.modelo.esPorPeso
-import com.kosking.app.modelo.puedeUsarFeaturesPremium
 import com.kosking.app.scanner.components.*
 import com.kosking.app.util.parsearGramos
 import com.kosking.app.ui.components.ConfirmarSalidaDialog
@@ -194,16 +193,6 @@ fun PantallaEscaner(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
-        return
-    }
-
-    // Mostrar lock si no puede usar el escáner
-    if (tieneLocal && !localData.puedeUsarFeaturesPremium) {
-        PantallaEscanerBloqueado(
-            esEmpleado = esEmpleado,
-            onVerPlanes = onVerPlanes,
-            onCerrar = onCerrar,
-        )
         return
     }
 
@@ -534,61 +523,4 @@ fun PantallaEscaner(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PantallaEscanerBloqueado(
-    esEmpleado: Boolean = false,
-    onVerPlanes: () -> Unit = {},
-    onCerrar: () -> Unit,
-) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    IconButton(onClick = onCerrar) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(Icons.Default.QrCode, null,
-                modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(20.dp))
-            Text("Escáner de código de barras",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                if (esEmpleado)
-                    "El escáner requiere el plan activo. Pedile al dueño que lo active."
-                else
-                    "El escáner es una función del plan premium.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center)
-            Spacer(Modifier.height(32.dp))
-            if (!esEmpleado) {
-                Button(
-                    onClick = onVerPlanes,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text("Ver planes", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-    }
-}
 

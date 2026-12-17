@@ -38,7 +38,7 @@ fun BannerPlan(
         trialVencido -> Triple("Tu prueba gratuita venció — activá el plan completo", true, "Activar")
         dias <= 1 -> Triple("Hoy vence tu prueba gratuita", true, "Activar")
         enTrial -> Triple("Te quedan $dias días de prueba gratuita", false, "Activar")
-        else -> Triple("Probá Kosking Premium gratis por 30 días", false, "Probar")
+        else -> Triple("Probá Kosking Premium gratis por 90 días", false, "Probar")
     }
 
     Surface(

@@ -43,7 +43,6 @@ internal fun TabCuaderno(
     movimientosVm: MovimientosViewModel,
     clientes: List<Cliente>,
     nombreLocal: String = "",
-    puedeUsarFeaturesPremium: Boolean = false,
     onVerCliente: (String) -> Unit = {},
     onVerPlanes: () -> Unit = {},
     duenoUid: String = "",
@@ -79,9 +78,7 @@ internal fun TabCuaderno(
         }.timeInMillis
     }
 
-    val hace7Dias = remember { System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000 }
     val fechaMinima = inicioMes
-    val hayMovsAnteriores = false
 
     val clientesMap = remember(clientes) { clientes.associateBy { it.id } }
     val fmtHora    = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
@@ -293,33 +290,6 @@ internal fun TabCuaderno(
                     Icon(Icons.Default.PictureAsPdf, "Exportar PDF del día", Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-        }
-
-        // Banner de historial limitado (solo cuando está en el último día disponible)
-        if (hayMovsAnteriores && pagerState.currentPage == paginas.lastIndex) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { onVerPlanes() },
-                color = MaterialTheme.colorScheme.secondaryContainer
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.Lock, null, Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                    Text(
-                        "El cuaderno del plan gratuito muestra los últimos 7 días. Activá premium para ver el mes completo.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
         }
 
         HorizontalDivider()

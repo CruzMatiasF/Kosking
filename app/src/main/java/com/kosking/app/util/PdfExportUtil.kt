@@ -427,7 +427,8 @@ object PdfExportUtil {
 
     private fun compartirPdf(context: Context, doc: PdfDocument, nombre: String): Intent {
         val dir = File(context.cacheDir, "pdfs").also { it.mkdirs() }
-        val file = File(dir, nombre)
+        // El nombre incluye texto del usuario (cliente): se limpia para que "/" u otros símbolos no rompan el archivo.
+        val file = File(dir, nombre.replace(Regex("[^\\p{L}\\p{N}_.-]"), "_"))
         file.outputStream().use { doc.writeTo(it) }
         doc.close()
 

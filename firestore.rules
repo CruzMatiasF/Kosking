@@ -137,7 +137,10 @@ service cloud.firestore {
       allow read:   if tieneAcceso(resource.data.localId) || isProductoPersonal(resource.data.localId) || isAdmin();
       // El catálogo del local lo administra el dueño: el empleado puede usar y actualizar productos, pero no crearlos.
       allow create: if isDueno(request.resource.data.localId) || isProductoPersonal(request.resource.data.localId);
-      allow update: if tieneAcceso(resource.data.localId) || isProductoPersonal(resource.data.localId);
+      // El empleado solo puede sumar al contador de uso (lo hace cada venta); nombre, precio y demás los cambia el dueño.
+      allow update: if isDueno(resource.data.localId) || isProductoPersonal(resource.data.localId)
+                      || (isEmpleado(resource.data.localId)
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vecesUsado']));
       allow delete: if isDueno(resource.data.localId) || isProductoPersonal(resource.data.localId);
     }
 

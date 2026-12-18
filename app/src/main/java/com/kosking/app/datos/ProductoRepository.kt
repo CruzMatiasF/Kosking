@@ -43,7 +43,8 @@ object ProductoRepository : IProductoRepository {
             val existente = productosEnMemoria.firstOrNull { it.nombre.equals(nombre, ignoreCase = true) }
             if (existente != null) {
                 // Productos por peso: no pisar ultimoPrecio (ya es precio/100g, no el precio del pesaje)
-                val updates: Map<String, Any> = if (existente.esPorPeso)
+                // Un empleado (crearNuevos = false) solo suma al contador de uso: el precio lo maneja el dueño.
+                val updates: Map<String, Any> = if (existente.esPorPeso || !crearNuevos)
                     mapOf("vecesUsado" to FieldValue.increment(1))
                 else
                     mapOf("ultimoPrecio" to precioUnit, "vecesUsado" to FieldValue.increment(1))

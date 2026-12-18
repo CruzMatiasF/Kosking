@@ -135,7 +135,8 @@ service cloud.firestore {
 
     match /productos/{productoId} {
       allow read:   if tieneAcceso(resource.data.localId) || isProductoPersonal(resource.data.localId) || isAdmin();
-      allow create: if tieneAcceso(request.resource.data.localId) || isProductoPersonal(request.resource.data.localId);
+      // El catálogo del local lo administra el dueño: el empleado puede usar y actualizar productos, pero no crearlos.
+      allow create: if isDueno(request.resource.data.localId) || isProductoPersonal(request.resource.data.localId);
       allow update: if tieneAcceso(resource.data.localId) || isProductoPersonal(resource.data.localId);
       allow delete: if isDueno(resource.data.localId) || isProductoPersonal(resource.data.localId);
     }

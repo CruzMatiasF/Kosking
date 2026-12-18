@@ -8,7 +8,7 @@ interface IProductoRepository {
     fun productosFlow(localId: String): Flow<List<Producto>>
     fun nuevoProductoId(): String
     suspend fun subirImagenProducto(localId: String, productoId: String, uri: Uri): String
-    suspend fun upsertProductosBatch(localId: String, items: List<Triple<String, Double, Int>>, productosEnMemoria: List<Producto>)
+    suspend fun upsertProductosBatch(localId: String, items: List<Triple<String, Double, Int>>, productosEnMemoria: List<Producto>, crearNuevos: Boolean = true)
     suspend fun upsertProducto(localId: String, nombre: String, precio: Double, categoria: String = "", imagenUrl: String = "", productoId: String? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "")
     suspend fun editarProducto(productoId: String, nombre: String, precio: Double, categoria: String = "", imagenUrl: String? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "")
     suspend fun eliminarProducto(productoId: String)

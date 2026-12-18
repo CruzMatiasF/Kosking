@@ -46,8 +46,12 @@ class MovimientosViewModel @Inject constructor(
 
     private val _nombreDueno = MutableStateFlow("")
 
-    fun inicializar(localId: String, nombreDueno: String = "") {
+    /** El catálogo del local lo administra el dueño: un empleado usa los productos existentes pero no agrega nuevos. */
+    private var esEmpleado = false
+
+    fun inicializar(localId: String, nombreDueno: String = "", esEmpleado: Boolean = false) {
         if (nombreDueno.isNotBlank()) _nombreDueno.value = nombreDueno
+        this.esEmpleado = esEmpleado
     }
 
     private val _uiEvents = Channel<UiEvent>(Channel.BUFFERED)
@@ -151,7 +155,8 @@ class MovimientosViewModel @Inject constructor(
                 productoRepo.upsertProductosBatch(
                     localId,
                     items.map { Triple(it.nombre, it.precio * it.cantidad, it.cantidad) },
-                    productos
+                    productos,
+                    crearNuevos = !esEmpleado
                 )
                 onExito()
             } catch (e: Exception) {
@@ -198,7 +203,7 @@ class MovimientosViewModel @Inject constructor(
                     )
                 }
                 movimientoRepo.agregarMovimientos(movs)
-                productoRepo.upsertProductosBatch(localId, items, productos)
+                productoRepo.upsertProductosBatch(localId, items, productos, crearNuevos = !esEmpleado)
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "agregarMovimientos")

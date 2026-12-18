@@ -35,7 +35,7 @@ object ProductoRepository : IProductoRepository {
         return ref.downloadUrl.await().toString()
     }
 
-    override suspend fun upsertProductosBatch(localId: String, items: List<Triple<String, Double, Int>>, productosEnMemoria: List<Producto>) {
+    override suspend fun upsertProductosBatch(localId: String, items: List<Triple<String, Double, Int>>, productosEnMemoria: List<Producto>, crearNuevos: Boolean) {
         if (items.isEmpty()) return
         val batch = db.batch()
         items.filter { it.first.isNotBlank() }.forEach { (nombre, precio, cantidad) ->
@@ -52,7 +52,7 @@ object ProductoRepository : IProductoRepository {
                     updates,
                     SetOptions.merge()
                 )
-            } else {
+            } else if (crearNuevos) {
                 val ref = db.collection("productos").document()
                 batch.set(ref, Producto(id = ref.id, localId = localId, nombre = nombre, ultimoPrecio = precioUnit, vecesUsado = 1))
             }

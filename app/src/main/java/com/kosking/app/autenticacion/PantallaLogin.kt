@@ -2,8 +2,6 @@ package com.kosking.app.autenticacion
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,31 +11,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaLogin(
     onLoginExitoso: () -> Unit,
-    onVolver: (() -> Unit)? = null,
     vm: AuthViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val error by vm.error.collectAsState()
     val cargando by vm.cargando.collectAsState()
 
-    Scaffold(
-        topBar = {
-            if (onVolver != null) {
-                TopAppBar(
-                    title = {},
-                    navigationIcon = {
-                        IconButton(onClick = onVolver) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
-                        }
-                    }
-                )
-            }
-        }
-    ) { padding ->
+    Scaffold { padding ->
     Box(
         modifier = Modifier.fillMaxSize().padding(padding),
         contentAlignment = Alignment.Center

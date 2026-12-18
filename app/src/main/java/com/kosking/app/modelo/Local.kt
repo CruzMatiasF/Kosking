@@ -40,3 +40,6 @@ val Local?.trialYaUsado: Boolean get() = this?.trialVence != null
 // Features premium: clientes ilimitados, equipo.
 val Local?.puedeUsarFeaturesPremium: Boolean get() = this.tienePlan || this.enTrial
 
+/** Clientes activos (con fiado) que permite el plan gratis. */
+const val LIMITE_CLIENTES_GRATIS = 5
+

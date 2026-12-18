@@ -11,6 +11,9 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.just
+import io.mockk.Runs
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +44,11 @@ class ClientesViewModelTest {
         Dispatchers.setMain(dispatcher)
         mockkStatic(FirebaseAuth::class)
         every { FirebaseAuth.getInstance() } returns mockk(relaxed = true)
+        // Firebase Analytics y Crashlytics no existen en tests de JVM
+        mockkObject(com.kosking.app.util.KoskingAnalytics, com.kosking.app.util.CrashLogger)
+        every { com.kosking.app.util.KoskingAnalytics.clienteAgregado() } just Runs
+        every { com.kosking.app.util.KoskingAnalytics.clientesElegidos() } just Runs
+        every { com.kosking.app.util.CrashLogger.log(any(), any()) } just Runs
         clienteRepo = mockk(relaxed = true)
         movimientoRepo = mockk(relaxed = true)
         localIdRepo = LocalIdRepository()
@@ -107,5 +115,32 @@ class ClientesViewModelTest {
             assertEquals(350.0, awaitItem(), 0.001)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `elegirClientesActivos pausa a los que no se eligieron`() = runTest {
+        localIdRepo.set("local1")
+        val lista = (1..7).map { Cliente(id = "c$it", nombre = "Cliente $it", localId = "local1") }
+        every { clienteRepo.clientesFlow("local1") } returns flowOf(lista)
+        val activas = vm.clientes.test {
+            skipItems(1)
+            advanceUntilIdle()
+            awaitItem()
+            val elegidos = setOf("c1", "c2", "c3", "c4", "c5")
+            vm.elegirClientesActivos(elegidos)
+            advanceUntilIdle()
+            cancelAndIgnoreRemainingEvents()
+            elegidos
+        }
+
+        coVerify { clienteRepo.establecerPausados(listOf("c6", "c7"), true) }
+    }
+
+    @Test
+    fun `elegirClientesActivos rechaza mas de cinco`() = runTest {
+        vm.elegirClientesActivos(setOf("c1", "c2", "c3", "c4", "c5", "c6"))
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { clienteRepo.establecerPausados(any(), any()) }
     }
 }

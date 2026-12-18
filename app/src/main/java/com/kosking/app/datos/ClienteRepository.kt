@@ -56,4 +56,16 @@ object ClienteRepository : IClienteRepository {
             .get().await()
         return !snap.isEmpty
     }
+
+    override suspend fun establecerPausados(clienteIds: List<String>, pausado: Boolean) {
+        // Firestore admite hasta 500 operaciones por lote.
+        clienteIds.chunked(400).forEach { grupo ->
+            val batch = db.batch()
+            grupo.forEach { id -> batch.update(db.collection("clientes").document(id), "pausado", pausado) }
+            batch.commit().await()
+        }
+    }
+
+    override suspend fun estaPausado(clienteId: String): Boolean =
+        db.collection("clientes").document(clienteId).get().await().getBoolean("pausado") == true
 }

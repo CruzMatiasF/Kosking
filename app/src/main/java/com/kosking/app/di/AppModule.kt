@@ -1,6 +1,8 @@
 package com.kosking.app.di
 
 import com.kosking.app.datos.ClienteRepository
+import com.kosking.app.datos.CuentaRepository
+import com.kosking.app.datos.ICuentaRepository
 import com.kosking.app.datos.EmpleadoRepository
 import com.kosking.app.datos.IClienteRepository
 import com.kosking.app.datos.IEmpleadoRepository
@@ -24,6 +26,9 @@ object AppModule {
 
     @Provides @Singleton
     fun provideClienteRepository(): IClienteRepository = ClienteRepository
+
+    @Provides @Singleton
+    fun provideCuentaRepository(): ICuentaRepository = CuentaRepository
 
     @Provides @Singleton
     fun provideEmpleadoRepository(): IEmpleadoRepository = EmpleadoRepository

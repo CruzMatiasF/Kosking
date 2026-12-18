@@ -16,5 +16,7 @@ data class Cliente(
     val fechaPago: Timestamp? = null,
     val notaInterna: String = "",
     val alertaEmpleado: Boolean = false,
-    val fechaCompromiso: Timestamp? = null
+    val fechaCompromiso: Timestamp? = null,
+    /** Cliente fuera del cupo gratis: se ve y se le cobra, pero no se le anota fiado. */
+    val pausado: Boolean = false
 )

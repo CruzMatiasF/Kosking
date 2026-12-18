@@ -243,6 +243,9 @@ fun PantallaDetalleCliente(
                         )
                     }
                 }
+                if (it.pausado) {
+                    item { BannerPausado() }
+                }
                 if (!it.habilitado && esEmpleado) {
                     item { BannerBloqueado() }
                 }

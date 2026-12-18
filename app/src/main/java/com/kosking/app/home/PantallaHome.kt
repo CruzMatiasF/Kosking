@@ -22,6 +22,8 @@ import com.kosking.app.dueno.ProductosViewModel
 import com.kosking.app.feature.kiosco.NavDueno
 import com.kosking.app.feature.kiosco.PantallaHistorialVentas
 import com.kosking.app.feature.kiosco.PantallaAgregarCliente
+import com.kosking.app.feature.kiosco.PantallaElegirClientes
+import com.kosking.app.modelo.LIMITE_CLIENTES_GRATIS
 import com.kosking.app.feature.kiosco.detalle.PantallaDetalleCliente
 import com.kosking.app.feature.kiosco.detalle.PantallaDetalleMovimiento
 import com.kosking.app.feature.kiosco.tabs.TabClientes
@@ -102,8 +104,6 @@ internal enum class TabNav(val titulo: String) {
 fun PantallaHome(
     abrirEscaner: Boolean = false,
     onEscanerConsumido: () -> Unit = {},
-    abrirAgregarCliente: Boolean = false,
-    onAgregarClienteConsumido: () -> Unit = {},
     sesion: SesionState,
     localVm: LocalViewModel,
     clientesVm: ClientesViewModel,
@@ -142,14 +142,27 @@ fun PantallaHome(
             onEscanerConsumido()
         }
     }
-    LaunchedEffect(abrirAgregarCliente) {
-        if (abrirAgregarCliente && esDueno) {
-            vistaDueno = NavDueno.AgregarCliente
-            onAgregarClienteConsumido()
-        }
-    }
     LaunchedEffect(sesion.tienePanel) {
         if (sesion.tienePanel) vistaDueno = NavDueno.Panel
+    }
+
+    // Límite del plan gratis: si hay más clientes activos de los permitidos, el dueño elige con cuáles sigue.
+    // Con Premium o prueba activa no hay límite y se reactivan los que estaban en pausa.
+    val clientesActivos by clientesVm.activos.collectAsState()
+    val cargandoClientes by clientesVm.cargando.collectAsState()
+    val premium = localData.puedeUsarFeaturesPremium
+    LaunchedEffect(esDueno, localData != null, premium, clientes) {
+        if (esDueno && localData != null && premium) clientesVm.reactivarPausados()
+    }
+    val debeElegirClientes = esDueno && localData != null && !premium &&
+        clientesActivos.size > LIMITE_CLIENTES_GRATIS && vistaExtra !is VistaExtra.MiPlan
+    if (debeElegirClientes) {
+        PantallaElegirClientes(
+            clientes = clientes,
+            cargando = cargandoClientes,
+            onConfirmar = { ids -> clientesVm.elegirClientesActivos(ids) },
+            onVerPlanes = { vistaExtra = VistaExtra.MiPlan }
+        )
     }
 
     BackHandler(enabled = vistaDueno !is NavDueno.Panel) {
@@ -336,8 +349,7 @@ fun PantallaHome(
                         productosVm = productosVm,
                         onCerrar = { tabNav = TabNav.MI_LOCAL; escanerModoInicial = ModoEscaner.VENTA },
                         modoInicial = escanerModoInicial,
-                        tieneLocal = true,
-                        esEmpleado = esEmpleado
+                        tieneLocal = true
                     )
                     TabNav.HISTORIAL -> TabCuadernoScreen(
                         movimientosVm = movimientosVm,

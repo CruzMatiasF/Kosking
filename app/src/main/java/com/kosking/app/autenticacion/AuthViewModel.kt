@@ -3,14 +3,17 @@ package com.kosking.app.autenticacion
 import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.messaging.FirebaseMessaging
 import com.kosking.app.util.CrashLogger
+import com.kosking.app.datos.ICuentaRepository
 import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.modelo.Usuario
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,6 +28,7 @@ import kotlinx.coroutines.tasks.await
 class AuthViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val usuarioRepo: IUsuarioRepository,
+    private val cuentaRepo: ICuentaRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -40,18 +44,7 @@ class AuthViewModel @Inject constructor(
             _cargando.value = true
             _error.value = null
             try {
-                val credentialManager = CredentialManager.create(context)
-                val googleIdOption = GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(false)
-                    .setServerClientId("1046079425497-kepkct20onjqifgb9vpgu44fq6e9k7fp.apps.googleusercontent.com")
-                    .build()
-                val request = GetCredentialRequest.Builder()
-                    .addCredentialOption(googleIdOption)
-                    .build()
-                val result = credentialManager.getCredential(context, request)
-                val googleCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
-                val firebaseCredential = GoogleAuthProvider.getCredential(googleCredential.idToken, null)
-                val authResult = auth.signInWithCredential(firebaseCredential).await()
+                val authResult = auth.signInWithCredential(obtenerCredencialGoogle(context)).await()
                 val user = authResult.user ?: return@launch
                 val isNew = authResult.additionalUserInfo?.isNewUser == true
                 if (isNew) {
@@ -68,6 +61,50 @@ class AuthViewModel @Inject constructor(
             }
         }
     }
+
+    /** Borra los datos y la cuenta. Pide volver a elegir la cuenta de Google para confirmar la identidad. */
+    fun eliminarCuenta(context: Context, onExito: () -> Unit) {
+        viewModelScope.launch {
+            _cargando.value = true
+            _error.value = null
+            try {
+                val user = auth.currentUser ?: return@launch
+                user.reauthenticate(obtenerCredencialGoogle(context)).await()
+                val uid = user.uid
+                val localIdDueno = usuarioRepo.obtenerUsuario(uid)?.localId.orEmpty()
+                val empleo = usuarioRepo.obtenerEmpleoDeUsuario(uid)
+                when {
+                    localIdDueno.isNotBlank() -> cuentaRepo.eliminarDatosDueno(uid, localIdDueno)
+                    empleo != null -> cuentaRepo.eliminarDatosEmpleado(uid, empleo.first)
+                    else -> cuentaRepo.eliminarDatosUsuario(uid)
+                }
+                user.delete().await()
+                onExito()
+            } catch (e: GetCredentialCancellationException) {
+                _error.value = "Cancelaste la verificación. Tu cuenta no se eliminó."
+            } catch (e: Exception) {
+                CrashLogger.log(e, "eliminarCuenta")
+                _error.value = "No se pudo eliminar la cuenta. Revisá tu conexión y elegí la misma cuenta de Google con la que ingresaste."
+            } finally {
+                _cargando.value = false
+            }
+        }
+    }
+
+    private suspend fun obtenerCredencialGoogle(context: Context): AuthCredential {
+        val googleIdOption = GetGoogleIdOption.Builder()
+            .setFilterByAuthorizedAccounts(false)
+            .setServerClientId(context.getString(com.kosking.app.R.string.default_web_client_id))
+            .build()
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(googleIdOption)
+            .build()
+        val result = CredentialManager.create(context).getCredential(context, request)
+        val googleCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
+        return GoogleAuthProvider.getCredential(googleCredential.idToken, null)
+    }
+
+    fun limpiarError() { _error.value = null }
 
     private suspend fun guardarTokenFcm(uid: String) {
         try {

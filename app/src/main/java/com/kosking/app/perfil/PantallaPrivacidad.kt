@@ -11,19 +11,41 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.google.firebase.auth.FirebaseAuth
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.kosking.app.autenticacion.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaPrivacidad(
     onVolver: () -> Unit,
     onPoliticaPrivacidad: () -> Unit = {},
-    onCuentaEliminada: () -> Unit = {}
+    onCuentaEliminada: () -> Unit = {},
+    vm: AuthViewModel = hiltViewModel()
 ) {
-    val auth = FirebaseAuth.getInstance()
+    val context = LocalContext.current
+    val cargando by vm.cargando.collectAsState()
+    val mensajeError by vm.error.collectAsState()
 
     var mostrarDialogoEliminar by remember { mutableStateOf(false) }
-    var mensajeError by remember { mutableStateOf<String?>(null) }
+
+    if (cargando) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Eliminando tu cuenta") },
+            text = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
+                    Text("Esto puede tardar unos segundos. No cierres la app.")
+                }
+            },
+            confirmButton = {}
+        )
+    }
 
     if (mostrarDialogoEliminar) {
         AlertDialog(
@@ -32,7 +54,10 @@ fun PantallaPrivacidad(
             title = { Text("Eliminar cuenta") },
             text = {
                 Text(
-                    "Se eliminarán permanentemente tu cuenta y todos los datos de tu local, clientes y movimientos. Esta acción no se puede deshacer.",
+                    "Si sos dueño, se borran tu cuenta, tu local y todos sus datos (clientes, movimientos y productos), y tus empleados quedan desvinculados. " +
+                        "Si sos empleado, se borran tu cuenta y tu vínculo con el local; lo que anotaste queda en el historial del local.\n\n" +
+                        "Para confirmar vas a tener que elegir tu cuenta de Google. Si tenés una suscripción activa, cancelala desde Google Play: eliminar la cuenta no la cancela.\n\n" +
+                        "Esta acción no se puede deshacer.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -40,11 +65,7 @@ fun PantallaPrivacidad(
                 TextButton(
                     onClick = {
                         mostrarDialogoEliminar = false
-                        auth.currentUser?.delete()
-                            ?.addOnSuccessListener { onCuentaEliminada() }
-                            ?.addOnFailureListener {
-                                mensajeError = "Para eliminar la cuenta necesitás volver a iniciar sesión primero."
-                            }
+                        vm.eliminarCuenta(context) { onCuentaEliminada() }
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
@@ -61,11 +82,11 @@ fun PantallaPrivacidad(
 
     mensajeError?.let {
         AlertDialog(
-            onDismissRequest = { mensajeError = null },
+            onDismissRequest = { vm.limpiarError() },
             title = { Text("Error") },
             text = { Text(it) },
             confirmButton = {
-                TextButton(onClick = { mensajeError = null }) { Text("OK") }
+                TextButton(onClick = { vm.limpiarError() }) { Text("OK") }
             }
         )
     }
@@ -132,7 +153,7 @@ fun PantallaPrivacidad(
                     Icon(Icons.Default.DeleteForever, null,
                         Modifier.size(22.dp), tint = MaterialTheme.colorScheme.error)
                 },
-                modifier = Modifier.clickable { mostrarDialogoEliminar = true }
+                modifier = Modifier.clickable(enabled = !cargando) { mostrarDialogoEliminar = true }
             )
             } // Card
         }

@@ -56,7 +56,7 @@ class AuthViewModelTest {
 
     @Test
     fun `AuthViewModel acepta IUsuarioRepository por constructor`() {
-        val vm = AuthViewModel(app, usuarioRepo)
+        val vm = AuthViewModel(app, usuarioRepo, mockk(relaxed = true))
         // Si compila y no lanza excepción, la inyección funciona.
         assert(vm != null)
     }

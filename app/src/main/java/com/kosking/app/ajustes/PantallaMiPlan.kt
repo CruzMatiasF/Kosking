@@ -1,15 +1,10 @@
 package com.kosking.app.ajustes
 
 import android.app.Activity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -48,6 +43,7 @@ fun PantallaMiPlan(
     val diasRestantes = localData.diasRestantesTrial
 
     LaunchedEffect(Unit) {
+        com.kosking.app.util.KoskingAnalytics.verPlanes()
         billingVm.setOnPurchaseConfirmed { purchaseToken ->
             localVm.activarPlan(purchaseToken)
         }
@@ -116,7 +112,7 @@ fun PantallaMiPlan(
                             Column {
                                 Text("Plan activo", fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                Text("TenÈs acceso completo. Gestion· tu suscripciÛn desde Google Play.",
+                                Text("Ten√©s acceso completo. Gestion√° tu suscripci√≥n desde Google Play.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
                             }
@@ -140,10 +136,10 @@ fun PantallaMiPlan(
                             Column {
                                 Text(
                                     if (diasRestantes <= 1) "Hoy vence tu prueba gratuita"
-                                    else "Prueba gratuita ∑ $diasRestantes dÌas restantes",
+                                    else "Prueba gratuita ¬∑ $diasRestantes d√≠as restantes",
                                     fontWeight = FontWeight.Bold
                                 )
-                                Text("Activ· el plan para no perder el acceso.",
+                                Text("Activ√° el plan para no perder el acceso.",
                                     style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -163,10 +159,10 @@ fun PantallaMiPlan(
                             Icon(Icons.Default.Lock, null,
                                 tint = MaterialTheme.colorScheme.onErrorContainer)
                             Column {
-                                Text("Tu prueba gratuita venciÛ",
+                                Text("Tu prueba gratuita venci√≥",
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onErrorContainer)
-                                Text("Activ· el plan para volver a usar todas las funciones.",
+                                Text("Activ√° el plan para volver a usar todas las funciones.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f))
                             }
@@ -183,13 +179,13 @@ fun PantallaMiPlan(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Prob· todo gratis por 90 dÌas",
+                        "Prob√° todo gratis por 90 d√≠as",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        "Sin tarjeta. Sin compromiso. Cancel·s cuando querÈs.",
+                        "Sin tarjeta. Sin compromiso. Cancel√°s cuando quer√©s.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -198,27 +194,18 @@ fun PantallaMiPlan(
                 }
             }
 
-            // -- Cards con scroll horizontal ----------------------------------
-            val pagerState = rememberPagerState(pageCount = { 2 })
-
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxWidth().height(480.dp)
-            ) { page ->
-            when (page) {
-            0 -> {
-                // Tarjeta Premium
+            // -- Tarjeta Premium ----------------------------------------------
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Card(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer
                     )
                 ) {
                     Column(
-                        modifier = Modifier.padding(24.dp).fillMaxHeight(),
-                        verticalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
                         // -- Contenido -----------------------------------------
                         Column {
@@ -236,7 +223,7 @@ fun PantallaMiPlan(
                                         shape = RoundedCornerShape(50.dp),
                                         color = MaterialTheme.colorScheme.primary
                                     ) {
-                                        Text(if (!trialYaUsado) "90 DÕAS GRATIS" else "RECOMENDADO",
+                                        Text(if (!trialYaUsado) "90 D√çAS GRATIS" else "RECOMENDADO",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onPrimary,
@@ -245,15 +232,15 @@ fun PantallaMiPlan(
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
-                            Text("Todo lo del gratis, m·s:",
+                            Text("Todo lo del gratis, m√°s:",
                                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer)
                             if (!tienePlan && !trialYaUsado) {
-                                Text("Probalo gratis ∑ despuÈs suscripciÛn mensual",
+                                Text("Probalo gratis ¬∑ despu√©s suscripci√≥n mensual",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
                             } else if (!tienePlan) {
-                                Text("SuscripciÛn mensual ∑ precio confirmado en Google Play",
+                                Text("Suscripci√≥n mensual ¬∑ precio confirmado en Google Play",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
                             }
@@ -287,7 +274,7 @@ fun PantallaMiPlan(
                                             Icon(Icons.Default.Star, null, Modifier.size(18.dp))
                                             Spacer(Modifier.width(8.dp))
                                             Text(
-                                                if (enTrial) "Activar plan ∑ no pierdas el acceso"
+                                                if (enTrial) "Activar plan ¬∑ no pierdas el acceso"
                                                 else "Activar plan premium",
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.SemiBold)
@@ -296,7 +283,10 @@ fun PantallaMiPlan(
                                 }
                                 else -> {
                                     Button(
-                                        onClick = { iniciandoTrial = true; localVm.iniciarTrial() },
+                                        onClick = {
+                                            iniciandoTrial = true
+                                            localVm.iniciarTrial(onError = { iniciandoTrial = false })
+                                        },
                                         enabled = !iniciandoTrial,
                                         modifier = Modifier.fillMaxWidth().height(52.dp),
                                         shape = RoundedCornerShape(14.dp)
@@ -305,7 +295,7 @@ fun PantallaMiPlan(
                                             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp,
                                                 color = MaterialTheme.colorScheme.onPrimary)
                                         } else {
-                                            Text("Prob· 90 dÌas gratis",
+                                            Text("Prob√° 90 d√≠as gratis",
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.SemiBold)
                                         }
@@ -324,7 +314,7 @@ fun PantallaMiPlan(
                             }
                             if (!tienePlan) {
                                 Spacer(Modifier.height(8.dp))
-                                Text("Pago seguro a travÈs de Google Play. Cancel·s cuando querÈs.",
+                                Text("Pago seguro a trav√©s de Google Play. Cancel√°s cuando quer√©s.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.55f),
                                     textAlign = TextAlign.Center,
@@ -334,19 +324,17 @@ fun PantallaMiPlan(
                     }
                 }
 
-            } // page 0
-            else -> {
-                // Tarjeta Gratis
+                // -- Tarjeta Gratis ------------------------------------------
                 Card(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 ) {
                     Column(
-                        modifier = Modifier.padding(24.dp).fillMaxHeight(),
-                        verticalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
                         // -- Contenido -----------------------------------------
                         Column {
@@ -354,12 +342,12 @@ fun PantallaMiPlan(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(4.dp))
-                            Text("$0 / mes ∑ para siempre",
+                            Text("$0 / mes ¬∑ para siempre",
                                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(16.dp))
                             FilaMiPlan("Hasta 5 clientes")
                             FilaMiPlan("Anotar y vender (ilimitado)")
-                            FilaMiPlan("Esc·ner de cÛdigo de barras")
+                            FilaMiPlan("Esc√°ner de c√≥digo de barras")
                             FilaMiPlan("Productos y cobros")
                             FilaMiPlan("Cuaderno del mes")
                             FilaMiPlan("PDF y comprobante por WhatsApp")
@@ -373,40 +361,17 @@ fun PantallaMiPlan(
                                 shape = RoundedCornerShape(14.dp),
                                 enabled = false
                             ) {
-                                Text(if (tienePlan) "Plan b·sico" else "Tu plan actual")
+                                Text(if (tienePlan) "Plan b√°sico" else "Tu plan actual")
                             }
                             Spacer(Modifier.height(8.dp))
-                            Text("Sin tarjeta requerida ∑ disponible siempre.",
+                            Text("Sin tarjeta requerida ¬∑ disponible siempre.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                                 textAlign = TextAlign.Center,
-                                minLines = 2,
                                 modifier = Modifier.fillMaxWidth())
                         }
                     }
                 }
-            } // else page 1
-            } // when(page)
-            } // HorizontalPager
-
-            // Dots indicador
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(2) { i ->
-                    Box(
-                        modifier = Modifier
-                            .size(if (i == pagerState.currentPage) 20.dp else 6.dp, 6.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (i == pagerState.currentPage) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant
-                            )
-                    )
-                }
-            }
             } // Column
         }
     }

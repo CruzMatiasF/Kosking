@@ -9,4 +9,6 @@ interface IClienteRepository {
     suspend fun actualizarCliente(cliente: Cliente)
     suspend fun eliminarCliente(clienteId: String, localId: String = "")
     suspend fun tieneMovimientos(clienteId: String): Boolean
+    suspend fun establecerPausados(clienteIds: List<String>, pausado: Boolean)
+    suspend fun estaPausado(clienteId: String): Boolean
 }

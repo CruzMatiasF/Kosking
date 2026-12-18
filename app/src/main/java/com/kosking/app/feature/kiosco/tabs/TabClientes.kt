@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kosking.app.dueno.ClientesViewModel
 import com.kosking.app.modelo.Cliente
+import com.kosking.app.modelo.LIMITE_CLIENTES_GRATIS
 import com.kosking.app.modelo.Movimiento
 import java.util.Calendar
 
@@ -235,7 +236,7 @@ fun TabClientes(
                 onDismissRequest = { mostrarDialogLimite = false },
                 icon = { Icon(Icons.Default.Star, null) },
                 title = { Text("Límite de clientes alcanzado") },
-                text = { Text("El plan gratuito permite hasta 5 clientes. Activá el plan premium para agregar clientes ilimitados.") },
+                text = { Text("El plan gratuito permite hasta $LIMITE_CLIENTES_GRATIS clientes con fiado. Activá el plan premium para agregar clientes ilimitados.") },
                 confirmButton = {
                     TextButton(onClick = { mostrarDialogLimite = false; onActivarPlan() }) {
                         Text("Ver planes")
@@ -246,12 +247,13 @@ fun TabClientes(
                 }
             )
         }
-        val limiteAlcanzado = !puedeUsarFeaturesPremium && clientes.size >= 5
+        val cantActivos = clientes.count { !it.pausado }
+        val limiteAlcanzado = !puedeUsarFeaturesPremium && cantActivos >= LIMITE_CLIENTES_GRATIS
         Column(
             horizontalAlignment = Alignment.End,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
         ) {
-            if (!puedeUsarFeaturesPremium && clientes.size in 1..5) {
+            if (!puedeUsarFeaturesPremium && cantActivos in 1..LIMITE_CLIENTES_GRATIS) {
                 Surface(
                     color = if (limiteAlcanzado) MaterialTheme.colorScheme.errorContainer
                             else MaterialTheme.colorScheme.surfaceVariant,
@@ -259,7 +261,7 @@ fun TabClientes(
                     modifier = Modifier.padding(bottom = 6.dp)
                 ) {
                     Text(
-                        "${clientes.size} de 5 clientes",
+                        "$cantActivos de $LIMITE_CLIENTES_GRATIS clientes",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (limiteAlcanzado) MaterialTheme.colorScheme.onErrorContainer
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -268,7 +270,12 @@ fun TabClientes(
                 }
             }
             FloatingActionButton(
-                onClick = { if (limiteAlcanzado) mostrarDialogLimite = true else onAgregarCliente() }
+                onClick = {
+                    if (limiteAlcanzado) {
+                        com.kosking.app.util.KoskingAnalytics.limiteClientesAlcanzado()
+                        mostrarDialogLimite = true
+                    } else onAgregarCliente()
+                }
             ) {
                 Icon(Icons.Default.PersonAdd, "Agregar cliente")
             }

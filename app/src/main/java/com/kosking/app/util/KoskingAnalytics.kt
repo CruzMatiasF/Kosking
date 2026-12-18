@@ -22,4 +22,15 @@ object KoskingAnalytics {
     fun clienteAgregado() = fa.logEvent("cliente_agregado", null)
 
     fun cobroRegistrado() = fa.logEvent("cobro_registrado", null)
+
+    // Embudo del plan: dónde se traba el usuario antes de pagar
+    fun limiteClientesAlcanzado() = fa.logEvent("limite_clientes", null)
+
+    fun verPlanes() = fa.logEvent("ver_planes", null)
+
+    fun trialIniciado() = fa.logEvent("trial_iniciado", null)
+
+    fun clientesElegidos() = fa.logEvent("clientes_elegidos", null)
+
+    fun planActivado() = fa.logEvent("plan_activado", null)
 }

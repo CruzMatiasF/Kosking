@@ -49,6 +49,9 @@ class LocalViewModel @Inject constructor(
     private val _cargandoInicial = MutableStateFlow(true)
     val cargandoInicial: StateFlow<Boolean> = _cargandoInicial
 
+    private val _errorCarga = MutableStateFlow(false)
+    val errorCarga: StateFlow<Boolean> = _errorCarga
+
     private val _localId = MutableStateFlow("")
     val localId: StateFlow<String> = _localId
 
@@ -78,8 +81,17 @@ class LocalViewModel @Inject constructor(
 
     fun cargarDatosSiNecesario(uid: String) {
         if (_localId.value.isNotBlank()) return
+        _cargandoInicial.value = true
+        _errorCarga.value = false
         viewModelScope.launch {
-            val usuario = try { usuarioRepo.obtenerUsuario(uid) } catch (_: Exception) { null }
+            val usuario = try {
+                usuarioRepo.obtenerUsuario(uid)
+            } catch (e: Exception) {
+                CrashLogger.log(e, "cargarDatosSiNecesario")
+                _errorCarga.value = true
+                _cargandoInicial.value = false
+                return@launch
+            }
             _nombreDueno.value = usuario?.nombre ?: ""
             if (usuario?.localId?.isNotBlank() == true) {
                 cargarDatos(usuario)
@@ -170,17 +182,21 @@ class LocalViewModel @Inject constructor(
     }
 
     fun cerrarSesion() {
+        _errorCarga.value = false
         _localId.value = ""
         localIdRepo.clear()
         _nombreLocal.value = ""
         _nombreDueno.value = ""
     }
 
-    fun iniciarTrial() {
+    fun iniciarTrial(onError: () -> Unit = {}) {
         viewModelScope.launch {
-            val localId = resolverLocalId() ?: return@launch
-            val local = localData.value ?: return@launch
-            if (local.trialVence != null) return@launch
+            val localId = resolverLocalId()
+            val local = localData.value
+            if (localId == null || local == null || local.trialVence != null) {
+                onError()
+                return@launch
+            }
             try {
                 val vence = com.google.firebase.Timestamp(
                     System.currentTimeMillis() / 1000 + 90L * 24 * 60 * 60, 0
@@ -189,8 +205,11 @@ class LocalViewModel @Inject constructor(
                     .collection("locales").document(localId)
                     .update("trialVence", vence)
                     .await()
+                com.kosking.app.util.KoskingAnalytics.trialIniciado()
             } catch (e: Exception) {
+                CrashLogger.log(e, "iniciarTrial")
                 _uiEvents.trySend(UiEvent.Snackbar("No se pudo activar la prueba. Intentá de nuevo."))
+                onError()
             }
         }
     }
@@ -201,6 +220,7 @@ class LocalViewModel @Inject constructor(
             .collection("locales").document(localId)
             .update("planPago", true, "purchaseToken", purchaseToken)
             .await()
+        com.kosking.app.util.KoskingAnalytics.planActivado()
     }
 
     suspend fun resolverLocalId(): String? {

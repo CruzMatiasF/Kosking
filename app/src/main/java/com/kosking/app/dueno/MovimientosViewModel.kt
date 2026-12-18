@@ -12,6 +12,7 @@ import javax.inject.Inject
 import com.kosking.app.modelo.ItemAnotado
 import com.kosking.app.modelo.Movimiento
 import com.kosking.app.modelo.Producto
+import com.kosking.app.datos.IClienteRepository
 import com.kosking.app.modelo.TipoMovimiento
 import com.kosking.app.modelo.Venta
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,6 +39,7 @@ class MovimientosViewModel @Inject constructor(
     private val movimientoRepo: IMovimientoRepository,
     private val productoRepo: IProductoRepository,
     private val localIdRepo: LocalIdRepository,
+    private val clienteRepo: IClienteRepository,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -175,6 +177,12 @@ class MovimientosViewModel @Inject constructor(
             try {
                 val uid = auth.currentUser?.uid ?: run { onError(); return@launch }
                 val localId = localIdRepo.localId.value.ifBlank { run { _uiEvents.trySend(UiEvent.Snackbar("Tu cuenta no tiene un local asignado. Contactá al administrador.")); onError(); return@launch } }
+                // Un cliente en pausa (fuera del cupo gratis) se ve y se cobra, pero no se le anota fiado.
+                if (tipo == TipoMovimiento.CARGO.valor && clienteRepo.estaPausado(clienteId)) {
+                    _uiEvents.trySend(UiEvent.Snackbar("Este cliente está en pausa. Pasá a Premium para volver a anotarle fiado."))
+                    onError()
+                    return@launch
+                }
                 val grupoId = java.util.UUID.randomUUID().toString()
                 val movs = items.map { (producto, monto, cantidad) ->
                     Movimiento(

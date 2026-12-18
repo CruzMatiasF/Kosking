@@ -34,6 +34,11 @@ service cloud.firestore {
       return localData(localId).get('planPago', false) == true;
     }
 
+    // El dueño marca el local como "eliminando" antes de borrar sus datos (eliminar cuenta).
+    function eliminando(localId) {
+      return localData(localId).get('eliminando', false) == true;
+    }
+
     function clienteCount(localId) {
       return localData(localId).get('clienteCount', 0);
     }
@@ -53,7 +58,7 @@ service cloud.firestore {
       allow read:   if isDueno(localId) || isEmpleado(localId) || isAdmin();
       allow create: if isAuth() && request.resource.data.duenoUid == uid();
       allow update: if isDueno(localId);
-      allow delete: if false;
+      allow delete: if isDueno(localId) && eliminando(localId);
     }
 
     match /usuarios/{userId} {
@@ -69,7 +74,7 @@ service cloud.firestore {
           && request.resource.data.empleadoLocalId == ''
           && request.resource.data.get('empleadoNombreLocal', '') == '')
       );
-      allow delete: if false;
+      allow delete: if isAuth() && uid() == userId;
     }
 
     match /clientes/{clienteId} {
@@ -86,7 +91,7 @@ service cloud.firestore {
       allow create: if tieneAcceso(request.resource.data.localId)
                       && request.resource.data.anotadoPorUid == uid();
       allow update: if isDueno(resource.data.localId);
-      allow delete: if false;
+      allow delete: if isDueno(resource.data.localId) && eliminando(resource.data.localId);
     }
 
     // Empleado solo puede crearse a sí mismo, con un código válido y no expirado
@@ -106,7 +111,7 @@ service cloud.firestore {
       // get: cualquier usuario auth puede leer un código por ID (necesario para validar antes de unirse)
       // list: solo el dueño puede listar/consultar los códigos de su local
       allow get:    if isAuth();
-      allow list:   if false;
+      allow list:   if isDueno(resource.data.localId);
       allow create: if isDueno(request.resource.data.localId);
       allow delete: if isDueno(resource.data.localId);
     }
@@ -125,9 +130,9 @@ service cloud.firestore {
     match /ventas/{ventaId} {
       allow read:   if tieneAcceso(resource.data.localId);
       allow create: if tieneAcceso(request.resource.data.localId)
-                      && request.resource.data.anotadoPorUid == uid();
+                      && request.resource.data.registradoPorUid == uid();
       allow update: if isDueno(resource.data.localId);
-      allow delete: if false;
+      allow delete: if isDueno(resource.data.localId) && eliminando(resource.data.localId);
     }
 
     function isAdmin() {

@@ -23,7 +23,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable
 fun PantallaCrearLocal(
     onLocalCreado: () -> Unit,
-    onAgregarPrimerCliente: () -> Unit = {},
     onVolver: (() -> Unit)? = null,
     vm: LocalViewModel = hiltViewModel()
 ) {
@@ -34,56 +33,6 @@ fun PantallaCrearLocal(
     }
     var nombre by remember { mutableStateOf("") }
     var direccion by remember { mutableStateOf("") }
-    var localCreado by remember { mutableStateOf(false) }
-
-    if (localCreado) {
-        // Mismo esquema que la Bienvenida: mensaje centrado arriba, botones abajo
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding()
-                .padding(horizontal = 32.dp)
-                .padding(bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Column(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text("🎉", style = MaterialTheme.typography.displayMedium)
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    "¡Tu local está listo!",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Ya podés anotar fiaditos, registrar pagos y ver el historial de cada cliente.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-            Button(
-                onClick = onAgregarPrimerCliente,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Text("Agregar mi primer cliente", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(8.dp))
-            TextButton(
-                onClick = onLocalCreado,
-                modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) {
-                Text("Explorar solo", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        return
-    }
 
     Scaffold(
         topBar = {
@@ -166,7 +115,7 @@ fun PantallaCrearLocal(
                     nombre = nombre.trim(),
                     tipo = "Kiosco",
                     direccion = direccion.trim(),
-                    onExito = { localCreado = true }
+                    onExito = onLocalCreado
                 )
             },
             enabled = !cargando && nombre.isNotBlank(),

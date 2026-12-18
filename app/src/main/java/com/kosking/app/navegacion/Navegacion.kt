@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.kosking.app.datos.PreferenciasRepository
 import com.kosking.app.datos.SesionState
+import com.google.firebase.auth.FirebaseAuth
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun KoskingNavHost(
@@ -44,7 +47,6 @@ fun KoskingNavHost(
     val sesionVm: SesionViewModel = viewModel(
         factory = SesionViewModel.Factory(localVm, empleadoVm)
     )
-    var abrirAgregarClienteEnHome by remember { mutableStateOf(false) }
 
     val sesion by sesionVm.sesion.collectAsState()
     val nombreUsuario by sesionVm.nombreUsuario.collectAsState()
@@ -86,7 +88,7 @@ fun KoskingNavHost(
                 },
                 onSaltar = {
                     PreferenciasRepository.marcarOnboardingVisto(context)
-                    nav.navigate(Rutas.LOGIN) {
+                    nav.navigate(Rutas.INICIO) {
                         popUpTo(Rutas.ONBOARDING) { inclusive = true }
                     }
                 }
@@ -104,6 +106,17 @@ fun KoskingNavHost(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) { CircularProgressIndicator() }
+                is SesionState.ErrorCarga -> PantallaErrorCarga(
+                    onReintentar = {
+                        FirebaseAuth.getInstance().currentUser?.uid
+                            ?.let { localVm.cargarDatosSiNecesario(it) }
+                    },
+                    onCerrarSesion = {
+                        empleadoVm.cerrarCuenta()
+                        localVm.cerrarSesion()
+                        nav.navigate(Rutas.INICIO) { popUpTo(0) { inclusive = true } }
+                    }
+                )
                 is SesionState.SinCuenta -> PantallaLogin(
                     onLoginExitoso = {
                         nav.navigate(Rutas.INICIO) { popUpTo(0) { inclusive = true } }
@@ -117,8 +130,6 @@ fun KoskingNavHost(
                 else -> PantallaHome(
                     abrirEscaner = abrirEscaner,
                     onEscanerConsumido = onEscanerConsumido,
-                    abrirAgregarCliente = abrirAgregarClienteEnHome,
-                    onAgregarClienteConsumido = { abrirAgregarClienteEnHome = false },
                     sesion = sesion,
                     localVm = localVm,
                     clientesVm = clientesVm,
@@ -140,21 +151,9 @@ fun KoskingNavHost(
             }
         }
 
-        composable(Rutas.LOGIN) {
-            PantallaLogin(
-                onLoginExitoso = { nav.popBackStack() },
-                onVolver = { nav.popBackStack() }
-            )
-        }
-
-
         composable(Rutas.CREAR_LOCAL) {
             PantallaCrearLocal(
                 onLocalCreado = { nav.popBackStack(Rutas.INICIO, inclusive = false) },
-                onAgregarPrimerCliente = {
-                    abrirAgregarClienteEnHome = true
-                    nav.popBackStack(Rutas.INICIO, inclusive = false)
-                },
                 onVolver = { nav.popBackStack(Rutas.INICIO, inclusive = false) },
                 vm = localVm
             )
@@ -194,3 +193,31 @@ fun KoskingNavHost(
     }
 }
 
+
+@Composable
+private fun PantallaErrorCarga(
+    onReintentar: () -> Unit,
+    onCerrarSesion: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            "No pudimos cargar tu cuenta",
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Revisá tu conexión a internet y volvé a intentar.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = onReintentar) { Text("Reintentar") }
+        TextButton(onClick = onCerrarSesion) { Text("Cerrar sesión") }
+    }
+}

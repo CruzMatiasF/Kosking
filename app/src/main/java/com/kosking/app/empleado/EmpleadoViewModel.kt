@@ -47,6 +47,9 @@ class EmpleadoViewModel @Inject constructor(
     private val _nombreEmpleado = MutableStateFlow("")
     val nombreEmpleado: StateFlow<String> = _nombreEmpleado
 
+    private val _cargandoEmpleo = MutableStateFlow(auth.currentUser?.let { !it.isAnonymous } ?: false)
+    val cargandoEmpleo: StateFlow<Boolean> = _cargandoEmpleo
+
     val tieneSession: StateFlow<Boolean> = _localId
         .map { it.isNotBlank() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
@@ -69,9 +72,11 @@ class EmpleadoViewModel @Inject constructor(
     private val authListener = FirebaseAuth.AuthStateListener { fa ->
         val user = fa.currentUser
         if (user != null && !user.isAnonymous) {
+            _cargandoEmpleo.value = true
             viewModelScope.launch { cargarEmpleoDeFirestore(user.uid) }
             escucharVinculacion(user.uid)
         } else {
+            _cargandoEmpleo.value = false
             vinculacionJob?.cancel()
             vinculacionJob = null
             _uid.value = ""
@@ -117,6 +122,7 @@ class EmpleadoViewModel @Inject constructor(
             val usuario = usuarioRepo.obtenerUsuario(uid)
             _nombreEmpleado.value = usuario?.nombre ?: auth.currentUser?.displayName ?: ""
         } catch (e: Exception) { CrashLogger.log(e, "cargarEmpleoDeFirestore") }
+        finally { _cargandoEmpleo.value = false }
     }
 
     fun verificarCodigo(codigo: String, onExito: () -> Unit) {
@@ -206,10 +212,9 @@ class EmpleadoViewModel @Inject constructor(
         }
     }
 
-    /** Cierra la cuenta completa de Firebase. Solo llamar desde "Cerrar sesión" en TabMas. */
+    /** Cierra la cuenta de Firebase sin desvincular al empleado de su local. */
     fun cerrarCuenta() {
-        cerrarSesion()
-        viewModelScope.launch { auth.signOut() }
+        auth.signOut()
     }
 
 

@@ -10,6 +10,7 @@ import com.kosking.app.datos.LocalIdRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import com.kosking.app.modelo.Cliente
+import com.kosking.app.modelo.LIMITE_CLIENTES_GRATIS
 import com.kosking.app.modelo.Movimiento
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -53,6 +54,44 @@ class ClientesViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /** Clientes con fiado habilitado (los que cuentan para el límite del plan gratis). */
+    val activos: StateFlow<List<Cliente>> = clientes
+        .map { lista -> lista.filter { !it.pausado } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /**
+     * El kiosco eligió estos clientes para seguir fiando en el plan gratis:
+     * el resto queda en pausa (se ve y se cobra, pero no se le anota más).
+     */
+    fun elegirClientesActivos(idsElegidos: Set<String>, onExito: () -> Unit = {}) {
+        if (idsElegidos.size > LIMITE_CLIENTES_GRATIS) return
+        viewModelScope.launch {
+            _cargando.value = true
+            try {
+                val todos = clientes.value
+                clienteRepo.establecerPausados(todos.filter { it.id !in idsElegidos && !it.pausado }.map { it.id }, true)
+                clienteRepo.establecerPausados(todos.filter { it.id in idsElegidos && it.pausado }.map { it.id }, false)
+                com.kosking.app.util.KoskingAnalytics.clientesElegidos()
+                onExito()
+            } catch (e: Exception) {
+                CrashLogger.log(e, "elegirClientesActivos")
+                _uiEvents.trySend(UiEvent.Snackbar("No se pudo guardar tu elección. Intentá de nuevo."))
+            } finally {
+                _cargando.value = false
+            }
+        }
+    }
+
+    /** Con plan Premium o prueba activa no hay límite: se reactivan todos los clientes en pausa. */
+    fun reactivarPausados() {
+        val pausados = clientes.value.filter { it.pausado }.map { it.id }
+        if (pausados.isEmpty()) return
+        viewModelScope.launch {
+            try { clienteRepo.establecerPausados(pausados, false) }
+            catch (e: Exception) { CrashLogger.log(e, "reactivarPausados") }
+        }
+    }
+
     val totalDeuda: StateFlow<Double> = clientes
         .map { lista -> lista.sumOf { it.deudaTotal } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
@@ -70,7 +109,7 @@ class ClientesViewModel @Inject constructor(
         puedeUsarFeaturesPremium: Boolean = false,
         onExito: () -> Unit
     ) {
-        if (!puedeUsarFeaturesPremium && clientes.value.size >= 5) {
+        if (!puedeUsarFeaturesPremium && activos.value.size >= LIMITE_CLIENTES_GRATIS) {
             _uiEvents.trySend(UiEvent.LimiteClientesAlcanzado)
             return
         }

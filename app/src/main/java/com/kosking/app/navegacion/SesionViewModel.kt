@@ -40,13 +40,20 @@ class SesionViewModel(
         .flatMapLatest { user ->
             if (user == null) flowOf(SesionState.SinCuenta)
             else combine(
-                combine(_nombreUsuario, localVm.localId, localVm.cargandoInicial) { n, d, c -> Triple(n, d, c) },
+                combine(
+                    _nombreUsuario,
+                    localVm.localId,
+                    combine(localVm.cargandoInicial, localVm.errorCarga) { c, e -> c to e }
+                ) { n, d, estado -> Triple(n, d, estado) },
                 empleadoVm.tieneSession,
                 empleadoVm.localId,
                 empleadoVm.puedeVerDeuda,
-            ) { (nombre, duenoLocalId, cargando), esEmpleado, empleadoLocalId, puedeVerDeuda ->
+                empleadoVm.cargandoEmpleo,
+            ) { (nombre, duenoLocalId, estadoCarga), esEmpleado, empleadoLocalId, puedeVerDeuda, cargandoEmpleo ->
+                val (cargando, errorCarga) = estadoCarga
                 when {
-                    cargando -> SesionState.Cargando
+                    cargando || cargandoEmpleo -> SesionState.Cargando
+                    errorCarga && duenoLocalId.isBlank() -> SesionState.ErrorCarga
                     esEmpleado && empleadoLocalId.isNotBlank() ->
                         SesionState.Empleado(nombre, empleadoLocalId, puedeVerDeuda)
                     duenoLocalId.isNotBlank() -> SesionState.Dueno(nombre, duenoLocalId)

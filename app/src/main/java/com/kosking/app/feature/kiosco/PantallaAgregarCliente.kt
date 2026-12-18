@@ -38,7 +38,10 @@ fun PantallaAgregarCliente(
     var mostrarDialogLimite by remember { mutableStateOf(false) }
 
     vm.uiEvents.collectAsEffect { event ->
-        if (event is UiEvent.LimiteClientesAlcanzado) mostrarDialogLimite = true
+        if (event is UiEvent.LimiteClientesAlcanzado) {
+            com.kosking.app.util.KoskingAnalytics.limiteClientesAlcanzado()
+            mostrarDialogLimite = true
+        }
     }
 
     Scaffold(

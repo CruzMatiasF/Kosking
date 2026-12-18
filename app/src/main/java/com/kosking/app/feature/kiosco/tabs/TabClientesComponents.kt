@@ -118,7 +118,7 @@ internal fun CardCliente(
     }
 
     val accentColor = when {
-        !cliente.habilitado -> MaterialTheme.colorScheme.outlineVariant
+        !cliente.habilitado || cliente.pausado -> MaterialTheme.colorScheme.outlineVariant
         cliente.limiteCredito > 0 && cliente.deudaTotal > cliente.limiteCredito -> MaterialTheme.colorScheme.error
         cliente.deudaTotal > 300 -> MaterialTheme.colorScheme.error
         cliente.deudaTotal > 50 -> MaterialTheme.colorScheme.secondary
@@ -172,7 +172,7 @@ internal fun CardCliente(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 val avatarBg = when {
-                    !cliente.habilitado -> MaterialTheme.colorScheme.surfaceVariant
+                    !cliente.habilitado || cliente.pausado -> MaterialTheme.colorScheme.surfaceVariant
                     cliente.deudaTotal > 0 -> accentColor.copy(alpha = 0.18f)
                     else -> MaterialTheme.colorScheme.primaryContainer
                 }
@@ -199,6 +199,13 @@ internal fun CardCliente(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
+                if (cliente.pausado) {
+                    Text(
+                        "En pausa",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 if (cliente.deudaTotal > 0 && cliente.habilitado) {
                     Text(
                         "$${"%.0f".format(cliente.deudaTotal)}",

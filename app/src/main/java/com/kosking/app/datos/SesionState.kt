@@ -11,6 +11,12 @@ sealed class SesionState {
         override val localId = ""
     }
 
+    /** Hay cuenta pero no se pudieron leer sus datos (sin conexión). */
+    object ErrorCarga : SesionState() {
+        override val nombre = ""
+        override val localId = ""
+    }
+
     /** No hay cuenta Firebase activa (usuario anónimo o sin login). */
     object SinCuenta : SesionState() {
         override val nombre = ""
@@ -33,7 +39,7 @@ sealed class SesionState {
     data class Dueno(override val nombre: String, override val localId: String) : SesionState()
 
     // ── Helpers para evitar when en la UI ─────────────────────────────────
-    val estaLogueado get() = this !is SinCuenta && this !is Cargando
+    val estaLogueado get() = this !is SinCuenta && this !is Cargando && this !is ErrorCarga
     val esDueno get() = this is Dueno
     val esEmpleado get() = this is Empleado
     val tienePanel get() = this is Dueno || this is Empleado

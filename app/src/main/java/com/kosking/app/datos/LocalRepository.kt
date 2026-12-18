@@ -17,8 +17,19 @@ object LocalRepository : ILocalRepository {
         db.collection("locales").document(local.id).set(local).await()
     }
 
+    /**
+     * Solo toca los datos editables. No se reescribe el documento entero: así no se borran campos que
+     * no están en el modelo (como purchaseToken) ni se pisan el plan y la prueba con una copia vieja.
+     */
     override suspend fun actualizarLocal(local: Local) {
-        db.collection("locales").document(local.id).set(local).await()
+        db.collection("locales").document(local.id).update(
+            mapOf(
+                "nombre" to local.nombre,
+                "direccion" to local.direccion,
+                "telefono" to local.telefono,
+                "categorias" to local.categorias.map { mapOf("nombre" to it.nombre) },
+            )
+        ).await()
     }
 
     override fun localFlow(localId: String): Flow<Local?> = callbackFlow {

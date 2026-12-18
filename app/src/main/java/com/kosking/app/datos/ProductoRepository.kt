@@ -70,9 +70,9 @@ object ProductoRepository : IProductoRepository {
     }
 
     override suspend fun editarProducto(productoId: String, nombre: String, precio: Double, categoria: String, imagenUrl: String?, codigoBarras: String, detalle: String, unidadVenta: String) {
-        val updates = mutableMapOf<String, Any>("nombre" to nombre, "ultimoPrecio" to precio, "categoria" to categoria, "detalle" to detalle, "unidadVenta" to unidadVenta)
+        // El código de barras se guarda siempre: si el dueño lo borró en el formulario, tiene que quedar vacío.
+        val updates = mutableMapOf<String, Any>("nombre" to nombre, "ultimoPrecio" to precio, "categoria" to categoria, "detalle" to detalle, "unidadVenta" to unidadVenta, "codigoBarras" to codigoBarras)
         if (imagenUrl != null) updates["imagenUrl"] = imagenUrl
-        if (codigoBarras.isNotBlank()) updates["codigoBarras"] = codigoBarras
         db.collection("productos").document(productoId).update(updates).await()
     }
 

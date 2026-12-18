@@ -75,7 +75,9 @@ class ProductosViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             localData.first { it != null }?.let { local ->
-                if (!categoriasInicializadas && local.categorias.isEmpty()) {
+                // Solo el dueño puede editar el local: a un empleado las reglas se lo rechazarían.
+                val esDueno = local.duenoUid.isNotBlank() && local.duenoUid == auth.currentUser?.uid
+                if (esDueno && !categoriasInicializadas && local.categorias.isEmpty()) {
                     categoriasInicializadas = true
                     val predefinidas = listOf(
                         "Bebidas con gas", "Agua y jugos", "Lácteos", "Fiambres y quesos",

@@ -505,7 +505,7 @@ fun PantallaEscaner(
             title = { Text("Producto no encontrado") },
             text = {
                 Text(
-                    "Este producto no está en tu catálogo. Agregalo desde la pestaña Productos.",
+                    "Este producto no está en el catálogo del local. Se carga desde la pestaña Productos, y eso lo hace el dueño.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             },

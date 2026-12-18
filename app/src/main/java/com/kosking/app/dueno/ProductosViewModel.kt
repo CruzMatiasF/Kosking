@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import com.kosking.app.util.UiEvent
 
 @HiltViewModel
@@ -109,15 +110,17 @@ class ProductosViewModel @Inject constructor(
                 val targetId = productoId ?: productoRepo.nuevoProductoId()
                 val imagenUrl: String? = when {
                     imagenUri == Uri.EMPTY -> ""
-                    imagenUri != null -> try { productoRepo.subirImagenProducto(localId, targetId, imagenUri) }
+                    imagenUri != null -> try { withTimeoutOrNull(8_000) { productoRepo.subirImagenProducto(localId, targetId, imagenUri) } }
                         catch (e: Exception) { CrashLogger.log(e, "subirImagenProducto"); null }
                     imagenUrlCatalogo.isNotBlank() -> imagenUrlCatalogo
                     else -> null
                 }
+                // Firestore guarda primero en el celular y sincroniza después: si no hay señal, esperar la
+                // confirmación del servidor dejaría el botón girando. Pasados 4 s se da por guardado (sube al volver la conexión).
                 if (productoId != null) {
-                    productoRepo.editarProducto(productoId, nombre, precio, categoria, imagenUrl, codigoBarras, detalle, unidadVenta)
+                    withTimeoutOrNull(4_000) { productoRepo.editarProducto(productoId, nombre, precio, categoria, imagenUrl, codigoBarras, detalle, unidadVenta) }
                 } else {
-                    productoRepo.upsertProducto(localId, nombre, precio, categoria, imagenUrl ?: "", targetId, codigoBarras, detalle, unidadVenta)
+                    withTimeoutOrNull(4_000) { productoRepo.upsertProducto(localId, nombre, precio, categoria, imagenUrl ?: "", targetId, codigoBarras, detalle, unidadVenta) }
                     com.kosking.app.util.KoskingAnalytics.productoAgregado(desdeCatalogo = imagenUrlCatalogo.isNotBlank())
                 }
                 onExito()

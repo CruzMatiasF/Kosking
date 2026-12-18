@@ -1,6 +1,7 @@
 package com.kosking.app.feature.kiosco.tabs
 
 import android.net.Uri
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -88,17 +89,20 @@ fun TabProductos(
     var editando by remember { mutableStateOf<Producto?>(null) }
     var ultimaEdicion by remember { mutableStateOf<Producto?>(null) }
     var resultadoGuardado by remember { mutableStateOf<Boolean?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scopeAviso = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(resultadoGuardado) {
         if (resultadoGuardado == true) {
             kotlinx.coroutines.delay(1800)
             resultadoGuardado = null
             mostrarDialog = false  // auto-cerrar tras guardar exitosamente
+            // En otro scope: al poner resultadoGuardado en null este efecto se reinicia y cancelaría el aviso
+            scopeAviso.launch { snackbarHostState.showSnackbar("Producto guardado") }
         } else if (resultadoGuardado == false) {
             kotlinx.coroutines.delay(2500)
             resultadoGuardado = null
         }
     }
-    val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(mostrarDialogExterno) {
         if (mostrarDialogExterno) { editando = null; mostrarDialog = true }
     }

@@ -90,7 +90,7 @@ class MovimientosViewModelTest {
             Movimiento(id = "m1", clienteId = clienteId, tipo = "cargo", monto = 100.0),
             Movimiento(id = "m2", clienteId = clienteId, tipo = "pago", monto = 50.0),
         )
-        every { movimientoRepo.movimientosClienteFlow(clienteId) } returns flowOf(movs)
+        every { movimientoRepo.movimientosClienteFlow(any(), clienteId) } returns flowOf(movs)
 
         val vm = MovimientosViewModel(movimientoRepo, productoRepo, localIdRepo, clienteRepo)
 

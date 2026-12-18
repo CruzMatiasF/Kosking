@@ -3,6 +3,7 @@ package com.kosking.app.dueno
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kosking.app.util.CrashLogger
+import com.kosking.app.datos.CodigoEnUsoException
 import com.kosking.app.datos.IEmpleadoRepository
 import com.kosking.app.datos.ILocalRepository
 import com.kosking.app.datos.LocalIdRepository
@@ -77,9 +78,17 @@ class EquipoViewModel @Inject constructor(
             _cargando.value = true
             try {
                 val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-                val codigo = (1..6).map { chars.random() }.joinToString("")
-                empleadoRepo.guardarCodigoEmpleado(localId, nombreLocal, codigo)
-                onExito(codigo)
+                var codigo: String? = null
+                repeat(5) {
+                    if (codigo != null) return@repeat
+                    val candidato = (1..6).map { chars.random() }.joinToString("")
+                    try {
+                        empleadoRepo.guardarCodigoEmpleado(localId, nombreLocal, candidato)
+                        codigo = candidato
+                    } catch (_: CodigoEnUsoException) { /* se genera otro */ }
+                }
+                val generado = codigo ?: error("No se pudo generar un código libre")
+                onExito(generado)
             } catch (e: Exception) {
                 CrashLogger.log(e, "generarCodigoEmpleado")
                 _uiEvents.trySend(UiEvent.Snackbar("No se pudo generar el código"))

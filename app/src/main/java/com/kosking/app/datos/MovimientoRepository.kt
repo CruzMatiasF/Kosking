@@ -35,9 +35,11 @@ object MovimientoRepository : IMovimientoRepository {
         db.collection("movimientos").document(id).get().await()
             .toObject(Movimiento::class.java)
 
-    override fun movimientosClienteFlow(clienteId: String): Flow<List<Movimiento>> = callbackFlow {
+    override fun movimientosClienteFlow(localId: String, clienteId: String): Flow<List<Movimiento>> = callbackFlow {
         val desde180dias = Timestamp(System.currentTimeMillis() / 1000 - 180 * 86400L, 0)
         val sub = db.collection("movimientos")
+            // localId va en la consulta porque las reglas lo exigen para autorizar la lectura
+            .whereEqualTo("localId", localId)
             .whereEqualTo("clienteId", clienteId)
             .whereGreaterThan("fecha", desde180dias)
             .orderBy("fecha", Query.Direction.DESCENDING)

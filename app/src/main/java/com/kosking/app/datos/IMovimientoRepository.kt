@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 interface IMovimientoRepository {
     fun movimientosLocalFlow(localId: String, diasAtras: Int = 90): Flow<List<Movimiento>>
     suspend fun obtenerMovimiento(id: String): Movimiento?
-    fun movimientosClienteFlow(clienteId: String): Flow<List<Movimiento>>
+    fun movimientosClienteFlow(localId: String, clienteId: String): Flow<List<Movimiento>>
     suspend fun agregarMovimientos(movimientos: List<Movimiento>)
     suspend fun registrarVenta(venta: Venta)
     fun ventasLocalFlow(localId: String, diasAtras: Int = 7): Flow<List<Venta>>

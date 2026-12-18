@@ -52,8 +52,8 @@ class LocalViewModel @Inject constructor(
     private val _errorCarga = MutableStateFlow(false)
     val errorCarga: StateFlow<Boolean> = _errorCarga
 
-    private val _localId = MutableStateFlow("")
-    val localId: StateFlow<String> = _localId
+    /** Única fuente del localId de la sesión: la comparten todos los ViewModels. */
+    val localId: StateFlow<String> = localIdRepo.localId
 
     private val _nombreLocal = MutableStateFlow("")
     val nombreLocal: StateFlow<String> = _nombreLocal
@@ -61,13 +61,13 @@ class LocalViewModel @Inject constructor(
     private val _nombreDueno = MutableStateFlow("")
     val nombreDueno: StateFlow<String> = _nombreDueno
 
-    val localData: StateFlow<Local?> = _localId
+    val localData: StateFlow<Local?> = localId
         .flatMapLatest { id ->
             if (id.isNotBlank()) localRepo.localFlow(id) else flowOf(null)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    val tieneSession: StateFlow<Boolean> = _localId
+    val tieneSession: StateFlow<Boolean> = localId
         .map { it.isNotBlank() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
@@ -80,7 +80,7 @@ class LocalViewModel @Inject constructor(
     }
 
     fun cargarDatosSiNecesario(uid: String) {
-        if (_localId.value.isNotBlank()) return
+        if (localIdRepo.localId.value.isNotBlank()) return
         _cargandoInicial.value = true
         _errorCarga.value = false
         viewModelScope.launch {
@@ -104,7 +104,6 @@ class LocalViewModel @Inject constructor(
     private suspend fun cargarDatos(usuario: com.kosking.app.modelo.Usuario) {
         _nombreDueno.value = usuario.nombre
         if (usuario.localId.isNotBlank()) {
-            _localId.value = usuario.localId
             localIdRepo.set(usuario.localId)
         }
         _cargandoInicial.value = false
@@ -132,7 +131,6 @@ class LocalViewModel @Inject constructor(
                     SetOptions.merge()
                 )
                 batch.commit().await()
-                _localId.value = localId
                 localIdRepo.set(localId)
                 _nombreLocal.value = nombre
                 onExito()
@@ -172,8 +170,7 @@ class LocalViewModel @Inject constructor(
     }
 
     fun inicializarDesdeEmpleado(localId: String, nombreEmpleado: String = "") {
-        if (_localId.value.isBlank()) {
-            _localId.value = localId
+        if (localIdRepo.localId.value.isBlank()) {
             localIdRepo.set(localId)
         }
         if (nombreEmpleado.isNotBlank()) {
@@ -183,7 +180,6 @@ class LocalViewModel @Inject constructor(
 
     fun cerrarSesion() {
         _errorCarga.value = false
-        _localId.value = ""
         localIdRepo.clear()
         _nombreLocal.value = ""
         _nombreDueno.value = ""
@@ -224,7 +220,7 @@ class LocalViewModel @Inject constructor(
     }
 
     suspend fun resolverLocalId(): String? {
-        val existing = _localId.value
+        val existing = localIdRepo.localId.value
         if (existing.isNotBlank()) return existing
         val uid = auth.currentUser?.uid ?: run {
             _uiEvents.trySend(UiEvent.Snackbar("Sesión no válida. Cerrá y volvé a abrir la app."))
@@ -232,7 +228,6 @@ class LocalViewModel @Inject constructor(
         }
         val usuario = try { usuarioRepo.obtenerUsuario(uid) } catch (_: Exception) { null }
         if (usuario?.localId?.isNotBlank() == true) {
-            _localId.value = usuario.localId
             localIdRepo.set(usuario.localId)
             return usuario.localId
         }

@@ -84,7 +84,7 @@ class MovimientosViewModel @Inject constructor(
 
     val movimientosDetalle: StateFlow<List<Movimiento>> = _detalleClienteId
         .flatMapLatest { id ->
-            if (id.isNotBlank()) movimientoRepo.movimientosClienteFlow(id)
+            if (id.isNotBlank()) movimientoRepo.movimientosClienteFlow(localIdRepo.localId.value, id)
             else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -96,7 +96,7 @@ class MovimientosViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 withTimeoutOrNull(8_000) {
-                    movimientoRepo.movimientosClienteFlow(clienteId).first()
+                    movimientoRepo.movimientosClienteFlow(localIdRepo.localId.value, clienteId).first()
                 }
                 if (_detalleClienteId.value != clienteId) return@launch
                 _detalleLoaded.value = true

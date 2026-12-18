@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "kosking-dev"
+    "default": "kosking-dev",
+    "dev": "kosking-dev",
+    "prod": "kosking-prod"
   }
 }

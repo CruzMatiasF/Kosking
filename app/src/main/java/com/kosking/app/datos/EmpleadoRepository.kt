@@ -40,21 +40,22 @@ object EmpleadoRepository : IEmpleadoRepository {
     }
 
     override suspend fun verificarCodigoEmpleado(codigo: String): Triple<String, String, String>? {
-        val snap = db.collection("codigosEmpleado")
-            .whereEqualTo("codigo", codigo)
-            .get().await()
+        // El código es el id del documento: se consulta con get (las reglas no dejan listar los códigos).
+        val id = codigo.trim().uppercase()
+        if (id.isEmpty() || "/" in id) return null
+        val doc = db.collection("codigosEmpleado").document(id).get().await()
         val expiryMs = 60L * 60 * 1000
-        val doc = snap.documents.firstOrNull { doc ->
-            doc.getBoolean("usado") == false &&
+        val vigente = doc.exists() && doc.getBoolean("usado") == false &&
             (doc.getLong("creadoEn")?.let { System.currentTimeMillis() - it < expiryMs } ?: true)
-        } ?: return null
+        if (!vigente) return null
         val localId = doc.getString("localId")?.takeIf { it.isNotBlank() } ?: return null
         val nombreLocal = doc.getString("nombreLocal") ?: ""
         return Triple(localId, doc.id, nombreLocal)
     }
 
     override suspend fun vincularEmpleado(uid: String, localId: String, codigoDocId: String, nombre: String, nombreLocal: String) {
-        val empleadoRef = db.collection("empleados").document()
+        // Id fijo: las reglas reconocen al empleado por este documento.
+        val empleadoRef = db.collection("empleados").document("${localId}_$uid")
         val codigoRef = db.collection("codigosEmpleado").document(codigoDocId)
         val usuarioRef = db.collection("usuarios").document(uid)
         val empleado = Empleado(
@@ -81,12 +82,14 @@ object EmpleadoRepository : IEmpleadoRepository {
     }
 
     override suspend fun guardarCodigoEmpleado(localId: String, nombreLocal: String, codigo: String) {
+        val nuevoRef = db.collection("codigosEmpleado").document(codigo)
+        // El código es el id del documento: si ya existe (de cualquier local) hay que generar otro.
+        if (nuevoRef.get().await().exists()) throw CodigoEnUsoException()
         val viejos = db.collection("codigosEmpleado")
             .whereEqualTo("localId", localId)
             .get().await()
         val batch = db.batch()
         viejos.documents.forEach { batch.delete(it.reference) }
-        val nuevoRef = db.collection("codigosEmpleado").document()
         batch.set(nuevoRef, mapOf(
             "localId" to localId,
             "nombreLocal" to nombreLocal,
@@ -109,3 +112,6 @@ object EmpleadoRepository : IEmpleadoRepository {
         batch.commit().await()
     }
 }
+
+/** El código generado ya lo usa otro documento: hay que generar uno nuevo. */
+class CodigoEnUsoException : Exception()

@@ -17,6 +17,7 @@ data class Local(
     val direccion: String = "",
     val categorias: List<CategoriaLocal> = emptyList(),
     val planPago: Boolean = false,
+    val purchaseToken: String = "",
     val trialVence: Timestamp? = null,
 )
 

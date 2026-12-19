@@ -44,7 +44,7 @@ class LocalViewModelTest {
         usuarioRepo = mockk(relaxed = true)
         localIdRepo = LocalIdRepository()
         val ctx = mockk<android.content.Context>(relaxed = true)
-        vm = LocalViewModel(ctx, localRepo, usuarioRepo, localIdRepo)
+        vm = LocalViewModel(ctx, localRepo, usuarioRepo, localIdRepo, mockk(relaxed = true))
     }
 
     @After

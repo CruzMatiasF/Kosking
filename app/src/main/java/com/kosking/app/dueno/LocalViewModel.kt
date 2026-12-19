@@ -14,6 +14,7 @@ import com.kosking.app.datos.IUsuarioRepository
 import com.kosking.app.datos.LocalIdRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import com.kosking.app.billing.BillingManager
 import com.kosking.app.modelo.Local
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -36,6 +37,7 @@ class LocalViewModel @Inject constructor(
     private val localRepo: ILocalRepository,
     private val usuarioRepo: IUsuarioRepository,
     private val localIdRepo: LocalIdRepository,
+    private val billingManager: BillingManager,
 ) : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -68,11 +70,36 @@ class LocalViewModel @Inject constructor(
         .map { it.isNotBlank() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    private var suscripcionRevisada = false
+
     init {
         viewModelScope.launch {
             localData.collect { local ->
-                if (local != null) _nombreLocal.value = local.nombre
+                if (local == null) return@collect
+                _nombreLocal.value = local.nombre
+                // Solo el dueño: el empleado no tiene la compra en su cuenta de Google.
+                // Solo planes comprados: un planPago sin token (dado a mano) no se toca.
+                val esDueno = local.duenoUid == auth.currentUser?.uid
+                if (!suscripcionRevisada && esDueno && local.planPago && local.purchaseToken.isNotBlank()) {
+                    suscripcionRevisada = true
+                    revisarSuscripcion(localId.value)
+                }
             }
+        }
+    }
+
+    /** Si Google Play ya no tiene la suscripción activa (cancelada y vencida), apaga el plan. */
+    private suspend fun revisarSuscripcion(localId: String) {
+        if (localId.isBlank()) return
+        try {
+            if (billingManager.suscripcionActiva() == false) {
+                FirebaseFirestore.getInstance()
+                    .collection("locales").document(localId)
+                    .update("planPago", false)
+                    .await()
+            }
+        } catch (e: Exception) {
+            CrashLogger.log(e, "revisarSuscripcion")
         }
     }
 

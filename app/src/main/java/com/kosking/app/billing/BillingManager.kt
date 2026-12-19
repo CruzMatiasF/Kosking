@@ -124,6 +124,18 @@ class BillingManager @Inject constructor(
         }
     }
 
+    /** true/false si Google Play respondió; null si no se pudo consultar (sin conexión, etc.). */
+    suspend fun suscripcionActiva(): Boolean? {
+        if (!conectar()) return null
+        val result = billingClient.queryPurchasesAsync(
+            QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
+        )
+        if (result.billingResult.responseCode != BillingClient.BillingResponseCode.OK) return null
+        return result.purchasesList.any {
+            it.purchaseState == Purchase.PurchaseState.PURCHASED && PRODUCT_ID_PLAN in it.products
+        }
+    }
+
     private suspend fun handlePurchase(purchase: Purchase) {
         if (!purchase.isAcknowledged) {
             val ackParams = AcknowledgePurchaseParams.newBuilder()

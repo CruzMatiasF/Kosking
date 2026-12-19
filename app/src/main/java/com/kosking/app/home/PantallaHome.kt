@@ -23,6 +23,7 @@ import com.kosking.app.feature.kiosco.NavDueno
 import com.kosking.app.feature.kiosco.PantallaHistorialVentas
 import com.kosking.app.feature.kiosco.PantallaAgregarCliente
 import com.kosking.app.feature.kiosco.PantallaElegirClientes
+import com.kosking.app.feature.kiosco.PantallaLocalSinPlan
 import com.kosking.app.modelo.LIMITE_CLIENTES_GRATIS
 import com.kosking.app.feature.kiosco.detalle.PantallaDetalleCliente
 import com.kosking.app.feature.kiosco.detalle.PantallaDetalleMovimiento
@@ -163,6 +164,11 @@ fun PantallaHome(
             onConfirmar = { ids -> clientesVm.elegirClientesActivos(ids) },
             onVerPlanes = { vistaExtra = VistaExtra.MiPlan }
         )
+    }
+
+    // El equipo es parte de Premium: si el local no tiene plan ni prueba activa, el empleado no puede usar la app.
+    if (esEmpleado && localData != null && !premium) {
+        PantallaLocalSinPlan(onCerrarSesion = onCerrarSesionCuenta)
     }
 
     BackHandler(enabled = vistaDueno !is NavDueno.Panel) {

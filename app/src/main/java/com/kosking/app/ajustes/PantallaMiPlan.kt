@@ -247,7 +247,7 @@ fun PantallaMiPlan(
                             Spacer(Modifier.height(16.dp))
                             FilaMiPlan("Clientes ilimitados", onPrimary = true)
                             FilaMiPlan("Equipo ilimitado de empleados", onPrimary = true)
-                            FilaMiPlan("Notificaciones resumen nocturno", onPrimary = true)
+                            FilaMiPlan("Resumen nocturno (próximamente)", onPrimary = true)
                         }
 
                         // -- Acciones (siempre al fondo) -----------------------

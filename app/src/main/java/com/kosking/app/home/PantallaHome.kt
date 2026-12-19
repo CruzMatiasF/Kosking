@@ -300,7 +300,6 @@ fun PantallaHome(
                             productos = productos,
                             cargando = cargandoProd,
                             productosListos = productosListos,
-                            tieneLocal = esDueno || esEmpleado,
                             esEmpleado = esEmpleado,
                             vm = productosVm,
                             onGuardar = { nombre, precio, categoria, productoId, uri, codigoBarras, detalle, unidadVenta, imagenUrlCatalogo, onExito, onError ->

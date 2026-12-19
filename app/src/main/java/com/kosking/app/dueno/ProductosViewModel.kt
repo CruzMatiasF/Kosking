@@ -60,8 +60,7 @@ class ProductosViewModel @Inject constructor(
 
     val productos: StateFlow<List<Producto>> = localIdRepo.localId
         .flatMapLatest { id ->
-            val effectiveId = id.ifBlank { auth.currentUser?.uid ?: "" }
-            if (effectiveId.isNotBlank()) productoRepo.productosFlow(effectiveId) else flowOf(emptyList())
+            if (id.isNotBlank()) productoRepo.productosFlow(id) else flowOf(emptyList())
         }
         .map { lista ->
             _productosListos.value = true
@@ -101,7 +100,8 @@ class ProductosViewModel @Inject constructor(
             localIdRepo.set(usuario.localId)
             return usuario.localId
         }
-        return uid
+        _uiEvents.trySend(UiEvent.Snackbar("Primero creá tu local o unite con un código."))
+        return null
     }
 
     fun guardarProducto(nombre: String, precio: Double, productoId: String?, categoria: String = "", imagenUri: Uri? = null, codigoBarras: String = "", detalle: String = "", unidadVenta: String = "", imagenUrlCatalogo: String = "", onExito: () -> Unit = {}, onError: () -> Unit = {}) {

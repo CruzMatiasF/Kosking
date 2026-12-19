@@ -36,8 +36,6 @@ object CuentaRepository : ICuentaRepository {
     }
 
     override suspend fun eliminarDatosUsuario(uid: String) {
-        // Productos creados antes de tener local usan el uid como localId.
-        borrarPorLocalId("productos", uid)
         db.collection("usuarios").document(uid).delete().await()
     }
 

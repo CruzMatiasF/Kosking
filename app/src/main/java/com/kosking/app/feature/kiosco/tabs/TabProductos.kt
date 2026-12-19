@@ -50,7 +50,6 @@ fun TabProductos(
     mostrarDialogExterno: Boolean = false,
     onDismissDialogExterno: () -> Unit = {},
     esEmpleado: Boolean = false,
-    tieneLocal: Boolean = true,
     vm: ProductosViewModel? = null,
     onGuardar: (nombre: String, precio: Double, categoria: String, productoId: String?, imagenUri: Uri?, codigoBarras: String, detalle: String, unidadVenta: String, imagenUrlCatalogo: String, onExito: () -> Unit, onError: () -> Unit) -> Unit,
     onEliminar: (Producto) -> Unit,
@@ -233,7 +232,7 @@ fun TabProductos(
                     )
                 }
             }
-            if (!esEmpleado && tieneLocal) {
+            if (!esEmpleado) {
                 IconButton(onClick = { mostrarCategorias = true }) {
                     Icon(Icons.AutoMirrored.Filled.Label, "Categorías", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -298,20 +297,13 @@ fun TabProductos(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            when {
-                                esEmpleado -> "Sin productos cargados"
-                                tieneLocal -> "Cargá los productos de tu local"
-                                else -> "Cargá tu lista de productos"
-                            },
+                            if (esEmpleado) "Sin productos cargados" else "Cargá los productos de tu local",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            when {
-                                esEmpleado -> "El dueño todavía no cargó productos al catálogo."
-                                tieneLocal -> "Al anotar vas a ver los productos acá y solo tenés que tocarlos. No hace falta escribir ni el precio."
-                                else -> "Guardá productos con sus precios. Cuando crees o te unas a un local, se importan solos."
-                            },
+                            if (esEmpleado) "El dueño todavía no cargó productos al catálogo."
+                            else "Al anotar vas a ver los productos acá y solo tenés que tocarlos. No hace falta escribir ni el precio.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -53,6 +54,10 @@ class AuthViewModel @Inject constructor(
                 }
                 guardarTokenFcm(user.uid)
                 onExito()
+            } catch (_: GetCredentialCancellationException) {
+                // El usuario cerró el selector de cuentas: no es un error
+            } catch (_: NoCredentialException) {
+                _error.value = "No hay una cuenta de Google en este celular. Agregá una en Ajustes y volvé a intentar."
             } catch (e: Exception) {
                 CrashLogger.log(e, "loginConGoogle")
                 _error.value = "No se pudo iniciar sesión con Google"

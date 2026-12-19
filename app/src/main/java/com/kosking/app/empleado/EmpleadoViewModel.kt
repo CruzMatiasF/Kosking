@@ -145,7 +145,7 @@ class EmpleadoViewModel @Inject constructor(
 
                 val empleoExistente = usuarioRepo.obtenerEmpleoDeUsuario(uid)
                 if (empleoExistente != null) {
-                    _uiEvents.trySend(UiEvent.Snackbar("Ya estás vinculado a un local. Desvincularte primero desde Perfil"))
+                    _uiEvents.trySend(UiEvent.Snackbar("Ya estás en un local. Para unirte a otro, primero salí desde Perfil"))
                     return@launch
                 }
 

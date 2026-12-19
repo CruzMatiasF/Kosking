@@ -41,7 +41,7 @@ private val slides = listOf(
     SlideOnboarding(
         emoji = "🏪",
         titulo = "Tu negocio, en orden",
-        descripcion = "Probá todo gratis por 30 días, sin tarjeta ni complicaciones. Después elegís si querés seguir con el plan premium."
+        descripcion = "Empezás gratis, con hasta 5 clientes con fiado. Si querés más, probá Premium 90 días sin tarjeta y después elegís si seguís."
     )
 )
 

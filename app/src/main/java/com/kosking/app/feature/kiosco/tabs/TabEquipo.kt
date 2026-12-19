@@ -43,11 +43,11 @@ fun TabEquipo(
             ) {
                 Icon(Icons.Default.Lock, null, Modifier.size(48.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-                Text("Equipo disponible en el plan activo",
+                Text("El equipo es parte de Premium",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text("Suma empleados para que puedan anotar desde su propio celular.",
+                Text("Sumá empleados para que puedan anotar desde su propio celular.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)

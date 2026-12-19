@@ -236,7 +236,7 @@ fun TabClientes(
                 onDismissRequest = { mostrarDialogLimite = false },
                 icon = { Icon(Icons.Default.Star, null) },
                 title = { Text("Límite de clientes alcanzado") },
-                text = { Text("El plan gratuito permite hasta $LIMITE_CLIENTES_GRATIS clientes con fiado. Activá el plan premium para agregar clientes ilimitados.") },
+                text = { Text("El plan gratis permite hasta $LIMITE_CLIENTES_GRATIS clientes con fiado. Pasá a Premium para tener clientes ilimitados y sumar empleados.") },
                 confirmButton = {
                     TextButton(onClick = { mostrarDialogLimite = false; onActivarPlan() }) {
                         Text("Ver planes")

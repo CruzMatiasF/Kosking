@@ -275,7 +275,7 @@ fun PantallaMiPlan(
                                             Spacer(Modifier.width(8.dp))
                                             Text(
                                                 if (enTrial) "Activar plan · no pierdas el acceso"
-                                                else "Activar plan premium",
+                                                else "Activar Premium",
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.SemiBold)
                                         }
@@ -361,7 +361,7 @@ fun PantallaMiPlan(
                                 shape = RoundedCornerShape(14.dp),
                                 enabled = false
                             ) {
-                                Text(if (tienePlan) "Plan básico" else "Tu plan actual")
+                                Text(if (tienePlan) "Plan gratis" else "Tu plan actual")
                             }
                             Spacer(Modifier.height(8.dp))
                             Text("Sin tarjeta requerida · disponible siempre.",

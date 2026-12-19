@@ -182,7 +182,7 @@ fun PantallaAgregarCliente(
             onDismissRequest = { mostrarDialogLimite = false },
             title = { Text("Límite de clientes alcanzado") },
             text = {
-                Text("El plan gratuito permite hasta 5 clientes. Pasate al plan premium para agregar clientes ilimitados y acceder a todas las funciones.")
+                Text("El plan gratis permite hasta 5 clientes con fiado. Pasá a Premium para tener clientes ilimitados y sumar empleados.")
             },
             confirmButton = {
                 Button(onClick = { mostrarDialogLimite = false; onVerPlanes() }) {

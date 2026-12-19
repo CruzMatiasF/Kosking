@@ -102,7 +102,7 @@ internal fun TabMas(
                         "Empleados, accesos y actividad", onMiEquipo)
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                     MasItem(Icons.Default.Star, "Mi plan",
-                        "Gratis, prueba o plan premium", onMiPlan)
+                        "Gratis, prueba de 90 días o Premium", onMiPlan)
                 }
             }
 

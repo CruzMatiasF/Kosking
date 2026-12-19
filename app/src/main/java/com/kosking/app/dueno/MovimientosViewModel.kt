@@ -142,7 +142,7 @@ class MovimientosViewModel @Inject constructor(
             _cargando.value = true
             try {
                 val uid = auth.currentUser?.uid ?: run { onError(); return@launch }
-                val localId = localIdRepo.localId.value.ifBlank { run { _uiEvents.trySend(UiEvent.Snackbar("Tu cuenta no tiene un local asignado. Contactá al administrador.")); onError(); return@launch } }
+                val localId = localIdRepo.localId.value.ifBlank { run { _uiEvents.trySend(UiEvent.Snackbar("Tu cuenta todavía no tiene un local. Creá uno o unite con un código.")); onError(); return@launch } }
                 val total = items.sumOf { it.precio * it.cantidad }
                 val venta = Venta(
                     localId = localId,
@@ -181,7 +181,7 @@ class MovimientosViewModel @Inject constructor(
             _cargando.value = true
             try {
                 val uid = auth.currentUser?.uid ?: run { onError(); return@launch }
-                val localId = localIdRepo.localId.value.ifBlank { run { _uiEvents.trySend(UiEvent.Snackbar("Tu cuenta no tiene un local asignado. Contactá al administrador.")); onError(); return@launch } }
+                val localId = localIdRepo.localId.value.ifBlank { run { _uiEvents.trySend(UiEvent.Snackbar("Tu cuenta todavía no tiene un local. Creá uno o unite con un código.")); onError(); return@launch } }
                 // Un cliente en pausa (fuera del cupo gratis) se ve y se cobra, pero no se le anota fiado.
                 if (tipo == TipoMovimiento.CARGO.valor && clienteRepo.estaPausado(clienteId)) {
                     _uiEvents.trySend(UiEvent.Snackbar("Este cliente está en pausa. Pasá a Premium para volver a anotarle fiado."))

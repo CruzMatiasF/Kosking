@@ -13,6 +13,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.kosking.app.MainActivity
 import com.kosking.app.R
 import com.kosking.app.modelo.Cliente
+import com.kosking.app.modelo.Local
+import com.kosking.app.modelo.puedeUsarFeaturesPremium
 import kotlinx.coroutines.tasks.await
 import java.util.Date
 
@@ -27,6 +29,10 @@ class ResumenNocturnoWorker(
         val db = FirebaseFirestore.getInstance()
         val localId = db.collection("usuarios").document(uid)
             .get().await().getString("localId") ?: return Result.success()
+
+        // El resumen nocturno es parte de Premium (plan pago o prueba activa).
+        val local = db.collection("locales").document(localId).get().await().toObject(Local::class.java)
+        if (!local.puedeUsarFeaturesPremium) return Result.success()
 
         val clientes = db.collection("clientes")
             .whereEqualTo("localId", localId)

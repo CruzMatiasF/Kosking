@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -57,6 +58,15 @@ internal fun CamaraEscaner(
             } else {
                 proxy.close()
             }
+        }
+    }
+
+    // Al salir de la pantalla se libera el lector de códigos y su hilo
+    DisposableEffect(Unit) {
+        onDispose {
+            analysisHolder[0]?.clearAnalyzer()
+            scanner.close()
+            exec.shutdown()
         }
     }
 

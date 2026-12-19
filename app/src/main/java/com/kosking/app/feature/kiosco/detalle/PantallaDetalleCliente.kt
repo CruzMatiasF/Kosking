@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import com.kosking.app.util.PdfExportUtil
 import com.kosking.app.util.WhatsAppUtil
@@ -162,7 +163,7 @@ fun PantallaDetalleCliente(
                                 val mensaje = "Hola ${cliente.nombre}, te recordamos que tenés una deuda de *\$${"%.0f".format(cliente.deudaTotal)}* en $nombreLocal."
                                 WhatsAppUtil.abrirWhatsApp(context, cliente.telefono, mensaje)
                             }) {
-                                Icon(Icons.Default.Chat, "Enviar recordatorio por WhatsApp")
+                                Icon(Icons.AutoMirrored.Filled.Chat, "Enviar recordatorio por WhatsApp")
                             }
                         }
                         if (movimientos.isNotEmpty()) {

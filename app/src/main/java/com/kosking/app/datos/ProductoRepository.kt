@@ -2,6 +2,7 @@
 
 import android.net.Uri
 import com.google.firebase.firestore.FirebaseFirestore
+import com.kosking.app.util.CrashLogger
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.storage.FirebaseStorage
@@ -20,7 +21,7 @@ object ProductoRepository : IProductoRepository {
         val sub = db.collection("productos")
             .whereEqualTo("localId", localId)
             .addSnapshotListener { snap, error ->
-                if (error != null) return@addSnapshotListener
+                if (error != null) { CrashLogger.log(error, "productosFlow"); trySend(emptyList()); return@addSnapshotListener }
                 trySend(snap?.toObjects(Producto::class.java) ?: emptyList())
             }
         awaitClose { sub.remove() }

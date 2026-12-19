@@ -169,7 +169,7 @@ fun PantallaDetalleMovimiento(
 
             if (!movActual.anulado) {
                 Spacer(Modifier.weight(1f))
-                if (movActual.disputado) {
+                if (movActual.disputado && !esEmpleado) {
                     OutlinedButton(
                         onClick = { movimientosVm.marcarDisputado(movActual.id, false) },
                         modifier = Modifier.fillMaxWidth().height(48.dp),

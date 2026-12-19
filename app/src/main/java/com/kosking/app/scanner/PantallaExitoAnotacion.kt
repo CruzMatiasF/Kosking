@@ -45,7 +45,7 @@ fun PantallaExitoAnotacion(
     val esPago = tipo == TipoMovimiento.PAGO
     val esVenta = tipo == TipoMovimiento.VENTA
     val fecha = remember {
-        SimpleDateFormat("d 'de' MMMM · HH:mm", Locale("es")).format(Date())
+        SimpleDateFormat("d 'de' MMMM · HH:mm", Locale.forLanguageTag("es")).format(Date())
     }
 
     BackHandler { onListo() }

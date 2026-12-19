@@ -51,7 +51,6 @@ class SesionViewModelTest {
         every { empleadoVm.tieneSession } returns MutableStateFlow(false)
         every { empleadoVm.localId } returns MutableStateFlow("")
         every { empleadoVm.puedeVerDeuda } returns MutableStateFlow(false)
-        every { empleadoVm.nombreEmpleado } returns MutableStateFlow("")
     }
 
     @After

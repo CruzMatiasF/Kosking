@@ -45,7 +45,7 @@ object ClienteRepository : IClienteRepository {
         ).await()
     }
 
-    override suspend fun eliminarCliente(clienteId: String, localId: String) { // localId ignorado, se mantiene por compatibilidad con la interfaz
+    override suspend fun eliminarCliente(clienteId: String) {
         db.collection("clientes").document(clienteId).delete().await()
     }
 

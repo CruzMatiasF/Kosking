@@ -42,7 +42,7 @@ class EquipoViewModel @Inject constructor(
     private val _nombreLocal = MutableStateFlow("")
     val nombreLocal: StateFlow<String> = _nombreLocal
 
-    fun inicializar(localId: String, nombreLocal: String = "") {
+    fun inicializar(nombreLocal: String = "") {
         if (nombreLocal.isNotBlank()) _nombreLocal.value = nombreLocal
     }
 

@@ -44,7 +44,7 @@ class ClientesViewModel @Inject constructor(
 
     private val _nombreUsuario = MutableStateFlow("")
 
-    fun inicializar(localId: String, nombreUsuario: String = "") {
+    fun inicializar(nombreUsuario: String = "") {
         if (nombreUsuario.isNotBlank()) _nombreUsuario.value = nombreUsuario
     }
 
@@ -165,7 +165,7 @@ class ClientesViewModel @Inject constructor(
                     _uiEvents.trySend(UiEvent.Snackbar("No se puede eliminar: el cliente tiene movimientos registrados"))
                     return@launch
                 }
-                clienteRepo.eliminarCliente(cliente.id, localIdRepo.localId.value)
+                clienteRepo.eliminarCliente(cliente.id)
                 onExito()
             } catch (e: Exception) {
                 CrashLogger.log(e, "eliminarCliente")

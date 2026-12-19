@@ -44,13 +44,13 @@ class MovimientosViewModel @Inject constructor(
 
     private val auth = FirebaseAuth.getInstance()
 
-    private val _nombreDueno = MutableStateFlow("")
+    private val _nombreUsuario = MutableStateFlow("")
 
     /** El catálogo del local lo administra el dueño: un empleado usa los productos existentes pero no agrega nuevos. */
     private var esEmpleado = false
 
-    fun inicializar(localId: String, nombreDueno: String = "", esEmpleado: Boolean = false) {
-        if (nombreDueno.isNotBlank()) _nombreDueno.value = nombreDueno
+    fun inicializar(nombreUsuario: String = "", esEmpleado: Boolean = false) {
+        if (nombreUsuario.isNotBlank()) _nombreUsuario.value = nombreUsuario
         this.esEmpleado = esEmpleado
     }
 
@@ -149,7 +149,7 @@ class MovimientosViewModel @Inject constructor(
                     items = items.map { if (it.gramos > 0) "${it.nombre} ${it.gramos}g" else "${it.nombre} x${it.cantidad}" },
                     total = total,
                     registradoPorUid = uid,
-                    registradoPorNombre = _nombreDueno.value
+                    registradoPorNombre = _nombreUsuario.value
                 )
                 movimientoRepo.registrarVenta(venta)
                 productoRepo.upsertProductosBatch(
@@ -198,7 +198,7 @@ class MovimientosViewModel @Inject constructor(
                         monto = monto,
                         cantidad = cantidad,
                         anotadoPorUid = uid,
-                        anotadoPorNombre = _nombreDueno.value,
+                        anotadoPorNombre = _nombreUsuario.value,
                         grupoId = grupoId
                     )
                 }

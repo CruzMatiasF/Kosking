@@ -58,9 +58,6 @@ class LocalViewModel @Inject constructor(
     private val _nombreLocal = MutableStateFlow("")
     val nombreLocal: StateFlow<String> = _nombreLocal
 
-    private val _nombreDueno = MutableStateFlow("")
-    val nombreDueno: StateFlow<String> = _nombreDueno
-
     val localData: StateFlow<Local?> = localId
         .flatMapLatest { id ->
             if (id.isNotBlank()) localRepo.localFlow(id) else flowOf(null)
@@ -92,7 +89,6 @@ class LocalViewModel @Inject constructor(
                 _cargandoInicial.value = false
                 return@launch
             }
-            _nombreDueno.value = usuario?.nombre ?: ""
             if (usuario?.localId?.isNotBlank() == true) {
                 cargarDatos(usuario)
             } else {
@@ -102,7 +98,6 @@ class LocalViewModel @Inject constructor(
     }
 
     private suspend fun cargarDatos(usuario: com.kosking.app.modelo.Usuario) {
-        _nombreDueno.value = usuario.nombre
         if (usuario.localId.isNotBlank()) {
             localIdRepo.set(usuario.localId)
         }
@@ -169,12 +164,9 @@ class LocalViewModel @Inject constructor(
         }
     }
 
-    fun inicializarDesdeEmpleado(localId: String, nombreEmpleado: String = "") {
+    fun inicializarDesdeEmpleado(localId: String) {
         if (localIdRepo.localId.value.isBlank()) {
             localIdRepo.set(localId)
-        }
-        if (nombreEmpleado.isNotBlank()) {
-            _nombreDueno.value = nombreEmpleado
         }
     }
 
@@ -182,7 +174,6 @@ class LocalViewModel @Inject constructor(
         _errorCarga.value = false
         localIdRepo.clear()
         _nombreLocal.value = ""
-        _nombreDueno.value = ""
     }
 
     fun iniciarTrial(onError: () -> Unit = {}) {

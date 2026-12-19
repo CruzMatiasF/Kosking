@@ -90,12 +90,11 @@ class SesionViewModel(
         viewModelScope.launch {
             combine(
                 empleadoVm.tieneSession,
-                empleadoVm.localId,
-                empleadoVm.nombreEmpleado
-            ) { tiene, localId, nombre -> Triple(tiene, localId, nombre) }
-                .collect { (tiene, localId, nombre) ->
+                empleadoVm.localId
+            ) { tiene, localId -> tiene to localId }
+                .collect { (tiene, localId) ->
                     if (tiene && localId.isNotBlank()) {
-                        localVm.inicializarDesdeEmpleado(localId, nombre)
+                        localVm.inicializarDesdeEmpleado(localId)
                     }
                 }
         }

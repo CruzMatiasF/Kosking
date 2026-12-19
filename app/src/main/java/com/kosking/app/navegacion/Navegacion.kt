@@ -56,9 +56,9 @@ fun KoskingNavHost(
     // Propagar nombreUsuario/nombreLocal cuando estén disponibles (localId ya se propaga via LocalIdRepository)
     LaunchedEffect(localId, nombreUsuario, sesion.esEmpleado) {
         if (localId.isNotBlank()) {
-            movimientosVm.inicializar(localId, nombreUsuario, esEmpleado = sesion.esEmpleado)
-            clientesVm.inicializar(localId, nombreUsuario)
-            equipoVm.inicializar(localId, nombreLocal)
+            movimientosVm.inicializar(nombreUsuario, esEmpleado = sesion.esEmpleado)
+            clientesVm.inicializar(nombreUsuario)
+            equipoVm.inicializar(nombreLocal)
         }
     }
 

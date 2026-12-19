@@ -44,9 +44,6 @@ class EmpleadoViewModel @Inject constructor(
     private val _nombreLocal = MutableStateFlow("")
     val nombreLocal: StateFlow<String> = _nombreLocal
 
-    private val _nombreEmpleado = MutableStateFlow("")
-    val nombreEmpleado: StateFlow<String> = _nombreEmpleado
-
     private val _cargandoEmpleo = MutableStateFlow(auth.currentUser?.let { !it.isAnonymous } ?: false)
     val cargandoEmpleo: StateFlow<Boolean> = _cargandoEmpleo
 
@@ -82,7 +79,6 @@ class EmpleadoViewModel @Inject constructor(
             _uid.value = ""
             _localId.value = ""
             _nombreLocal.value = ""
-            _nombreEmpleado.value = ""
         }
     }
 
@@ -94,7 +90,6 @@ class EmpleadoViewModel @Inject constructor(
                 if (remoteLocalId.isBlank() && _localId.value.isNotBlank() && !desvinculandoYo) {
                     _localId.value = ""
                     _nombreLocal.value = ""
-                    _nombreEmpleado.value = ""
                     _uiEvents.trySend(UiEvent.Snackbar("Te desvincularon del local"))
                 }
             }
@@ -119,8 +114,6 @@ class EmpleadoViewModel @Inject constructor(
                 _localId.value = empleo.first
                 _nombreLocal.value = empleo.second
             }
-            val usuario = usuarioRepo.obtenerUsuario(uid)
-            _nombreEmpleado.value = usuario?.nombre ?: auth.currentUser?.displayName ?: ""
         } catch (e: Exception) { CrashLogger.log(e, "cargarEmpleoDeFirestore") }
         finally { _cargandoEmpleo.value = false }
     }
@@ -178,7 +171,6 @@ class EmpleadoViewModel @Inject constructor(
 
                 _localId.value = localId
                 _nombreLocal.value = nombreLocal
-                _nombreEmpleado.value = nombreEmpleado
 
                 onExito()
             } catch (e: Exception) {
@@ -208,7 +200,6 @@ class EmpleadoViewModel @Inject constructor(
             }
             _localId.value = ""
             _nombreLocal.value = ""
-            _nombreEmpleado.value = ""
         }
     }
 
